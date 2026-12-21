@@ -1,11 +1,18 @@
 # KnowledgeIQ
 ## Enterprise AI Knowledge Assistant
 
-**Project blueprint · Edition 1.1 · Two releases · 92 delivery milestones**
+**Project blueprint · Edition 1.2 · Two releases · 92 delivery milestones**
 
 Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.
 
-**Status** — R1-01 product discovery complete. [Open the Phase 1 lesson](#s14). Application implementation, measurements, provider validation and deployment are pending. No public URL has been issued.
+**Status** — 2 of 92 milestones verified. The 90 pending milestones include all application delivery. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
+
+| Delivery checklist | Verified | Pending | Next checkpoint |
+|---|---|---|---|
+| Release 1 | 2 / 27 | 25 | G1 experiments and R1-03 setup |
+| Release 2 | 0 / 65 | 65 | After the Release 1 gate |
+
+**How to maintain this record** — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.
 
 **How to use this guide** — Read sections 01–06 before development. Work through the milestone tables in sections 07–08. Use sections 09–13 as the test plan, operating guide and handover checklist. The Markdown edition is authoritative. Regenerate the HTML after every approved change.
 
@@ -86,7 +93,7 @@ Begin with 5–10 videos, 20–25 documents, Indian English, mixed technical ide
 
 ### Traceability
 
-Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. R1-01 has discovery evidence in section 14. The remaining 91 milestones are planned. Track status as Planned → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.
+Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. R1-01 and R1-02 have evidence in sections 14 and 15. Track status as Pending → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.
 
 ## 03 · Feasibility before scale
 
@@ -264,45 +271,45 @@ Return validation errors for malformed inputs, authentication challenges for mis
 
 ### Foundation and ingestion
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R1-01 | Confirm personas, scope, constraints, data rights and baseline task | Trace the acceptance story to requirements and record unresolved assumptions |
-| R1-02 | Draw the system and component designs. Specify routes, states and storage | Trace an upload, a question and a denied request through the design |
-| R1-03 | Establish a fresh repository, locked dependencies, configuration example and checks | A beginner follows clean setup without secrets or the old tutor folder |
-| R1-04 | Create the FastAPI boundary, typed requests, request IDs and health routes | Valid request succeeds, invalid input returns a safe error and API docs match |
-| R1-05 | Connect PyMongo to Atlas and establish schema validation and indexes | Test scoped reads, duplicate rejection and controlled database outage |
-| R1-06 | Register allowlisted folder roots and individual uploads | A permitted sample is accepted and an arbitrary host path is rejected |
-| R1-07 | Discover nested files and preserve hierarchy and stable identity | Compare actual inventory with a fixture containing nested and unsupported files |
-| R1-08 | Extract searchable PDF, TXT and Markdown content | Verify page, line and heading locations. Flag empty and scanned pages |
-| R1-09 | Extract audio and produce time-aligned transcripts | Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift |
-| R1-10 | Normalize all extraction results into common evidence records | The same downstream reader handles all formats without losing original location |
-| R1-11 | Split by meaningful boundaries with configurable overlap | Check long sentences, adjacent topics and a fact spanning two passages |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R1-01 | Verified | Confirm personas, scope, constraints, data rights and baseline task | Trace the acceptance story to requirements and record unresolved assumptions |
+| R1-02 | Verified | Draw the system and component designs. Specify routes, states and storage | Trace an upload, a question and a denied request through the design |
+| R1-03 | Pending | Establish a fresh repository, locked dependencies, configuration example and checks | A beginner follows clean setup without secrets or the old tutor folder |
+| R1-04 | Pending | Create the FastAPI boundary, typed requests, request IDs and health routes | Valid request succeeds, invalid input returns a safe error and API docs match |
+| R1-05 | Pending | Connect PyMongo to Atlas and establish schema validation and indexes | Test scoped reads, duplicate rejection and controlled database outage |
+| R1-06 | Pending | Register allowlisted folder roots and individual uploads | A permitted sample is accepted and an arbitrary host path is rejected |
+| R1-07 | Pending | Discover nested files and preserve hierarchy and stable identity | Compare actual inventory with a fixture containing nested and unsupported files |
+| R1-08 | Pending | Extract searchable PDF, TXT and Markdown content | Verify page, line and heading locations. Flag empty and scanned pages |
+| R1-09 | Pending | Extract audio and produce time-aligned transcripts | Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift |
+| R1-10 | Pending | Normalize all extraction results into common evidence records | The same downstream reader handles all formats without losing original location |
+| R1-11 | Pending | Split by meaningful boundaries with configurable overlap | Check long sentences, adjacent topics and a fact spanning two passages |
 
 ### Retrieval and application
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R1-12 | Integrate hosted embeddings for passages and queries | Validate compatible model, dimension, batching, retries and usage accounting |
-| R1-13 | Persist versioned chunks and establish vector search | Retrieve a known passage and exclude stale or out-of-scope records |
-| R1-14 | Add independent semantic and keyword search paths | A paraphrase and an exact procedure name each locate the expected passage |
-| R1-15 | Compare hybrid fusion with both baselines | Save ranked results, recall and latency. Record which configuration wins and why |
-| R1-16 | Generate concise answers from selected evidence via Gemini | Answer a cross-file question with structured claims and no unverified sources |
-| R1-17 | Validate evidence and enforce abstention | Reject invented IDs, a missing version number and an unrelated question |
-| R1-18 | Build Angular library, source selection, chat and status views | User changes folder scope and sees loading, empty, error and success states |
-| R1-19 | Synchronize player, clickable citations and searchable transcript | Seek to two separate passages, verify highlight and handle unavailable media |
-| R1-20 | Open document citations with highlighted excerpts | Jump to the correct PDF page and text lines, including a navigation fallback |
-| R1-21 | Support bounded conversation and follow-up questions | Resolve “what happens next?” and reset context on new chat or scope change |
-| R1-22 | Persist worker jobs, progress and basic failure recovery | Return a job ID immediately and resume a stopped worker without duplicate active chunks |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R1-12 | Pending | Integrate hosted embeddings for passages and queries | Validate compatible model, dimension, batching, retries and usage accounting |
+| R1-13 | Pending | Persist versioned chunks and establish vector search | Retrieve a known passage and exclude stale or out-of-scope records |
+| R1-14 | Pending | Add independent semantic and keyword search paths | A paraphrase and an exact procedure name each locate the expected passage |
+| R1-15 | Pending | Compare hybrid fusion with both baselines | Save ranked results, recall and latency. Record which configuration wins and why |
+| R1-16 | Pending | Generate concise answers from selected evidence via Gemini | Answer a cross-file question with structured claims and no unverified sources |
+| R1-17 | Pending | Validate evidence and enforce abstention | Reject invented IDs, a missing version number and an unrelated question |
+| R1-18 | Pending | Build Angular library, source selection, chat and status views | User changes folder scope and sees loading, empty, error and success states |
+| R1-19 | Pending | Synchronize player, clickable citations and searchable transcript | Seek to two separate passages, verify highlight and handle unavailable media |
+| R1-20 | Pending | Open document citations with highlighted excerpts | Jump to the correct PDF page and text lines, including a navigation fallback |
+| R1-21 | Pending | Support bounded conversation and follow-up questions | Resolve “what happens next?” and reset context on new chat or scope change |
+| R1-22 | Pending | Persist worker jobs, progress and basic failure recovery | Return a job ID immediately and resume a stopped worker without duplicate active chunks |
 
 ### Proof and preview
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R1-23 | Create a small manually verified evaluation baseline | Include supported, missing, unrelated and cross-source questions with expected locations |
-| R1-24 | Automate unit, integration and API checks | Verify extraction, retrieval, authorization boundaries, failures and response contracts |
-| R1-25 | Package Angular, API and worker for Docker Compose | Start from a clean checkout with external credentials supplied securely. Restart and check persistence |
-| R1-26 | Publish a safe initial preview after deployment authorization | Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI |
-| R1-27 | Consolidate both editions of the first-release lessons | Reproduce the demo using the documentation and record known limitations |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R1-23 | Pending | Create a small manually verified evaluation baseline | Include supported, missing, unrelated and cross-source questions with expected locations |
+| R1-24 | Pending | Automate unit, integration and API checks | Verify extraction, retrieval, authorization boundaries, failures and response contracts |
+| R1-25 | Pending | Package Angular, API and worker for Docker Compose | Start from a clean checkout with external credentials supplied securely. Restart and check persistence |
+| R1-26 | Pending | Publish a safe initial preview after deployment authorization | Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI |
+| R1-27 | Pending | Consolidate both editions of the first-release lessons | Reproduce the demo using the documentation and record known limitations |
 
 **Release 1 gate** — Verify every row. Use a synthetic folder with subfolders, one unsupported file and an unanswered question. Demonstrate source selection, ingestion, progress, search, grounded answers, video and PDF navigation, safe refusal, restart, Docker execution and an independent preview. Public access before full account management is limited to isolated read-only samples with usage controls. Never expose an unprotected administrative API.
 
@@ -312,98 +319,98 @@ Return validation errors for malformed inputs, authentication challenges for mis
 
 ### A · Advanced video and document processing
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R2-01 | Extract DOCX headings, paragraphs and tables | Cite a paragraph under the correct heading and retain table context |
-| R2-02 | Extract PPTX slides and distinguish speaker notes | Open the correct slide and identify whether a statement came from notes |
-| R2-03 | Detect scanned pages and apply approved OCR | Test scanned, mixed and low-quality pages. Flag uncertain output |
-| R2-04 | Sample frames around scene changes and key intervals | Preserve original times, suppress duplicates and test a silent slide |
-| R2-05 | Interpret visible text, diagrams, code and UI actions | Verify a screen-only question against the displayed frame and reject unreadable detail |
-| R2-06 | Align visual and spoken evidence for multimodal retrieval | Retrieve a silent fact and a spoken fact together with separate locations |
-| R2-07 | Prefer validated Teams, VTT or SRT transcripts | Reuse a matching track and detect incorrect language or shifted timing |
-| R2-08 | Generate chapter titles and ordered ranges | Chapters cover the recording without invalid jumps and link to correct times |
-| R2-09 | Summarize complete selected documents and videos on demand | Check a fact from the beginning, middle and end. Report missing coverage |
-| R2-10 | Export authorized transcripts as TXT and SRT | Validate timestamps and encoding. Revoke access and verify export denial |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R2-01 | Pending | Extract DOCX headings, paragraphs and tables | Cite a paragraph under the correct heading and retain table context |
+| R2-02 | Pending | Extract PPTX slides and distinguish speaker notes | Open the correct slide and identify whether a statement came from notes |
+| R2-03 | Pending | Detect scanned pages and apply approved OCR | Test scanned, mixed and low-quality pages. Flag uncertain output |
+| R2-04 | Pending | Sample frames around scene changes and key intervals | Preserve original times, suppress duplicates and test a silent slide |
+| R2-05 | Pending | Interpret visible text, diagrams, code and UI actions | Verify a screen-only question against the displayed frame and reject unreadable detail |
+| R2-06 | Pending | Align visual and spoken evidence for multimodal retrieval | Retrieve a silent fact and a spoken fact together with separate locations |
+| R2-07 | Pending | Prefer validated Teams, VTT or SRT transcripts | Reuse a matching track and detect incorrect language or shifted timing |
+| R2-08 | Pending | Generate chapter titles and ordered ranges | Chapters cover the recording without invalid jumps and link to correct times |
+| R2-09 | Pending | Summarize complete selected documents and videos on demand | Check a fact from the beginning, middle and end. Report missing coverage |
+| R2-10 | Pending | Export authorized transcripts as TXT and SRT | Validate timestamps and encoding. Revoke access and verify export denial |
 
 ### B · Enterprise knowledge management
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R2-11 | Manage several repositories and searchable folder scopes | Identical names in two repositories remain distinct and selectable |
-| R2-12 | Connect an approved network share using a restricted service identity | Handle inaccessible paths and a disconnected share without mass deletion |
-| R2-13 | Integrate Microsoft Graph with an approved SharePoint test site | Demonstrate real listing, retrieval, pagination, changes and revoked access. A sandbox alone is insufficient |
-| R2-14 | Schedule bounded synchronization with job locking | Overlapping schedules do not create duplicate processing |
-| R2-15 | Provide authorized manual sync and visible progress | A double click returns one logical run with a consistent report |
-| R2-16 | Process only new or changed content | Compare a second scan against a known set of adds, edits, moves and unchanged files |
-| R2-17 | Detect identical content without merging permissions | Same content in restricted and public folders never leaks the restricted reference |
-| R2-18 | Stage, activate and retire versions | Interrupt a refresh and verify that mixed versions never appear in one answer |
-| R2-19 | Remove deleted items from retrieval and derived storage | Confirm absence in results, playback and old chat after confirmed deletion |
-| R2-20 | Show freshness, effective dates, stale status and coverage | A failed sync is visible and a proposal does not supersede approved policy |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R2-11 | Pending | Manage several repositories and searchable folder scopes | Identical names in two repositories remain distinct and selectable |
+| R2-12 | Pending | Connect an approved network share using a restricted service identity | Handle inaccessible paths and a disconnected share without mass deletion |
+| R2-13 | Pending | Integrate Microsoft Graph with an approved SharePoint test site | Demonstrate real listing, retrieval, pagination, changes and revoked access. A sandbox alone is insufficient |
+| R2-14 | Pending | Schedule bounded synchronization with job locking | Overlapping schedules do not create duplicate processing |
+| R2-15 | Pending | Provide authorized manual sync and visible progress | A double click returns one logical run with a consistent report |
+| R2-16 | Pending | Process only new or changed content | Compare a second scan against a known set of adds, edits, moves and unchanged files |
+| R2-17 | Pending | Detect identical content without merging permissions | Same content in restricted and public folders never leaks the restricted reference |
+| R2-18 | Pending | Stage, activate and retire versions | Interrupt a refresh and verify that mixed versions never appear in one answer |
+| R2-19 | Pending | Remove deleted items from retrieval and derived storage | Confirm absence in results, playback and old chat after confirmed deletion |
+| R2-20 | Pending | Show freshness, effective dates, stale status and coverage | A failed sync is visible and a proposal does not supersede approved policy |
 
 ### C · Advanced RAG and AI reliability
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R2-21 | Route search, Q&A, summary, comparison and metadata requests | Counts use authorized metadata and summaries do not rely on top results alone |
-| R2-22 | Retrieve independently from each comparison source | Compare two workflows with citations for both and identify missing material |
-| R2-23 | Detect conflicts and distinguish draft, active and archived evidence | Present conflicting versions when no authority resolves them |
-| R2-24 | Answer supported subquestions and decline the remainder | A two-part question returns one cited fact and one explicit gap |
-| R2-25 | Persist scoped history, follow-ups and clarification | Reopening a conversation after revocation reveals no restricted material |
-| R2-26 | Evaluate reranking on the same benchmark | Record gain, latency and quota use. Keep it disabled if gains do not justify cost |
-| R2-27 | Version prompts and structured response rules | Reproduce a prior configuration and compare regression results |
-| R2-28 | Track model, dimension and extraction settings | Reject mismatched query vectors before retrieval |
-| R2-29 | Rebuild a compatible index and switch safely | Demonstrate migration and rollback within available index capacity |
-| R2-30 | Build the AI Pipeline Explorer | Show authorized candidates, rankings, timings, model and citation checks without secrets or private reasoning |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R2-21 | Pending | Route search, Q&A, summary, comparison and metadata requests | Counts use authorized metadata and summaries do not rely on top results alone |
+| R2-22 | Pending | Retrieve independently from each comparison source | Compare two workflows with citations for both and identify missing material |
+| R2-23 | Pending | Detect conflicts and distinguish draft, active and archived evidence | Present conflicting versions when no authority resolves them |
+| R2-24 | Pending | Answer supported subquestions and decline the remainder | A two-part question returns one cited fact and one explicit gap |
+| R2-25 | Pending | Persist scoped history, follow-ups and clarification | Reopening a conversation after revocation reveals no restricted material |
+| R2-26 | Pending | Evaluate reranking on the same benchmark | Record gain, latency and quota use. Keep it disabled if gains do not justify cost |
+| R2-27 | Pending | Version prompts and structured response rules | Reproduce a prior configuration and compare regression results |
+| R2-28 | Pending | Track model, dimension and extraction settings | Reject mismatched query vectors before retrieval |
+| R2-29 | Pending | Rebuild a compatible index and switch safely | Demonstrate migration and rollback within available index capacity |
+| R2-30 | Pending | Build the AI Pipeline Explorer | Show authorized candidates, rankings, timings, model and citation checks without secrets or private reasoning |
 
 ### D · Enterprise security
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R2-31 | Authenticate development users and integrate Entra ID where approved | Verify identity, expiry, logout and invalid session rejection. Record live tenant status |
-| R2-32 | Enforce employee, reviewer and administrator roles | Employee cannot run administrator actions using direct API requests |
-| R2-33 | Resolve folder and item permissions with exceptions | Test inherited access, restricted child documents and group changes |
-| R2-34 | Filter all search paths before exposing evidence | Restricted data stays out of candidates sent to models, snippets, counts and diagnostics |
-| R2-35 | Reauthorize original files, transcripts, citations and chat | A previously valid link fails safely after revocation |
-| R2-36 | Limit per-session and global API usage | Excess requests receive clear limits and trigger no paid call |
-| R2-37 | Validate file signatures, sizes, duration and resource bounds | Reject mismatches, unsafe paths and excessive processing before AI calls |
-| R2-38 | Treat document instructions as data | Embedded requests to reveal secrets or override scope have no effect |
-| R2-39 | Audit access, indexing, administration and denials | Trace an operation by request ID without storing sensitive payloads |
-| R2-40 | Apply retention and deletion across derived records | Verify cleanup of guest sessions, stale chunks, caches, exports and linked history |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R2-31 | Pending | Authenticate development users and integrate Entra ID where approved | Verify identity, expiry, logout and invalid session rejection. Record live tenant status |
+| R2-32 | Pending | Enforce employee, reviewer and administrator roles | Employee cannot run administrator actions using direct API requests |
+| R2-33 | Pending | Resolve folder and item permissions with exceptions | Test inherited access, restricted child documents and group changes |
+| R2-34 | Pending | Filter all search paths before exposing evidence | Restricted data stays out of candidates sent to models, snippets, counts and diagnostics |
+| R2-35 | Pending | Reauthorize original files, transcripts, citations and chat | A previously valid link fails safely after revocation |
+| R2-36 | Pending | Limit per-session and global API usage | Excess requests receive clear limits and trigger no paid call |
+| R2-37 | Pending | Validate file signatures, sizes, duration and resource bounds | Reject mismatches, unsafe paths and excessive processing before AI calls |
+| R2-38 | Pending | Treat document instructions as data | Embedded requests to reveal secrets or override scope have no effect |
+| R2-39 | Pending | Audit access, indexing, administration and denials | Trace an operation by request ID without storing sensitive payloads |
+| R2-40 | Pending | Apply retention and deletion across derived records | Verify cleanup of guest sessions, stale chunks, caches, exports and linked history |
 
 ### E · Reliability and monitoring
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R2-41 | Recover processing from durable checkpoints | Kill a worker mid-recording and resume from the last safe segment |
-| R2-42 | Bound retries and timeouts | Transient failures back off, permanent failures stop and an operator can retry |
-| R2-43 | Track quotas and pause work before limits | Simulate exhaustion, retain completed work and resume without paid failover |
-| R2-44 | Emit structured, redacted logs | Find stage, outcome and duration without raw credentials or protected text |
-| R2-45 | Link request, job and answer identifiers | Follow a queued file from registration through activation |
-| R2-46 | Measure latency, throughput, usage and error rates | Compare cold, warm and concurrent workloads with clear units |
-| R2-47 | Separate liveness, readiness and degraded service status | AI outage leaves authorized keyword search usable when storage is available |
-| R2-48 | Build a scoped administration dashboard | Counts reconcile across ready, processing, unsupported, stale and failed documents |
-| R2-49 | Collect helpfulness and categorized feedback | Record wrong answer, timestamp, missing detail or outdated content safely |
-| R2-50 | Group recurring unanswered topics for authorized review | Aggregate synthetic examples and prevent exposure of private questions |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R2-41 | Pending | Recover processing from durable checkpoints | Kill a worker mid-recording and resume from the last safe segment |
+| R2-42 | Pending | Bound retries and timeouts | Transient failures back off, permanent failures stop and an operator can retry |
+| R2-43 | Pending | Track quotas and pause work before limits | Simulate exhaustion, retain completed work and resume without paid failover |
+| R2-44 | Pending | Emit structured, redacted logs | Find stage, outcome and duration without raw credentials or protected text |
+| R2-45 | Pending | Link request, job and answer identifiers | Follow a queued file from registration through activation |
+| R2-46 | Pending | Measure latency, throughput, usage and error rates | Compare cold, warm and concurrent workloads with clear units |
+| R2-47 | Pending | Separate liveness, readiness and degraded service status | AI outage leaves authorized keyword search usable when storage is available |
+| R2-48 | Pending | Build a scoped administration dashboard | Counts reconcile across ready, processing, unsupported, stale and failed documents |
+| R2-49 | Pending | Collect helpfulness and categorized feedback | Record wrong answer, timestamp, missing detail or outdated content safely |
+| R2-50 | Pending | Group recurring unanswered topics for authorized review | Aggregate synthetic examples and prevent exposure of private questions |
 
 ### F · Quality, deployment and portfolio
 
-| ID | Step and purpose | Minimum acceptance evidence |
-|---|---|---|
-| R2-51 | Complete the ground-truth dataset in section 09 | Verify labels, source versions and separate development and held-out cases |
-| R2-52 | Compare retrieval configurations | Publish the same-query comparison with metrics and limitations |
-| R2-53 | Evaluate hallucinations, unsupported claims and refusals | Manually review errors, attach denominators and document residual risk |
-| R2-54 | Run performance and resource tests | Capture P50, P95, peak memory, indexing rate and provider limits |
-| R2-55 | Review security and privacy | Pass access, revocation, document safety, isolation and secret checks |
-| R2-56 | Automate journeys in Playwright | Chrome and Edge complete the core flows including keyboard navigation |
-| R2-57 | Configure GitHub Actions | A failed test blocks release and a clean revision produces a versioned build |
-| R2-58 | Verify backup, restore, deployment and rollback | Restore synthetic data into isolation, restart jobs and roll back a release |
-| R2-59 | Publish the isolated demo environment after authorization | Independent guests cannot alter each other's data or reach private integrations |
-| R2-60 | Validate a stable public resume URL | Open from a clean browser on another network with the developer laptop off |
-| R2-61 | Publish sanitized technical documentation | Public links work without exposing secrets, customer content or private endpoints |
-| R2-62 | Deliver architecture and data-flow diagrams | Trace ingestion, retrieval, authorization and error handling against the actual build |
-| R2-63 | Deliver the synchronized end-to-end handbook | A new developer reproduces installation, tests, demo and recovery |
-| R2-64 | Prepare resume bullets and interview material | Tie every claim to a verified feature, measurement or explicitly stated limit |
-| R2-65 | Review every release item and unresolved dependency | Sign off verified scope, list blockers and document the final release decision |
+| ID | Status | Step and purpose | Minimum acceptance evidence |
+|---|---|---|---|
+| R2-51 | Pending | Complete the ground-truth dataset in section 09 | Verify labels, source versions and separate development and held-out cases |
+| R2-52 | Pending | Compare retrieval configurations | Publish the same-query comparison with metrics and limitations |
+| R2-53 | Pending | Evaluate hallucinations, unsupported claims and refusals | Manually review errors, attach denominators and document residual risk |
+| R2-54 | Pending | Run performance and resource tests | Capture P50, P95, peak memory, indexing rate and provider limits |
+| R2-55 | Pending | Review security and privacy | Pass access, revocation, document safety, isolation and secret checks |
+| R2-56 | Pending | Automate journeys in Playwright | Chrome and Edge complete the core flows including keyboard navigation |
+| R2-57 | Pending | Configure GitHub Actions | A failed test blocks release and a clean revision produces a versioned build |
+| R2-58 | Pending | Verify backup, restore, deployment and rollback | Restore synthetic data into isolation, restart jobs and roll back a release |
+| R2-59 | Pending | Publish the isolated demo environment after authorization | Independent guests cannot alter each other's data or reach private integrations |
+| R2-60 | Pending | Validate a stable public resume URL | Open from a clean browser on another network with the developer laptop off |
+| R2-61 | Pending | Publish sanitized technical documentation | Public links work without exposing secrets, customer content or private endpoints |
+| R2-62 | Pending | Deliver architecture and data-flow diagrams | Trace ingestion, retrieval, authorization and error handling against the actual build |
+| R2-63 | Pending | Deliver the synchronized end-to-end handbook | A new developer reproduces installation, tests, demo and recovery |
+| R2-64 | Pending | Prepare resume bullets and interview material | Tie every claim to a verified feature, measurement or explicitly stated limit |
+| R2-65 | Pending | Review every release item and unresolved dependency | Sign off verified scope, list blockers and document the final release decision |
 
 ## 09 · Evaluation and acceptance
 
@@ -563,11 +570,11 @@ Provider terms and service limits change. Recheck the primary sources at feasibi
 - [Microsoft Graph change tracking](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0) and [selected SharePoint permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) and [Render free service behavior](https://render.com/docs/free)
 
-**Next action** — Run the feasibility checks in section 03 using the assumptions recorded in section 14.
+**Next action** — Review section 15 for open feasibility checks and the R1-03 setup handoff.
 
 ## 14 · Phase 1 — Product discovery
 
-**R1-01 · Verified for discovery** — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. All subsequent implementation milestones remain planned.
+**R1-01 · Verified for discovery** — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. This was the first discovery milestone.
 
 ### Step 1 · Decide what counts as success
 
@@ -657,3 +664,101 @@ Published free tiers are only planning inputs. Section 13 links to provider term
 **Teach back** — Explain why a newer draft is weaker evidence than an effective manual, why a sponsor cannot be assumed to be an approver and why the answer key must never enter the index.
 
 **Record** — R1-01, branch feature/knowledge-discovery, sections 01, 03 and 14. Automated checks and source walkthrough completed. Independent review pending. Next, carry out the G1 experiments in section 03 and capture the upload, answer and denial paths for R1-02 before scaffolding the full application.
+
+## 15 · Phase 2 — Feasibility and system design
+
+**R1-02 · Design verified by walkthrough. G1 · Feasibility remains open.** Branch `feature/feasibility-and-system-design` builds on discovery commit `722924d`. The product design below is provisional wherever it depends on untested providers. No paid account, provisioning, external AI request or deployment was used.
+
+### Step 1 · Learn to separate a design from evidence
+
+The high-level design (HLD) shows which component is responsible. The low-level design (LLD) shows what each component receives, stores and returns. A feasibility experiment answers a narrower question, such as whether our PDF reader keeps the right row beside its code. An architecture diagram cannot prove extraction accuracy.
+
+Read sections 04–06 for the full component, data and API contracts. Follow the three paths below as if you were debugging a request. Each starts with a user action and ends with something observable.
+
+```text
+Angular → FastAPI → current identity and permitted sources
+  Upload    → original storage + jobs → worker → extraction
+            → hosted embeddings → staged Atlas index → activate
+  Question  → authorized Atlas search → selected passages
+            → hosted generation → claim checks → cited answer
+  Open link → fresh permission check → source viewer or denial
+```
+
+These paths share identity and source metadata. Only the worker writes staged chunks. Generation never writes source evidence. The API checks access before releasing results.
+
+### Step 2 · Trace a file from upload to searchable evidence
+
+| Boundary | Input and decision | State or result |
+|---|---|---|
+| Browser → API | Employee submits review.pdf to a permitted source using POST /documents. Validate identity, size, signature and destination | Reject invalid requests before storing files. Return HTTP 202 and a job ID only after durable registration |
+| API → storage | Save bytes outside Atlas, write document identity and version, then enqueue using source, document, version and pipeline as the operation key | Same logical retry returns the same job. Reconcile orphaned uploads if registration fails |
+| Worker → extractor | Claim the queued job with a lease. Read each physical page and retain its number | Pages 1 and 2 supply text. Page 3 needs OCR. Record the missing page and prevent a claim of complete coverage |
+| Extractor → index | Split by section and row where possible, preserve spans and attach permissions. Send only permitted text for embedding | Stage chunks for the new version. Validate dimensions and index visibility before activation |
+| API → browser | GET /jobs/{id} reports stage, indexed pages and omissions | An available partial version shows 2 of 3 text pages. A failed refresh cannot silently replace a complete version |
+
+**Why a worker?** A long recording can outlive an HTTP connection. Returning 202 acknowledges work. It does not claim indexing succeeded. The durable job lets the UI reconnect and the worker resume. A second upload of identical bytes under different permissions must retain separate document identities.
+
+### Step 3 · Trace an answer
+
+1. An employee asks “Which queue and code apply to cancellation?” using POST /answers with the review document selected. Resolve the authenticated scope server-side and intersect it with selection and active versions.
+2. Find the table row through permitted text and semantic indexes. The expected evidence is page 2, Cancellation → Policy → NR-50. NR-15 belongs to the neighboring row. Recheck that all three values remain associated.
+3. Pass only the selected evidence with an application-issued ID to the hosted model. Validate both the returned ID and the claim against the source. Discard an invented identifier or a code borrowed from another row.
+4. Resolve the source location from stored metadata. On GET /documents/{id}/content, reauthorize and open page 2. State that one page lacks searchable text. If asked about that page, report incomplete extraction instead of guessing.
+
+**Design check** — The numeric reference is resolved by the backend, the document viewer checks access again, and a missing page is distinguishable from missing information. Query routing, retrieval and answer quality still need running services.
+
+### Step 4 · Trace denial after a role change
+
+Replay Q02 as a reviewer, then remove reviewer access and repeat as Q06. Resolve current membership before search. Filter the restricted memo out of both search paths and counts. Recheck candidates before sending any text to a model. If permissions are unknown, stop. Revalidate prior claims on chat reload and hide any answer that cannot be separated safely. Reject an old memo URL with a generic response indistinguishable from a missing item. Invalidate permission-sensitive caches and avoid private titles in logs.
+
+**Design check** — Q06 should expose the same evidence as Q01, even if the earlier Q02 answer is cached. A client-side role switch is a demonstration aid only. Enforce real authorization in the API. Later tests must exercise direct requests, not just hidden buttons.
+
+### Step 5 · Try controlled local experiments
+
+**PDF** — Open [the three-page review sample](samples/feasibility/review.pdf). Read the first column before the second, verify the two codes, then try selecting the reference on page 3. Using pypdf 6.21.4, page 1 retained the intended column order and page 2 produced Identity mismatch → Review → NR-15 and Cancellation → Policy → NR-50. Page 3 visibly contains SCAN-63 but yielded no text. The test confirms an image exists there. Flag it for OCR. This one controlled file does not establish general table reconstruction.
+
+**Audio** — [The MP4](samples/feasibility/northstar.mp4) contains synthetic Windows narration over a plain background. Compare [its captions](samples/feasibility/northstar.vtt) with the sound. The spoken line is “At Northstar, Priya checks fifteen renewals.” FFmpeg 9.0.2 detected speech boundaries at 1.101224 and 4.000590 seconds using a −40 dB silence threshold and 0.6 second minimum duration. The caption specifies 1.100 and 4.000 seconds. Both differences were below 2 ms. The 100 ms test tolerance checks this file only. Silence boundaries cannot establish whether a model heard fifteen or fifty.
+
+**Workload** — Decode mono audio at 16 kHz and discard the output. One Windows run used the 34,705-byte MP4 once, then looped it 450 times for a nominal hour of audio. Wall time includes process startup. Peak working set was sampled from the FFmpeg process. No tokens or provider requests were used.
+
+| Input | Wall time | Observed peak working set | What the result covers |
+|---|---|---|---|
+| 8 seconds | 294 ms | 20,119,552 bytes | Short local audio decode |
+| 450 repetitions | 1,311 ms | 20,197,376 bytes | Repeated decode without output storage |
+
+Do not extrapolate to a real lecture. Repetition reuses a tiny cached file and ignores video decoding, transcription, networking, embeddings and indexing. Measure a permitted one-hour file and the full worker separately before setting capacity targets.
+
+### Step 6 · G1 experiment checklist
+
+The following tracks experiments independently of the delivery checklist. A partial experiment cannot close an implementation milestone.
+
+| Experiment | State | Evidence and next action |
+|---|---|---|
+| Free access and privacy | Partial | [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) lists free options for the candidates. [Terms](https://ai.google.dev/gemini-api/terms) restrict audience and regional use. Owner must confirm the actual project, no billing, region, model IDs and quotas before any live calls |
+| Atlas search | Blocked | No verified free connection available. [MongoDB search limits](https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas) allow three combined search indexes on Free. With approved access, create one text and one vector index in isolation, test both roles and compare NW_REVIEW_REASON against a near match |
+| Embeddings | Blocked | No verified free API configuration. Compare Q08 with the reviewer cue, an unrelated passage and a hard negative. Record dimension, rankings and usage without logging keys |
+| Audio | Partial | Local cue timing passed. Compare the hosted transcript against the reference name, number, silence and offsets once eligible |
+| PDF | Verified on sample | Page order, table sequence and image-only gap checked. Expand fixtures during R1-08 |
+| Public preview | Pending | No public service created. [Render idle behavior](https://render.com/docs/free) makes wake-up a required test. Verify deep links, byte-range seeking and a cold API call after UI and API exist |
+| Workload | Partial | Local decode measured. Full-hour ingestion, real concurrency, token usage and end-to-end peak memory remain open |
+| SharePoint | Blocked | No authorized tenant confirmed. Tenant administrator supplies selected test-folder access before testing listing, changes and revocation |
+
+The Docker client was installed but the Linux engine was unreachable during this check. Recheck before container tests. FFmpeg was available as a standalone binary outside PATH. No old project path is required by these tests. Keep credentials outside Git and never paste secrets into lessons or chat.
+
+### Step 7 · Reproduce and maintain the checklist
+
+From the project root, use Python 3.11 or 3.12 with pypdf 6.21.4, Pillow for image inspection and FFmpeg on PATH. The [offline probes](tests/test_feasibility.py) make no network requests. The two optional probes report a skip if their respective prerequisites are unavailable. A skip is pending work on that machine.
+
+```text
+python -B -m unittest discover -s tests -v
+ffmpeg -hide_banner -i samples/feasibility/northstar.mp4 -af silencedetect=n=-40dB:d=0.6 -f null -
+ffmpeg -v error -stream_loop 449 -i samples/feasibility/northstar.mp4 -vn -ar 16000 -ac 1 -f null -
+```
+
+All six tests passed with Python 3.12.14 and both optional probes enabled. The first command checks discovery, sample extraction, cue timing and the 92-row checklist. The second prints the silence intervals. The third repeats the clip without saving an hour of audio. On failure, inspect the exact cue, installed decoder and extracted page before changing expected values.
+
+**Decision D02** — Use direct extraction before hosted inference, preserve physical locations, and expose partial coverage. Revisit the extractor if real examples lose row associations. Keep hosted calls disabled until account eligibility is verified.
+
+**Teach back** — Why can an API accept a file before it becomes searchable? Why can a valid page citation still support the wrong code? Why is UI-only filtering unsafe? Trace the job, the table row and the revoked memo to answer each question.
+
+**Exit record** — Design walkthrough completed for upload, answer and denial against sections 04–06. Independent review and execution against running APIs remain pending. Next, address the G1 access checks and prepare R1-03 project setup. A payment requirement stops the affected experiment.

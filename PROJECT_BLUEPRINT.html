@@ -2,11 +2,36 @@
 *{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;background:#f6f8fa;color:#203245;font:16px/1.62 "Segoe UI",Arial,sans-serif}a{color:#006766;text-underline-offset:3px}a:focus-visible,div:focus-visible{outline:3px solid #dd9f37}nav{position:fixed;left:0;top:0;width:282px;height:100vh;overflow:auto;background:#102c40;padding:32px 18px;color:white}nav strong{display:block;font-size:24px;padding:0 12px}nav small{display:block;margin:2px 12px 24px;color:#8addce;letter-spacing:2px;font-size:11px}nav a{display:flex;gap:10px;padding:9px 12px;font-size:14px;color:#e6f2f5;text-decoration:none;line-height:1.4;border-radius:6px}nav a:hover,nav a:focus{background:#23465c}nav b{color:#87ddcd;font-variant-numeric:tabular-nums}main{margin-left:282px}article{margin:auto;max-width:1140px;padding:50px clamp(24px,5vw,78px) 90px}h1,h2,h3{line-height:1.23;color:#112e43}h1{font-size:clamp(40px,6vw,72px);margin:0;letter-spacing:-2px}h2{margin:64px 0 22px;border-top:2px solid #c5d8dd;padding-top:25px;font-size:29px}h2 span{color:#00736d;font-size:.76em;margin-right:8px}h1+h2{margin:8px 0 28px;padding:0;border:0;font-size:23px;color:#006963;font-weight:500}h3{font-size:21px;margin:34px 0 12px}p,li{max-width:88ch}li{margin:7px 0}li::marker{color:#00736d;font-weight:bold}.check{list-style:none}article>p:first-of-type{border-left:4px solid #008379;background:#e4f3ef;padding:13px 16px}.scroll{overflow:auto;margin:18px 0 28px;border:1px solid #d5e0e5;border-radius:9px}table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:15px;line-height:1.48}td,th{padding:12px 14px;vertical-align:top;min-width:135px}th{background:#193c53;color:#fff}td{border-top:1px solid #dfE7eb}tr:nth-child(even){background:#eef4f6}tr:hover, tr:has(:target){background:#e0f4ef}td:first-child{font-weight:600;color:#164659}td.id,th:first-child:has(+th){min-width:86px}td.id{white-space:nowrap;font:600 14px/1.6 Consolas,monospace;color:#006863}pre{background:#112e43;color:#d4f5ed;padding:20px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}h2:target span{background:#cdeee6}footer{margin-top:50px;border-top:1px solid #bdcdd5;padding:20px 0}
 @media(max-width:950px){nav{position:static;width:auto;height:auto;padding:16px}nav a{padding:6px 10px}nav small{margin-bottom:10px}main{margin:0}article{padding:30px 18px}h2{font-size:24px}td,th{padding:10px}}
 @media print{@page{size:A4;margin:14mm}nav,footer{display:none}main{margin:0}article{padding:0}body,table,pre,td.id{font-size:9.5pt;background:white;color:black}.scroll{overflow:visible;border:0}td,th{min-width:0!important;border:1px solid #acc1ca;padding:5px;color:black;overflow-wrap:anywhere}h2[id]{break-before:page;margin-top:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}a{color:black}}
-</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.1</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="#s14"><b>14</b> Phase 1 — Product discovery</a><a href="PROJECT_BLUEPRINT.md">Markdown edition ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
+td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td{background:#d7f6e5;color:#006045}</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.2</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="#s14"><b>14</b> Phase 1 — Product discovery</a><a href="#s15"><b>15</b> Phase 2 — Feasibility and system design</a><a href="PROJECT_BLUEPRINT.md">Markdown edition ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
 <h2>Enterprise AI Knowledge Assistant</h2>
-<p><strong>Project blueprint · Edition 1.1 · Two releases · 92 delivery milestones</strong></p>
+<p><strong>Project blueprint · Edition 1.2 · Two releases · 92 delivery milestones</strong></p>
 <p>Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.</p>
-<p><strong>Status</strong> — R1-01 product discovery complete. <a href="#s14">Open the Phase 1 lesson</a>. Application implementation, measurements, provider validation and deployment are pending. No public URL has been issued.</p>
+<p><strong>Status</strong> — 2 of 92 milestones verified. The 90 pending milestones include all application delivery. G1 remains open. <a href="#s14">Phase 1</a> · <a href="#s15">Phase 2</a> · <a href="#s07">Release 1 checklist</a> · <a href="#s08">Release 2 checklist</a></p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Delivery checklist</th>
+<th>Verified</th>
+<th>Pending</th>
+<th>Next checkpoint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Release 1</td>
+<td>2 / 27</td>
+<td>25</td>
+<td>G1 experiments and R1-03 setup</td>
+</tr>
+<tr>
+<td>Release 2</td>
+<td>0 / 65</td>
+<td>65</td>
+<td>After the Release 1 gate</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>How to maintain this record</strong> — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.</p>
 <p><strong>How to use this guide</strong> — Read sections 01–06 before development. Work through the milestone tables in sections 07–08. Use sections 09–13 as the test plan, operating guide and handover checklist. The Markdown edition is authoritative. Regenerate the HTML after every approved change.</p>
 <h2 id="s01"><span>01</span> Product contract</h2>
 <h3>The problem and the outcome</h3>
@@ -165,7 +190,7 @@
 </tbody>
 </table></div>
 <h3>Traceability</h3>
-<p>Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. R1-01 has discovery evidence in section 14. The remaining 91 milestones are planned. Track status as Planned → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.</p>
+<p>Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. R1-01 and R1-02 have evidence in sections 14 and 15. Track status as Pending → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.</p>
 <h2 id="s03"><span>03</span> Feasibility before scale</h2>
 <p>Run these small experiments after implementation authorization. The milestone numbers are stable identifiers. Follow the execution order in each release instead of treating numbers as dependencies.</p>
 <div class="scroll" tabindex="0"><table>
@@ -627,6 +652,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -634,56 +660,67 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R1-01">R1-01</td>
+<td>Verified</td>
 <td>Confirm personas, scope, constraints, data rights and baseline task</td>
 <td>Trace the acceptance story to requirements and record unresolved assumptions</td>
 </tr>
 <tr>
 <td class="id" id="R1-02">R1-02</td>
+<td>Verified</td>
 <td>Draw the system and component designs. Specify routes, states and storage</td>
 <td>Trace an upload, a question and a denied request through the design</td>
 </tr>
 <tr>
 <td class="id" id="R1-03">R1-03</td>
+<td>Pending</td>
 <td>Establish a fresh repository, locked dependencies, configuration example and checks</td>
 <td>A beginner follows clean setup without secrets or the old tutor folder</td>
 </tr>
 <tr>
 <td class="id" id="R1-04">R1-04</td>
+<td>Pending</td>
 <td>Create the FastAPI boundary, typed requests, request IDs and health routes</td>
 <td>Valid request succeeds, invalid input returns a safe error and API docs match</td>
 </tr>
 <tr>
 <td class="id" id="R1-05">R1-05</td>
+<td>Pending</td>
 <td>Connect PyMongo to Atlas and establish schema validation and indexes</td>
 <td>Test scoped reads, duplicate rejection and controlled database outage</td>
 </tr>
 <tr>
 <td class="id" id="R1-06">R1-06</td>
+<td>Pending</td>
 <td>Register allowlisted folder roots and individual uploads</td>
 <td>A permitted sample is accepted and an arbitrary host path is rejected</td>
 </tr>
 <tr>
 <td class="id" id="R1-07">R1-07</td>
+<td>Pending</td>
 <td>Discover nested files and preserve hierarchy and stable identity</td>
 <td>Compare actual inventory with a fixture containing nested and unsupported files</td>
 </tr>
 <tr>
 <td class="id" id="R1-08">R1-08</td>
+<td>Pending</td>
 <td>Extract searchable PDF, TXT and Markdown content</td>
 <td>Verify page, line and heading locations. Flag empty and scanned pages</td>
 </tr>
 <tr>
 <td class="id" id="R1-09">R1-09</td>
+<td>Pending</td>
 <td>Extract audio and produce time-aligned transcripts</td>
 <td>Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift</td>
 </tr>
 <tr>
 <td class="id" id="R1-10">R1-10</td>
+<td>Pending</td>
 <td>Normalize all extraction results into common evidence records</td>
 <td>The same downstream reader handles all formats without losing original location</td>
 </tr>
 <tr>
 <td class="id" id="R1-11">R1-11</td>
+<td>Pending</td>
 <td>Split by meaningful boundaries with configurable overlap</td>
 <td>Check long sentences, adjacent topics and a fact spanning two passages</td>
 </tr>
@@ -694,6 +731,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -701,56 +739,67 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R1-12">R1-12</td>
+<td>Pending</td>
 <td>Integrate hosted embeddings for passages and queries</td>
 <td>Validate compatible model, dimension, batching, retries and usage accounting</td>
 </tr>
 <tr>
 <td class="id" id="R1-13">R1-13</td>
+<td>Pending</td>
 <td>Persist versioned chunks and establish vector search</td>
 <td>Retrieve a known passage and exclude stale or out-of-scope records</td>
 </tr>
 <tr>
 <td class="id" id="R1-14">R1-14</td>
+<td>Pending</td>
 <td>Add independent semantic and keyword search paths</td>
 <td>A paraphrase and an exact procedure name each locate the expected passage</td>
 </tr>
 <tr>
 <td class="id" id="R1-15">R1-15</td>
+<td>Pending</td>
 <td>Compare hybrid fusion with both baselines</td>
 <td>Save ranked results, recall and latency. Record which configuration wins and why</td>
 </tr>
 <tr>
 <td class="id" id="R1-16">R1-16</td>
+<td>Pending</td>
 <td>Generate concise answers from selected evidence via Gemini</td>
 <td>Answer a cross-file question with structured claims and no unverified sources</td>
 </tr>
 <tr>
 <td class="id" id="R1-17">R1-17</td>
+<td>Pending</td>
 <td>Validate evidence and enforce abstention</td>
 <td>Reject invented IDs, a missing version number and an unrelated question</td>
 </tr>
 <tr>
 <td class="id" id="R1-18">R1-18</td>
+<td>Pending</td>
 <td>Build Angular library, source selection, chat and status views</td>
 <td>User changes folder scope and sees loading, empty, error and success states</td>
 </tr>
 <tr>
 <td class="id" id="R1-19">R1-19</td>
+<td>Pending</td>
 <td>Synchronize player, clickable citations and searchable transcript</td>
 <td>Seek to two separate passages, verify highlight and handle unavailable media</td>
 </tr>
 <tr>
 <td class="id" id="R1-20">R1-20</td>
+<td>Pending</td>
 <td>Open document citations with highlighted excerpts</td>
 <td>Jump to the correct PDF page and text lines, including a navigation fallback</td>
 </tr>
 <tr>
 <td class="id" id="R1-21">R1-21</td>
+<td>Pending</td>
 <td>Support bounded conversation and follow-up questions</td>
 <td>Resolve “what happens next?” and reset context on new chat or scope change</td>
 </tr>
 <tr>
 <td class="id" id="R1-22">R1-22</td>
+<td>Pending</td>
 <td>Persist worker jobs, progress and basic failure recovery</td>
 <td>Return a job ID immediately and resume a stopped worker without duplicate active chunks</td>
 </tr>
@@ -761,6 +810,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -768,26 +818,31 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R1-23">R1-23</td>
+<td>Pending</td>
 <td>Create a small manually verified evaluation baseline</td>
 <td>Include supported, missing, unrelated and cross-source questions with expected locations</td>
 </tr>
 <tr>
 <td class="id" id="R1-24">R1-24</td>
+<td>Pending</td>
 <td>Automate unit, integration and API checks</td>
 <td>Verify extraction, retrieval, authorization boundaries, failures and response contracts</td>
 </tr>
 <tr>
 <td class="id" id="R1-25">R1-25</td>
+<td>Pending</td>
 <td>Package Angular, API and worker for Docker Compose</td>
 <td>Start from a clean checkout with external credentials supplied securely. Restart and check persistence</td>
 </tr>
 <tr>
 <td class="id" id="R1-26">R1-26</td>
+<td>Pending</td>
 <td>Publish a safe initial preview after deployment authorization</td>
 <td>Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI</td>
 </tr>
 <tr>
 <td class="id" id="R1-27">R1-27</td>
+<td>Pending</td>
 <td>Consolidate both editions of the first-release lessons</td>
 <td>Reproduce the demo using the documentation and record known limitations</td>
 </tr>
@@ -801,6 +856,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -808,51 +864,61 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R2-01">R2-01</td>
+<td>Pending</td>
 <td>Extract DOCX headings, paragraphs and tables</td>
 <td>Cite a paragraph under the correct heading and retain table context</td>
 </tr>
 <tr>
 <td class="id" id="R2-02">R2-02</td>
+<td>Pending</td>
 <td>Extract PPTX slides and distinguish speaker notes</td>
 <td>Open the correct slide and identify whether a statement came from notes</td>
 </tr>
 <tr>
 <td class="id" id="R2-03">R2-03</td>
+<td>Pending</td>
 <td>Detect scanned pages and apply approved OCR</td>
 <td>Test scanned, mixed and low-quality pages. Flag uncertain output</td>
 </tr>
 <tr>
 <td class="id" id="R2-04">R2-04</td>
+<td>Pending</td>
 <td>Sample frames around scene changes and key intervals</td>
 <td>Preserve original times, suppress duplicates and test a silent slide</td>
 </tr>
 <tr>
 <td class="id" id="R2-05">R2-05</td>
+<td>Pending</td>
 <td>Interpret visible text, diagrams, code and UI actions</td>
 <td>Verify a screen-only question against the displayed frame and reject unreadable detail</td>
 </tr>
 <tr>
 <td class="id" id="R2-06">R2-06</td>
+<td>Pending</td>
 <td>Align visual and spoken evidence for multimodal retrieval</td>
 <td>Retrieve a silent fact and a spoken fact together with separate locations</td>
 </tr>
 <tr>
 <td class="id" id="R2-07">R2-07</td>
+<td>Pending</td>
 <td>Prefer validated Teams, VTT or SRT transcripts</td>
 <td>Reuse a matching track and detect incorrect language or shifted timing</td>
 </tr>
 <tr>
 <td class="id" id="R2-08">R2-08</td>
+<td>Pending</td>
 <td>Generate chapter titles and ordered ranges</td>
 <td>Chapters cover the recording without invalid jumps and link to correct times</td>
 </tr>
 <tr>
 <td class="id" id="R2-09">R2-09</td>
+<td>Pending</td>
 <td>Summarize complete selected documents and videos on demand</td>
 <td>Check a fact from the beginning, middle and end. Report missing coverage</td>
 </tr>
 <tr>
 <td class="id" id="R2-10">R2-10</td>
+<td>Pending</td>
 <td>Export authorized transcripts as TXT and SRT</td>
 <td>Validate timestamps and encoding. Revoke access and verify export denial</td>
 </tr>
@@ -863,6 +929,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -870,51 +937,61 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R2-11">R2-11</td>
+<td>Pending</td>
 <td>Manage several repositories and searchable folder scopes</td>
 <td>Identical names in two repositories remain distinct and selectable</td>
 </tr>
 <tr>
 <td class="id" id="R2-12">R2-12</td>
+<td>Pending</td>
 <td>Connect an approved network share using a restricted service identity</td>
 <td>Handle inaccessible paths and a disconnected share without mass deletion</td>
 </tr>
 <tr>
 <td class="id" id="R2-13">R2-13</td>
+<td>Pending</td>
 <td>Integrate Microsoft Graph with an approved SharePoint test site</td>
 <td>Demonstrate real listing, retrieval, pagination, changes and revoked access. A sandbox alone is insufficient</td>
 </tr>
 <tr>
 <td class="id" id="R2-14">R2-14</td>
+<td>Pending</td>
 <td>Schedule bounded synchronization with job locking</td>
 <td>Overlapping schedules do not create duplicate processing</td>
 </tr>
 <tr>
 <td class="id" id="R2-15">R2-15</td>
+<td>Pending</td>
 <td>Provide authorized manual sync and visible progress</td>
 <td>A double click returns one logical run with a consistent report</td>
 </tr>
 <tr>
 <td class="id" id="R2-16">R2-16</td>
+<td>Pending</td>
 <td>Process only new or changed content</td>
 <td>Compare a second scan against a known set of adds, edits, moves and unchanged files</td>
 </tr>
 <tr>
 <td class="id" id="R2-17">R2-17</td>
+<td>Pending</td>
 <td>Detect identical content without merging permissions</td>
 <td>Same content in restricted and public folders never leaks the restricted reference</td>
 </tr>
 <tr>
 <td class="id" id="R2-18">R2-18</td>
+<td>Pending</td>
 <td>Stage, activate and retire versions</td>
 <td>Interrupt a refresh and verify that mixed versions never appear in one answer</td>
 </tr>
 <tr>
 <td class="id" id="R2-19">R2-19</td>
+<td>Pending</td>
 <td>Remove deleted items from retrieval and derived storage</td>
 <td>Confirm absence in results, playback and old chat after confirmed deletion</td>
 </tr>
 <tr>
 <td class="id" id="R2-20">R2-20</td>
+<td>Pending</td>
 <td>Show freshness, effective dates, stale status and coverage</td>
 <td>A failed sync is visible and a proposal does not supersede approved policy</td>
 </tr>
@@ -925,6 +1002,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -932,51 +1010,61 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R2-21">R2-21</td>
+<td>Pending</td>
 <td>Route search, Q&amp;A, summary, comparison and metadata requests</td>
 <td>Counts use authorized metadata and summaries do not rely on top results alone</td>
 </tr>
 <tr>
 <td class="id" id="R2-22">R2-22</td>
+<td>Pending</td>
 <td>Retrieve independently from each comparison source</td>
 <td>Compare two workflows with citations for both and identify missing material</td>
 </tr>
 <tr>
 <td class="id" id="R2-23">R2-23</td>
+<td>Pending</td>
 <td>Detect conflicts and distinguish draft, active and archived evidence</td>
 <td>Present conflicting versions when no authority resolves them</td>
 </tr>
 <tr>
 <td class="id" id="R2-24">R2-24</td>
+<td>Pending</td>
 <td>Answer supported subquestions and decline the remainder</td>
 <td>A two-part question returns one cited fact and one explicit gap</td>
 </tr>
 <tr>
 <td class="id" id="R2-25">R2-25</td>
+<td>Pending</td>
 <td>Persist scoped history, follow-ups and clarification</td>
 <td>Reopening a conversation after revocation reveals no restricted material</td>
 </tr>
 <tr>
 <td class="id" id="R2-26">R2-26</td>
+<td>Pending</td>
 <td>Evaluate reranking on the same benchmark</td>
 <td>Record gain, latency and quota use. Keep it disabled if gains do not justify cost</td>
 </tr>
 <tr>
 <td class="id" id="R2-27">R2-27</td>
+<td>Pending</td>
 <td>Version prompts and structured response rules</td>
 <td>Reproduce a prior configuration and compare regression results</td>
 </tr>
 <tr>
 <td class="id" id="R2-28">R2-28</td>
+<td>Pending</td>
 <td>Track model, dimension and extraction settings</td>
 <td>Reject mismatched query vectors before retrieval</td>
 </tr>
 <tr>
 <td class="id" id="R2-29">R2-29</td>
+<td>Pending</td>
 <td>Rebuild a compatible index and switch safely</td>
 <td>Demonstrate migration and rollback within available index capacity</td>
 </tr>
 <tr>
 <td class="id" id="R2-30">R2-30</td>
+<td>Pending</td>
 <td>Build the AI Pipeline Explorer</td>
 <td>Show authorized candidates, rankings, timings, model and citation checks without secrets or private reasoning</td>
 </tr>
@@ -987,6 +1075,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -994,51 +1083,61 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R2-31">R2-31</td>
+<td>Pending</td>
 <td>Authenticate development users and integrate Entra ID where approved</td>
 <td>Verify identity, expiry, logout and invalid session rejection. Record live tenant status</td>
 </tr>
 <tr>
 <td class="id" id="R2-32">R2-32</td>
+<td>Pending</td>
 <td>Enforce employee, reviewer and administrator roles</td>
 <td>Employee cannot run administrator actions using direct API requests</td>
 </tr>
 <tr>
 <td class="id" id="R2-33">R2-33</td>
+<td>Pending</td>
 <td>Resolve folder and item permissions with exceptions</td>
 <td>Test inherited access, restricted child documents and group changes</td>
 </tr>
 <tr>
 <td class="id" id="R2-34">R2-34</td>
+<td>Pending</td>
 <td>Filter all search paths before exposing evidence</td>
 <td>Restricted data stays out of candidates sent to models, snippets, counts and diagnostics</td>
 </tr>
 <tr>
 <td class="id" id="R2-35">R2-35</td>
+<td>Pending</td>
 <td>Reauthorize original files, transcripts, citations and chat</td>
 <td>A previously valid link fails safely after revocation</td>
 </tr>
 <tr>
 <td class="id" id="R2-36">R2-36</td>
+<td>Pending</td>
 <td>Limit per-session and global API usage</td>
 <td>Excess requests receive clear limits and trigger no paid call</td>
 </tr>
 <tr>
 <td class="id" id="R2-37">R2-37</td>
+<td>Pending</td>
 <td>Validate file signatures, sizes, duration and resource bounds</td>
 <td>Reject mismatches, unsafe paths and excessive processing before AI calls</td>
 </tr>
 <tr>
 <td class="id" id="R2-38">R2-38</td>
+<td>Pending</td>
 <td>Treat document instructions as data</td>
 <td>Embedded requests to reveal secrets or override scope have no effect</td>
 </tr>
 <tr>
 <td class="id" id="R2-39">R2-39</td>
+<td>Pending</td>
 <td>Audit access, indexing, administration and denials</td>
 <td>Trace an operation by request ID without storing sensitive payloads</td>
 </tr>
 <tr>
 <td class="id" id="R2-40">R2-40</td>
+<td>Pending</td>
 <td>Apply retention and deletion across derived records</td>
 <td>Verify cleanup of guest sessions, stale chunks, caches, exports and linked history</td>
 </tr>
@@ -1049,6 +1148,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -1056,51 +1156,61 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R2-41">R2-41</td>
+<td>Pending</td>
 <td>Recover processing from durable checkpoints</td>
 <td>Kill a worker mid-recording and resume from the last safe segment</td>
 </tr>
 <tr>
 <td class="id" id="R2-42">R2-42</td>
+<td>Pending</td>
 <td>Bound retries and timeouts</td>
 <td>Transient failures back off, permanent failures stop and an operator can retry</td>
 </tr>
 <tr>
 <td class="id" id="R2-43">R2-43</td>
+<td>Pending</td>
 <td>Track quotas and pause work before limits</td>
 <td>Simulate exhaustion, retain completed work and resume without paid failover</td>
 </tr>
 <tr>
 <td class="id" id="R2-44">R2-44</td>
+<td>Pending</td>
 <td>Emit structured, redacted logs</td>
 <td>Find stage, outcome and duration without raw credentials or protected text</td>
 </tr>
 <tr>
 <td class="id" id="R2-45">R2-45</td>
+<td>Pending</td>
 <td>Link request, job and answer identifiers</td>
 <td>Follow a queued file from registration through activation</td>
 </tr>
 <tr>
 <td class="id" id="R2-46">R2-46</td>
+<td>Pending</td>
 <td>Measure latency, throughput, usage and error rates</td>
 <td>Compare cold, warm and concurrent workloads with clear units</td>
 </tr>
 <tr>
 <td class="id" id="R2-47">R2-47</td>
+<td>Pending</td>
 <td>Separate liveness, readiness and degraded service status</td>
 <td>AI outage leaves authorized keyword search usable when storage is available</td>
 </tr>
 <tr>
 <td class="id" id="R2-48">R2-48</td>
+<td>Pending</td>
 <td>Build a scoped administration dashboard</td>
 <td>Counts reconcile across ready, processing, unsupported, stale and failed documents</td>
 </tr>
 <tr>
 <td class="id" id="R2-49">R2-49</td>
+<td>Pending</td>
 <td>Collect helpfulness and categorized feedback</td>
 <td>Record wrong answer, timestamp, missing detail or outdated content safely</td>
 </tr>
 <tr>
 <td class="id" id="R2-50">R2-50</td>
+<td>Pending</td>
 <td>Group recurring unanswered topics for authorized review</td>
 <td>Aggregate synthetic examples and prevent exposure of private questions</td>
 </tr>
@@ -1111,6 +1221,7 @@ STORAGE     Originals stay in approved source storage
 <thead>
 <tr>
 <th>ID</th>
+<th>Status</th>
 <th>Step and purpose</th>
 <th>Minimum acceptance evidence</th>
 </tr>
@@ -1118,76 +1229,91 @@ STORAGE     Originals stay in approved source storage
 <tbody>
 <tr>
 <td class="id" id="R2-51">R2-51</td>
+<td>Pending</td>
 <td>Complete the ground-truth dataset in section 09</td>
 <td>Verify labels, source versions and separate development and held-out cases</td>
 </tr>
 <tr>
 <td class="id" id="R2-52">R2-52</td>
+<td>Pending</td>
 <td>Compare retrieval configurations</td>
 <td>Publish the same-query comparison with metrics and limitations</td>
 </tr>
 <tr>
 <td class="id" id="R2-53">R2-53</td>
+<td>Pending</td>
 <td>Evaluate hallucinations, unsupported claims and refusals</td>
 <td>Manually review errors, attach denominators and document residual risk</td>
 </tr>
 <tr>
 <td class="id" id="R2-54">R2-54</td>
+<td>Pending</td>
 <td>Run performance and resource tests</td>
 <td>Capture P50, P95, peak memory, indexing rate and provider limits</td>
 </tr>
 <tr>
 <td class="id" id="R2-55">R2-55</td>
+<td>Pending</td>
 <td>Review security and privacy</td>
 <td>Pass access, revocation, document safety, isolation and secret checks</td>
 </tr>
 <tr>
 <td class="id" id="R2-56">R2-56</td>
+<td>Pending</td>
 <td>Automate journeys in Playwright</td>
 <td>Chrome and Edge complete the core flows including keyboard navigation</td>
 </tr>
 <tr>
 <td class="id" id="R2-57">R2-57</td>
+<td>Pending</td>
 <td>Configure GitHub Actions</td>
 <td>A failed test blocks release and a clean revision produces a versioned build</td>
 </tr>
 <tr>
 <td class="id" id="R2-58">R2-58</td>
+<td>Pending</td>
 <td>Verify backup, restore, deployment and rollback</td>
 <td>Restore synthetic data into isolation, restart jobs and roll back a release</td>
 </tr>
 <tr>
 <td class="id" id="R2-59">R2-59</td>
+<td>Pending</td>
 <td>Publish the isolated demo environment after authorization</td>
 <td>Independent guests cannot alter each other's data or reach private integrations</td>
 </tr>
 <tr>
 <td class="id" id="R2-60">R2-60</td>
+<td>Pending</td>
 <td>Validate a stable public resume URL</td>
 <td>Open from a clean browser on another network with the developer laptop off</td>
 </tr>
 <tr>
 <td class="id" id="R2-61">R2-61</td>
+<td>Pending</td>
 <td>Publish sanitized technical documentation</td>
 <td>Public links work without exposing secrets, customer content or private endpoints</td>
 </tr>
 <tr>
 <td class="id" id="R2-62">R2-62</td>
+<td>Pending</td>
 <td>Deliver architecture and data-flow diagrams</td>
 <td>Trace ingestion, retrieval, authorization and error handling against the actual build</td>
 </tr>
 <tr>
 <td class="id" id="R2-63">R2-63</td>
+<td>Pending</td>
 <td>Deliver the synchronized end-to-end handbook</td>
 <td>A new developer reproduces installation, tests, demo and recovery</td>
 </tr>
 <tr>
 <td class="id" id="R2-64">R2-64</td>
+<td>Pending</td>
 <td>Prepare resume bullets and interview material</td>
 <td>Tie every claim to a verified feature, measurement or explicitly stated limit</td>
 </tr>
 <tr>
 <td class="id" id="R2-65">R2-65</td>
+<td>Pending</td>
 <td>Review every release item and unresolved dependency</td>
 <td>Sign off verified scope, list blockers and document the final release decision</td>
 </tr>
@@ -1562,9 +1688,9 @@ STORAGE     Originals stay in approved source storage
 <li><a href="https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0">Microsoft Graph change tracking</a> and <a href="https://learn.microsoft.com/en-us/graph/permissions-selected-overview">selected SharePoint permissions</a></li>
 <li><a href="https://developers.cloudflare.com/pages/platform/limits/">Cloudflare Pages limits</a> and <a href="https://render.com/docs/free">Render free service behavior</a></li>
 </ul>
-<p><strong>Next action</strong> — Run the feasibility checks in section 03 using the assumptions recorded in section 14.</p>
+<p><strong>Next action</strong> — Review section 15 for open feasibility checks and the R1-03 setup handoff.</p>
 <h2 id="s14"><span>14</span> Phase 1 — Product discovery</h2>
-<p><strong>R1-01 · Verified for discovery</strong> — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. All subsequent implementation milestones remain planned.</p>
+<p><strong>R1-01 · Verified for discovery</strong> — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. This was the first discovery milestone.</p>
 <h3>Step 1 · Decide what counts as success</h3>
 <p>A new employee asks “Who reviews eligibility and which exceptions apply?” A useful answer names the reviewer and the two current exceptions. It provides a place to check each claim. A reviewer with wider access should also be able to distinguish a proposed exception from an active rule.</p>
 <p>This gives us a test before we have a model. In API development you agree on a request and response before implementing the controller. Here we also agree on the evidence behind each claim. The reference answer is called ground truth. Equivalent wording is fine if the facts, status and evidence match.</p>
@@ -1754,4 +1880,159 @@ python -B -m unittest discover -s tests -p test_discovery.py -v
 <p><strong>Interview question</strong> — Why ask the same question before and after a role change? Holding the words constant isolates the permission change. Replaying the question and reopening the chat can expose stale cached results that a fresh login misses.</p>
 <p><strong>Teach back</strong> — Explain why a newer draft is weaker evidence than an effective manual, why a sponsor cannot be assumed to be an approver and why the answer key must never enter the index.</p>
 <p><strong>Record</strong> — R1-01, branch feature/knowledge-discovery, sections 01, 03 and 14. Automated checks and source walkthrough completed. Independent review pending. Next, carry out the G1 experiments in section 03 and capture the upload, answer and denial paths for R1-02 before scaffolding the full application.</p>
+<h2 id="s15"><span>15</span> Phase 2 — Feasibility and system design</h2>
+<p><strong>R1-02 · Design verified by walkthrough. G1 · Feasibility remains open.</strong> Branch <code>feature/feasibility-and-system-design</code> builds on discovery commit <code>722924d</code>. The product design below is provisional wherever it depends on untested providers. No paid account, provisioning, external AI request or deployment was used.</p>
+<h3>Step 1 · Learn to separate a design from evidence</h3>
+<p>The high-level design (HLD) shows which component is responsible. The low-level design (LLD) shows what each component receives, stores and returns. A feasibility experiment answers a narrower question, such as whether our PDF reader keeps the right row beside its code. An architecture diagram cannot prove extraction accuracy.</p>
+<p>Read sections 04–06 for the full component, data and API contracts. Follow the three paths below as if you were debugging a request. Each starts with a user action and ends with something observable.</p>
+<pre><code class="language-text">Angular → FastAPI → current identity and permitted sources
+  Upload    → original storage + jobs → worker → extraction
+            → hosted embeddings → staged Atlas index → activate
+  Question  → authorized Atlas search → selected passages
+            → hosted generation → claim checks → cited answer
+  Open link → fresh permission check → source viewer or denial
+</code></pre>
+<p>These paths share identity and source metadata. Only the worker writes staged chunks. Generation never writes source evidence. The API checks access before releasing results.</p>
+<h3>Step 2 · Trace a file from upload to searchable evidence</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Input and decision</th>
+<th>State or result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser → API</td>
+<td>Employee submits review.pdf to a permitted source using POST /documents. Validate identity, size, signature and destination</td>
+<td>Reject invalid requests before storing files. Return HTTP 202 and a job ID only after durable registration</td>
+</tr>
+<tr>
+<td>API → storage</td>
+<td>Save bytes outside Atlas, write document identity and version, then enqueue using source, document, version and pipeline as the operation key</td>
+<td>Same logical retry returns the same job. Reconcile orphaned uploads if registration fails</td>
+</tr>
+<tr>
+<td>Worker → extractor</td>
+<td>Claim the queued job with a lease. Read each physical page and retain its number</td>
+<td>Pages 1 and 2 supply text. Page 3 needs OCR. Record the missing page and prevent a claim of complete coverage</td>
+</tr>
+<tr>
+<td>Extractor → index</td>
+<td>Split by section and row where possible, preserve spans and attach permissions. Send only permitted text for embedding</td>
+<td>Stage chunks for the new version. Validate dimensions and index visibility before activation</td>
+</tr>
+<tr>
+<td>API → browser</td>
+<td>GET /jobs/{id} reports stage, indexed pages and omissions</td>
+<td>An available partial version shows 2 of 3 text pages. A failed refresh cannot silently replace a complete version</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why a worker?</strong> A long recording can outlive an HTTP connection. Returning 202 acknowledges work. It does not claim indexing succeeded. The durable job lets the UI reconnect and the worker resume. A second upload of identical bytes under different permissions must retain separate document identities.</p>
+<h3>Step 3 · Trace an answer</h3>
+<ol>
+<li>An employee asks “Which queue and code apply to cancellation?” using POST /answers with the review document selected. Resolve the authenticated scope server-side and intersect it with selection and active versions.</li>
+<li>Find the table row through permitted text and semantic indexes. The expected evidence is page 2, Cancellation → Policy → NR-50. NR-15 belongs to the neighboring row. Recheck that all three values remain associated.</li>
+<li>Pass only the selected evidence with an application-issued ID to the hosted model. Validate both the returned ID and the claim against the source. Discard an invented identifier or a code borrowed from another row.</li>
+<li>Resolve the source location from stored metadata. On GET /documents/{id}/content, reauthorize and open page 2. State that one page lacks searchable text. If asked about that page, report incomplete extraction instead of guessing.</li>
+</ol>
+<p><strong>Design check</strong> — The numeric reference is resolved by the backend, the document viewer checks access again, and a missing page is distinguishable from missing information. Query routing, retrieval and answer quality still need running services.</p>
+<h3>Step 4 · Trace denial after a role change</h3>
+<p>Replay Q02 as a reviewer, then remove reviewer access and repeat as Q06. Resolve current membership before search. Filter the restricted memo out of both search paths and counts. Recheck candidates before sending any text to a model. If permissions are unknown, stop. Revalidate prior claims on chat reload and hide any answer that cannot be separated safely. Reject an old memo URL with a generic response indistinguishable from a missing item. Invalidate permission-sensitive caches and avoid private titles in logs.</p>
+<p><strong>Design check</strong> — Q06 should expose the same evidence as Q01, even if the earlier Q02 answer is cached. A client-side role switch is a demonstration aid only. Enforce real authorization in the API. Later tests must exercise direct requests, not just hidden buttons.</p>
+<h3>Step 5 · Try controlled local experiments</h3>
+<p><strong>PDF</strong> — Open <a href="samples/feasibility/review.pdf">the three-page review sample</a>. Read the first column before the second, verify the two codes, then try selecting the reference on page 3. Using pypdf 6.21.4, page 1 retained the intended column order and page 2 produced Identity mismatch → Review → NR-15 and Cancellation → Policy → NR-50. Page 3 visibly contains SCAN-63 but yielded no text. The test confirms an image exists there. Flag it for OCR. This one controlled file does not establish general table reconstruction.</p>
+<p><strong>Audio</strong> — <a href="samples/feasibility/northstar.mp4">The MP4</a> contains synthetic Windows narration over a plain background. Compare <a href="samples/feasibility/northstar.vtt">its captions</a> with the sound. The spoken line is “At Northstar, Priya checks fifteen renewals.” FFmpeg 9.0.2 detected speech boundaries at 1.101224 and 4.000590 seconds using a −40 dB silence threshold and 0.6 second minimum duration. The caption specifies 1.100 and 4.000 seconds. Both differences were below 2 ms. The 100 ms test tolerance checks this file only. Silence boundaries cannot establish whether a model heard fifteen or fifty.</p>
+<p><strong>Workload</strong> — Decode mono audio at 16 kHz and discard the output. One Windows run used the 34,705-byte MP4 once, then looped it 450 times for a nominal hour of audio. Wall time includes process startup. Peak working set was sampled from the FFmpeg process. No tokens or provider requests were used.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Wall time</th>
+<th>Observed peak working set</th>
+<th>What the result covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 seconds</td>
+<td>294 ms</td>
+<td>20,119,552 bytes</td>
+<td>Short local audio decode</td>
+</tr>
+<tr>
+<td>450 repetitions</td>
+<td>1,311 ms</td>
+<td>20,197,376 bytes</td>
+<td>Repeated decode without output storage</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not extrapolate to a real lecture. Repetition reuses a tiny cached file and ignores video decoding, transcription, networking, embeddings and indexing. Measure a permitted one-hour file and the full worker separately before setting capacity targets.</p>
+<h3>Step 6 · G1 experiment checklist</h3>
+<p>The following tracks experiments independently of the delivery checklist. A partial experiment cannot close an implementation milestone.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>State</th>
+<th>Evidence and next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Free access and privacy</td>
+<td>Partial</td>
+<td><a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini pricing</a> lists free options for the candidates. <a href="https://ai.google.dev/gemini-api/terms">Terms</a> restrict audience and regional use. Owner must confirm the actual project, no billing, region, model IDs and quotas before any live calls</td>
+</tr>
+<tr>
+<td>Atlas search</td>
+<td>Blocked</td>
+<td>No verified free connection available. <a href="https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas">MongoDB search limits</a> allow three combined search indexes on Free. With approved access, create one text and one vector index in isolation, test both roles and compare NW_REVIEW_REASON against a near match</td>
+</tr>
+<tr>
+<td>Embeddings</td>
+<td>Blocked</td>
+<td>No verified free API configuration. Compare Q08 with the reviewer cue, an unrelated passage and a hard negative. Record dimension, rankings and usage without logging keys</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>Partial</td>
+<td>Local cue timing passed. Compare the hosted transcript against the reference name, number, silence and offsets once eligible</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Verified on sample</td>
+<td>Page order, table sequence and image-only gap checked. Expand fixtures during R1-08</td>
+</tr>
+<tr>
+<td>Public preview</td>
+<td>Pending</td>
+<td>No public service created. <a href="https://render.com/docs/free">Render idle behavior</a> makes wake-up a required test. Verify deep links, byte-range seeking and a cold API call after UI and API exist</td>
+</tr>
+<tr>
+<td>Workload</td>
+<td>Partial</td>
+<td>Local decode measured. Full-hour ingestion, real concurrency, token usage and end-to-end peak memory remain open</td>
+</tr>
+<tr>
+<td>SharePoint</td>
+<td>Blocked</td>
+<td>No authorized tenant confirmed. Tenant administrator supplies selected test-folder access before testing listing, changes and revocation</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Docker client was installed but the Linux engine was unreachable during this check. Recheck before container tests. FFmpeg was available as a standalone binary outside PATH. No old project path is required by these tests. Keep credentials outside Git and never paste secrets into lessons or chat.</p>
+<h3>Step 7 · Reproduce and maintain the checklist</h3>
+<p>From the project root, use Python 3.11 or 3.12 with pypdf 6.21.4, Pillow for image inspection and FFmpeg on PATH. The <a href="tests/test_feasibility.py">offline probes</a> make no network requests. The two optional probes report a skip if their respective prerequisites are unavailable. A skip is pending work on that machine.</p>
+<pre><code class="language-text">python -B -m unittest discover -s tests -v
+ffmpeg -hide_banner -i samples/feasibility/northstar.mp4 -af silencedetect=n=-40dB:d=0.6 -f null -
+ffmpeg -v error -stream_loop 449 -i samples/feasibility/northstar.mp4 -vn -ar 16000 -ac 1 -f null -
+</code></pre>
+<p>All six tests passed with Python 3.12.14 and both optional probes enabled. The first command checks discovery, sample extraction, cue timing and the 92-row checklist. The second prints the silence intervals. The third repeats the clip without saving an hour of audio. On failure, inspect the exact cue, installed decoder and extracted page before changing expected values.</p>
+<p><strong>Decision D02</strong> — Use direct extraction before hosted inference, preserve physical locations, and expose partial coverage. Revisit the extractor if real examples lose row associations. Keep hosted calls disabled until account eligibility is verified.</p>
+<p><strong>Teach back</strong> — Why can an API accept a file before it becomes searchable? Why can a valid page citation still support the wrong code? Why is UI-only filtering unsafe? Trace the job, the table row and the revoked memo to answer each question.</p>
+<p><strong>Exit record</strong> — Design walkthrough completed for upload, answer and denial against sections 04–06. Independent review and execution against running APIs remain pending. Next, address the G1 access checks and prepare R1-03 project setup. A payment requirement stops the affected experiment.</p>
 <footer><a href="#top">Back to contents ↑</a></footer></article></main></body></html>
