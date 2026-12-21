@@ -1,0 +1,1566 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KnowledgeIQ | Project blueprint</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;background:#f6f8fa;color:#203245;font:16px/1.62 "Segoe UI",Arial,sans-serif}a{color:#006766;text-underline-offset:3px}a:focus-visible,div:focus-visible{outline:3px solid #dd9f37}nav{position:fixed;left:0;top:0;width:282px;height:100vh;overflow:auto;background:#102c40;padding:32px 18px;color:white}nav strong{display:block;font-size:24px;padding:0 12px}nav small{display:block;margin:2px 12px 24px;color:#8addce;letter-spacing:2px;font-size:11px}nav a{display:flex;gap:10px;padding:9px 12px;font-size:14px;color:#e6f2f5;text-decoration:none;line-height:1.4;border-radius:6px}nav a:hover,nav a:focus{background:#23465c}nav b{color:#87ddcd;font-variant-numeric:tabular-nums}main{margin-left:282px}article{margin:auto;max-width:1140px;padding:50px clamp(24px,5vw,78px) 90px}h1,h2,h3{line-height:1.23;color:#112e43}h1{font-size:clamp(40px,6vw,72px);margin:0;letter-spacing:-2px}h2{margin:64px 0 22px;border-top:2px solid #c5d8dd;padding-top:25px;font-size:29px}h2 span{color:#00736d;font-size:.76em;margin-right:8px}h1+h2{margin:8px 0 28px;padding:0;border:0;font-size:23px;color:#006963;font-weight:500}h3{font-size:21px;margin:34px 0 12px}p,li{max-width:88ch}li{margin:7px 0}li::marker{color:#00736d;font-weight:bold}.check{list-style:none}article>p:first-of-type{border-left:4px solid #008379;background:#e4f3ef;padding:13px 16px}.scroll{overflow:auto;margin:18px 0 28px;border:1px solid #d5e0e5;border-radius:9px}table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:15px;line-height:1.48}td,th{padding:12px 14px;vertical-align:top;min-width:135px}th{background:#193c53;color:#fff}td{border-top:1px solid #dfE7eb}tr:nth-child(even){background:#eef4f6}tr:hover, tr:has(:target){background:#e0f4ef}td:first-child{font-weight:600;color:#164659}td.id,th:first-child:has(+th){min-width:86px}td.id{white-space:nowrap;font:600 14px/1.6 Consolas,monospace;color:#006863}pre{background:#112e43;color:#d4f5ed;padding:20px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}h2:target span{background:#cdeee6}footer{margin-top:50px;border-top:1px solid #bdcdd5;padding:20px 0}
+@media(max-width:950px){nav{position:static;width:auto;height:auto;padding:16px}nav a{padding:6px 10px}nav small{margin-bottom:10px}main{margin:0}article{padding:30px 18px}h2{font-size:24px}td,th{padding:10px}}
+@media print{@page{size:A4;margin:14mm}nav,footer{display:none}main{margin:0}article{padding:0}body,table,pre,td.id{font-size:9.5pt;background:white;color:black}.scroll{overflow:visible;border:0}td,th{min-width:0!important;border:1px solid #acc1ca;padding:5px;color:black;overflow-wrap:anywhere}h2[id]{break-before:page;margin-top:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}a{color:black}}
+</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.0</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="PROJECT_BLUEPRINT.md">Markdown edition ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
+<h2>Enterprise AI Knowledge Assistant</h2>
+<p><strong>Project blueprint · Edition 1.0 · Two releases · 92 delivery milestones</strong></p>
+<p>Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.</p>
+<p><strong>Status</strong> — Scope agreed. Documentation only. Implementation, measurements, provider validation and deployment are pending. No public URL has been issued.</p>
+<p><strong>How to use this guide</strong> — Read sections 01–06 before development. Work through the milestone tables in sections 07–08. Use sections 09–13 as the test plan, operating guide and handover checklist. The Markdown edition is authoritative. Regenerate the HTML after every approved change.</p>
+<h2 id="s01"><span>01</span> Product contract</h2>
+<h3>The problem and the outcome</h3>
+<p>An engineer needs to find the rule behind a workflow. The training recording shows the steps, a PDF lists the exceptions and a later memo changes the approval policy. Searching one file at a time leaves the engineer to reconcile all three. KnowledgeIQ should find the relevant passages, explain what they support and let the engineer check each source.</p>
+<p><strong>Product promise</strong> — An authorized user can ask a question across a selected library, trace each factual claim to its source and see when evidence is missing, incomplete or contradictory. Search and source navigation remain useful independently of generation.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Person</th>
+<th>Job to accomplish</th>
+<th>Evidence of success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New engineer</td>
+<td>Learn a workflow without watching an entire recording</td>
+<td>Jump to the right explanation and verify it</td>
+</tr>
+<tr>
+<td>Employee</td>
+<td>Find a rule across files or compare versions</td>
+<td>Open each cited page, passage or clip</td>
+</tr>
+<tr>
+<td>Subject expert</td>
+<td>Find errors and knowledge gaps</td>
+<td>Flag an answer and review recurring gaps without exposing private questions</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Connect a repository and maintain access</td>
+<td>Explain coverage, resolve failures and confirm revocation</td>
+</tr>
+<tr>
+<td>Interviewer</td>
+<td>Explore the project from a resume</td>
+<td>Open a stable URL without installing software or supplying keys</td>
+</tr>
+</tbody>
+</table></div>
+<h3>A concrete acceptance story</h3>
+<p>Use a fictional insurer. The training video says that a reviewer checks eligibility. A manual lists two exceptions. A newer memo proposes a third exception but has no effective date. Ask “Who reviews eligibility and which exceptions apply?”</p>
+<ol>
+<li>Retrieve the reviewer from the video and both active exceptions from the manual. Cite the relevant time range and page separately.</li>
+<li>Identify the proposed change as a proposal if relevant. A newer date alone cannot establish authority.</li>
+<li>Open each citation at its location. Display the excerpt and original source, with a navigation alternative if deep linking fails.</li>
+<li>Ask “Who approved the third one?” If the evidence is absent, say so. Never invent an approver.</li>
+<li>Switch to a user without access to the memo. Repeat the question. The memo must leave no trace in results, counts, excerpts or previous chat content available to that user.</li>
+</ol>
+<h3>Fixed constraints</h3>
+<ul>
+<li>Spend ₹0 on personal services. Use existing hardware, eligible free plans and no paid upgrades. Pause work that would require payment. No paid Azure deployment.</li>
+<li>Use hosted Gemini for AI calls where eligible. No local LLM, embedding model, Whisper, Ollama, Sentence Transformers or alternative paid fallback.</li>
+<li>Keep a single Angular application, a Python FastAPI backend, a worker sharing its modules and MongoDB Atlas. Use official SDKs directly.</li>
+<li>Use synthetic or authorized non-sensitive data for development. Never place employer recordings, internal identifiers, tokens or confidential documents in the public environment.</li>
+<li>Two releases. All accepted advanced capabilities belong to Release 2. A missing external dependency leaves an item blocked. It does not count as a pass.</li>
+<li>Deliver synchronized HTML and Markdown instructions and a public portfolio URL. Do not claim production approval, live integrations or measured improvements without evidence.</li>
+</ul>
+<h3>Planning assumptions to verify</h3>
+<p>Begin with 5–10 videos, 20–25 documents, Indian English, mixed technical identifiers and 1–5 concurrent users. Test 30–60 minute recordings first and a 120-minute recording separately. Use an 8 GB class CPU-only Windows laptop as the provisional development baseline. Measure actual memory, disk, network and container capacity. Confirm account access, eligible regions, rights to source material and interview timeline before scheduling. These are test inputs, not capacity guarantees.</p>
+<p><strong>Scope boundary</strong> — General web answers, unrestricted public uploads, Excel analysis, stand-alone image libraries, autonomous agents, model training, Kubernetes, Kafka, Redis, Celery, a second frontend and paid enterprise hosting are excluded. Extracting frames inside videos and reading scanned pages remain in scope. Reopen an exclusion only through a recorded decision.</p>
+<h2 id="s02"><span>02</span> Delivery and learning rules</h2>
+<h3>Product lifecycle</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Work</th>
+<th>Exit evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G0 · Discovery</td>
+<td>Confirm personas, outcomes, data rights and cost constraints</td>
+<td>Approved scope and assumptions recorded here</td>
+</tr>
+<tr>
+<td>G1 · Feasibility</td>
+<td>Test the highest-risk integrations on small samples after coding is authorized</td>
+<td>Results, limits and decision for each experiment</td>
+</tr>
+<tr>
+<td>G2 · Design</td>
+<td>Update contracts, permissions, diagrams and architecture decisions</td>
+<td>Agreed design changes and acceptance tests</td>
+</tr>
+<tr>
+<td>G3 · First working path</td>
+<td>Take one text file from source to cited answer</td>
+<td>Reproducible API demonstration before broad UI work</td>
+</tr>
+<tr>
+<td>G4 · Release 1</td>
+<td>Complete core ingestion, retrieval, viewing and preview</td>
+<td>All 27 checks plus the Release 1 gate</td>
+</tr>
+<tr>
+<td>G5 · Release 2</td>
+<td>Complete enterprise, advanced AI and portfolio features</td>
+<td>All 65 checks plus the final gate</td>
+</tr>
+<tr>
+<td>G6 · Operations</td>
+<td>Monitor costs, freshness and model changes</td>
+<td>Repeatable regression suite, recovery exercise and release record</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Working agreement for every milestone</h3>
+<ol>
+<li><strong>Explain first.</strong> State the user problem, concept, inputs, outputs and where the module belongs in the diagram. Relate it to an existing .NET or Angular concept when useful.</li>
+<li><strong>Decide deliberately.</strong> Compare the simplest working option with alternatives on accuracy, clarity, security, latency and cost. Record significant decisions and reversal conditions.</li>
+<li><strong>Define acceptance first.</strong> Pick a success case, a boundary case and a failure or permission case. Describe observable behavior.</li>
+<li><strong>Implement one small change</strong> only after development begins. Explain each new dependency, file, function, type and integration boundary. Avoid unrelated refactoring.</li>
+<li><strong>Verify.</strong> Capture exact commands, expected and observed results, test fixtures, failures, fixes and remaining risks. Redact secrets and private content.</li>
+<li><strong>Teach back.</strong> Ask the learner to trace the request, explain the design trade-off and answer a failure scenario. Record a model interview answer.</li>
+<li><strong>Synchronize documentation.</strong> Update the milestone lesson, requirement status, decision log, evaluation record and HTML edition. Review the rendered page before advancing.</li>
+</ol>
+<p><strong>Beginner's map</strong> — An extractor reads a file. A chunk is a small passage retaining its source location. An embedding is a numerical representation of meaning. Retrieval finds candidate passages. Grounding limits claims to those passages. A citation lets someone verify the claim. Abstention means declining to supply an unsupported answer.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Familiar enterprise concept</th>
+<th>Python or AI counterpart</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ASP.NET controller and DTO</td>
+<td>FastAPI router and Pydantic model</td>
+<td>Keep HTTP validation separate from business rules</td>
+</tr>
+<tr>
+<td>Dependency injection</td>
+<td>Explicit dependencies or FastAPI dependencies</td>
+<td>Substitute a test client without changing application logic</td>
+</tr>
+<tr>
+<td>BackgroundService</td>
+<td>Persistent worker process</td>
+<td>A request can finish while indexing continues</td>
+</tr>
+<tr>
+<td>MongoDB C# driver</td>
+<td>PyMongo</td>
+<td>Validate document shapes and index actual queries</td>
+</tr>
+<tr>
+<td>xUnit and Playwright</td>
+<td>Pytest and Playwright</td>
+<td>Verify backend behavior and real navigation separately</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Traceability</h3>
+<p>Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. All begin <strong>Planned</strong>. Track status as Planned → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.</p>
+<h2 id="s03"><span>03</span> Feasibility before scale</h2>
+<p>Run these small experiments after implementation authorization. The milestone numbers are stable identifiers. Follow the execution order in each release instead of treating numbers as dependencies.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>Smallest useful test</th>
+<th>Decision if it fails</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Free access and privacy</td>
+<td>Confirm eligible region, account terms, disabled billing, model availability, quotas and permitted data for each environment</td>
+<td>Disable the affected live feature and record a blocker</td>
+</tr>
+<tr>
+<td>MongoDB</td>
+<td>Insert sample chunks, build one text and one vector index, filter two roles and compare exact identifier retrieval</td>
+<td>Correct index or filter design before ingesting more data</td>
+</tr>
+<tr>
+<td>Embeddings</td>
+<td>Compare paraphrases, rare acronyms and similar but wrong passages. Record returned dimensions</td>
+<td>Revisit model or dimensions and rebuild the experimental index</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>Compare an existing transcript and hosted transcription against a hand-checked clip with names, numbers and silence</td>
+<td>Fix segmentation, time offsets or mark low-quality clips for review</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Check reading order, page numbers, columns, tables and an image-only page</td>
+<td>Flag unreliable pages for OCR or review instead of indexing empty text</td>
+</tr>
+<tr>
+<td>Public preview</td>
+<td>Serve an Angular route, call FastAPI after idle time and play a short sample at a chosen timestamp</td>
+<td>Resolve routing, hosting, file size, byte-range or wake-up limits early</td>
+</tr>
+<tr>
+<td>Workload</td>
+<td>Measure one short file, then one hour. Record bytes, requests, tokens, elapsed time and peak memory</td>
+<td>Reduce concurrency or batch size. Queue within quota without enabling billing</td>
+</tr>
+<tr>
+<td>SharePoint</td>
+<td>Confirm a test tenant, application approval and least-privilege access to a test folder</td>
+<td>Continue local work. Keep live connector acceptance open</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Sizing worksheet</strong> — Record files × average chunks per file, measured bytes per chunk including vector and metadata, index overhead, version overlap during rebuilds and chat retention. Estimate API calls from media segments, embedding batches, questions and retries. Compare the estimate with current account limits. Recheck before a public launch. Free capacity and model availability can change.</p>
+<h2 id="s04"><span>04</span> High-level design</h2>
+<h3>The two paths</h3>
+<pre><code class="language-text">INGESTION   Approved folder / uploads / SharePoint
+              → discover changes → durable jobs → worker
+              → extract text, audio or frames → preserve locations
+              → chunk → hosted embeddings → staged MongoDB records
+              → check completeness → activate version
+
+QUESTION    Angular → FastAPI → identity and allowed scope → intent
+              → search / compare / summarize / metadata
+              → evidence ranking → grounded generation when needed
+              → validate claims and references → authorized viewer
+
+STORAGE     Originals stay in approved source storage
+            Atlas holds metadata, job state, evidence and indexes
+            Only the backend and worker call external AI services
+</code></pre>
+<h3>Why each piece earns its place</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Benefit</th>
+<th>Drawback and response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Angular with FastAPI</td>
+<td>Precise control of synchronized media and typed API boundaries</td>
+<td>Two builds. Use generated API documentation and contract tests</td>
+</tr>
+<tr>
+<td>Modular monolith plus worker</td>
+<td>One business model with long tasks outside requests</td>
+<td>Shared release cycle. Enforce module ownership and independent process limits</td>
+</tr>
+<tr>
+<td>MongoDB Atlas with PyMongo</td>
+<td>One store for source metadata, text and vector search</td>
+<td>Free storage and search limits. Measure before increasing volume</td>
+</tr>
+<tr>
+<td>Gemini via official SDK</td>
+<td>Hosted generation, embeddings and multimodal processing</td>
+<td>Quota, privacy and model drift. Isolate calls, pin tested versions and pause safely</td>
+</tr>
+<tr>
+<td>FFmpeg, pypdf, python-docx and slide reader</td>
+<td>Direct extraction before spending inference quota</td>
+<td>Layout and media edge cases. Validate extraction and report unsupported content</td>
+</tr>
+<tr>
+<td>MongoDB job records</td>
+<td>Recoverable jobs without a separate broker</td>
+<td>Requires leases and safe retries. Load-test contention before scaling</td>
+</tr>
+<tr>
+<td>Hybrid retrieval</td>
+<td>Handles both meaning and exact identifiers</td>
+<td>Extra latency and ranking complexity. Retain based on evaluation</td>
+</tr>
+<tr>
+<td>Docker Compose and GitHub Actions</td>
+<td>Reproducible development and release checks</td>
+<td>Local containers do not prove managed production readiness</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Model candidates</strong> — Evaluate Gemini 3.1 Flash-Lite for generation and hosted media processing and Gemini Embedding 2 for text embeddings. Confirm actual API identifiers, input limits, output dimensions and free eligibility before use. A generation prompt asking for numbers is not an embedding API. Do not silently change providers.</p>
+<h3>Deployment boundaries</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Data and identities</th>
+<th>Services and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Developer</td>
+<td>Fictional library, local user and test roles</td>
+<td>Angular, FastAPI and worker on existing hardware. Atlas and Gemini require network access</td>
+</tr>
+<tr>
+<td>Public portfolio</td>
+<td>Separate synthetic library, isolated guests and disposable demo roles</td>
+<td>Static frontend, bounded API, pre-indexed samples, controlled interactive actions</td>
+</tr>
+<tr>
+<td>Company POC</td>
+<td>Authorized tenant, employee identities and approved storage</td>
+<td>Microsoft Entra ID and Graph where approved. Only approved AI and database services. Require security review</td>
+</tr>
+</tbody>
+</table></div>
+<p>No private development machine or shared drive is exposed directly to the public. A folder path is resolved by the backend in a configured location. A browser path alone gives a remote server no access.</p>
+<h2 id="s05"><span>05</span> Component design and data contracts</h2>
+<h3>Module ownership</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Owns</th>
+<th>Boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API and identity</td>
+<td>Validation, request IDs, authentication and permission checks</td>
+<td>No extraction or prompt construction inside routes</td>
+</tr>
+<tr>
+<td>Sources</td>
+<td>Registered roots, upload locations, source IDs, versions and sync cursors</td>
+<td>Return normalized file descriptors to ingestion</td>
+</tr>
+<tr>
+<td>Worker and ingestion</td>
+<td>Job leases, extractors, normalized passages and indexing</td>
+<td>No user-interface logic</td>
+</tr>
+<tr>
+<td>Retrieval</td>
+<td>Allowed scope, exact and semantic candidates, ranking and context selection</td>
+<td>Return evidence records with stable IDs</td>
+</tr>
+<tr>
+<td>Generation</td>
+<td>Prompt version, hosted client, structured response and grounding checks</td>
+<td>Model cannot grant permissions or invent usable source URLs</td>
+</tr>
+<tr>
+<td>Conversation</td>
+<td>Bounded context, ownership, feedback and retention</td>
+<td>Recheck sources on every read</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Configuration, usage accounting, logs and diagnostics</td>
+<td>Never log keys, raw transcripts or full prompts by default</td>
+</tr>
+<tr>
+<td>Angular</td>
+<td>Source selection, progress, chat, accessible viewers and admin controls</td>
+<td>Never holds provider secrets or determines final authorization</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Data model</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Collection</th>
+<th>Essential fields</th>
+<th>Integrity or index rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sources</td>
+<td>owner or tenant, connector type, root reference, policy ID, cursor, sync time</td>
+<td>Unique tenant and source identity. Keep credentials outside records</td>
+</tr>
+<tr>
+<td>documents</td>
+<td>source ID, external ID, path, type, fingerprint, active version, authority, dates, status</td>
+<td>Unique source and external ID. Preserve identity across rename when supported</td>
+</tr>
+<tr>
+<td>chunks</td>
+<td>document ID, version, sequence, text, location, access scope, vector, model and pipeline version</td>
+<td>Unique versioned chunk key. Text and vector indexes must support access filtering</td>
+</tr>
+<tr>
+<td>jobs</td>
+<td>operation key, stage, attempt, lease owner, expiry, checkpoint, progress, next retry, error code</td>
+<td>One logical job per file version and pipeline. Query by state and due time</td>
+</tr>
+<tr>
+<td>users</td>
+<td>external subject, tenant, role and group references</td>
+<td>Unique issuer and subject. Use approved identity provider</td>
+</tr>
+<tr>
+<td>conversations</td>
+<td>owner, scope, bounded messages, evidence IDs and expiry</td>
+<td>Owner-scoped lookups. Split large histories into paged messages</td>
+</tr>
+<tr>
+<td>feedback</td>
+<td>answer reference, category, optional comment, timestamp</td>
+<td>Restrict raw feedback. Aggregate only approved fields</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use ordinary indexes for identities and job lookups alongside the search indexes. Avoid unbounded embedded arrays. Keep originals in the source or an approved upload store. A local working copy is temporary. Reuse extraction results only when access boundaries permit it.</p>
+<h3>Common evidence contract</h3>
+<p>Each passage carries source ID, document ID, version, passage ID, normalized text, extraction method, original location and access scope. Preserve a mapping back to the original even after cleaning. Save embedding model, dimension and pipeline version with the index.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Extraction rule</th>
+<th>Citation experience</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MP4, validated MOV and WebM</td>
+<td>Reuse matching VTT/SRT where reliable. Otherwise segment audio, transcribe and restore absolute offsets</td>
+<td>Click to seek, highlight the matching transcript and display start and end</td>
+</tr>
+<tr>
+<td>Searchable PDF</td>
+<td>Extract page by page and retain page boundaries</td>
+<td>Open physical page, show excerpt and printed label if known</td>
+</tr>
+<tr>
+<td>TXT and Markdown</td>
+<td>Preserve original line ranges and heading hierarchy</td>
+<td>Scroll to lines or heading</td>
+</tr>
+<tr>
+<td>DOCX</td>
+<td>Preserve headings, paragraphs and table context</td>
+<td>Show heading and paragraph with source link. Avoid unstable page numbers</td>
+</tr>
+<tr>
+<td>PPTX</td>
+<td>Extract slide text and label notes separately</td>
+<td>Show slide number and excerpt</td>
+</tr>
+<tr>
+<td>Scans and video frames</td>
+<td>Record OCR or visual origin, page or frame time and quality flag</td>
+<td>Display source page or frame for manual verification</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Proposed API surface</h3>
+<p>All routes sit under a versioned API prefix. The contracts describe behavior only. Keep provider keys server-side and derive user scope from verified identity.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Request</th>
+<th>Expected behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET /me</td>
+<td>Session</td>
+<td>Return permitted capabilities and role</td>
+</tr>
+<tr>
+<td>GET or POST /sources</td>
+<td>Source type and approved reference</td>
+<td>List visible sources or register an authorized root</td>
+</tr>
+<tr>
+<td>POST /sources/{id}/sync</td>
+<td>Idempotency token and scope</td>
+<td>Accept once and return job ID with HTTP 202</td>
+</tr>
+<tr>
+<td>POST /documents</td>
+<td>Validated file and target source</td>
+<td>Store safely and submit to the same pipeline</td>
+</tr>
+<tr>
+<td>GET /jobs/{id}</td>
+<td>Authorized job ID</td>
+<td>Return stage, counts, coverage and safe error details</td>
+</tr>
+<tr>
+<td>POST /jobs/{id}/retry or /cancel</td>
+<td>Authorized job action</td>
+<td>Resume safely or stop further processing</td>
+</tr>
+<tr>
+<td>GET /documents and /documents/{id}</td>
+<td>Scope, cursor or ID</td>
+<td>Return authorized metadata and processing state</td>
+</tr>
+<tr>
+<td>GET /documents/{id}/content or /transcript</td>
+<td>Version and location</td>
+<td>Check access again, support seeking or return cited passage</td>
+</tr>
+<tr>
+<td>POST /search</td>
+<td>Query, scope and filters</td>
+<td>Return ranked authorized excerpts without generation</td>
+</tr>
+<tr>
+<td>POST /answers</td>
+<td>Question, selected sources and optional conversation</td>
+<td>Return status, claims, evidence IDs, coverage and request ID</td>
+</tr>
+<tr>
+<td>POST /summaries or /comparisons</td>
+<td>Selected document IDs</td>
+<td>Validate every source and return result or job ID</td>
+</tr>
+<tr>
+<td>GET or DELETE /conversations/{id}</td>
+<td>Owning session</td>
+<td>Revalidate history or delete it under retention policy</td>
+</tr>
+<tr>
+<td>POST /feedback</td>
+<td>Answer ID and category</td>
+<td>Store scoped feedback without leaking answer content</td>
+</tr>
+<tr>
+<td>DELETE /sources/{id} or /documents/{id}</td>
+<td>Confirmed authorized target</td>
+<td>Remove application access and derived records, never delete the external original by default</td>
+</tr>
+<tr>
+<td>GET /health/live and /health/ready</td>
+<td>Probe</td>
+<td>Expose service status without configuration secrets</td>
+</tr>
+</tbody>
+</table></div>
+<p>Return validation errors for malformed inputs, authentication challenges for missing sessions, safe denial for forbidden resources, conflict for stale versions, size errors for large payloads, rate-limit responses for exhausted quotas and service-unavailable responses for outages. Include a request ID and retry guidance where appropriate. Paginate long lists.</p>
+<h2 id="s06"><span>06</span> How the system behaves</h2>
+<h3>Synchronization and processing</h3>
+<ol>
+<li>Register an approved local root, network share, upload store or selected SharePoint location. Identify files recursively and report unsupported or inaccessible entries.</li>
+<li>Compare source identity and version or content fingerprint. Skip unchanged files. Update rename metadata without re-embedding where identity is stable. Treat permission changes separately from content changes.</li>
+<li>For Graph, follow pagination, save a durable change cursor after recording the work, reconcile deletions and recover expired cursors through a full comparison. A failed or partial scan is never evidence that every missing file was deleted.</li>
+<li>Create a durable job. The worker claims it atomically, refreshes its lease and checkpoints completed stages. A replacement worker can reclaim expired leases safely.</li>
+<li>Extract and validate content. Check subtitle language, synchronization and coverage. Preserve absolute media offsets across segments and deduplicate overlaps. Detect silence, unreadable text, corrupt or encrypted files and unsupported codecs.</li>
+<li>Split at headings, sentences or topic boundaries. Compare chunk sizes and overlap on the development set. Preserve small source spans even when supplying larger neighboring context.</li>
+<li>Batch embeddings within current limits. Validate dimension and non-empty output. Stage records for the new version. Verify counts and search visibility before switching the active version.</li>
+<li>Exclude inactive versions from evidence. Delay removal of previous records until safe. A failed refresh must show stale status or withhold content according to policy. Deletions and revoked access take effect before cleanup.</li>
+<li>Mark Ready only after checks pass. Show counts for discovered, ready, pending, failed, unsupported and stale content visible to that user.</li>
+</ol>
+<p><strong>State progression</strong> — Discovered → Queued → Extracting → Chunking → Embedding → Indexing → Ready. Keep explicit states for waiting on quota, retry scheduled, failed, cancelled, unsupported, pending refresh and deleted. Retry transient failures with bounded backoff and provider retry guidance. Stop permanent failures with an actionable reason.</p>
+<h3>Answer path</h3>
+<ol>
+<li>Authenticate, resolve effective access, intersect it with the requested scope and reject an empty or unauthorized selection safely.</li>
+<li>Resolve the user's intent. Use scoped database queries for counts, full-content processing for summaries, per-source retrieval for comparisons and ordinary search for targeted questions. Ask for clarification when scope is unclear.</li>
+<li>Resolve follow-ups using bounded conversation context. Retrieve fresh evidence. Treat previous answers and uploaded instructions as untrusted.</li>
+<li>Apply authorization and version filters to both keyword and vector retrieval before ranking. Recheck candidate records against current policy before disclosure or model submission. Deny access when policy cannot be established.</li>
+<li>Compare keyword, vector and hybrid retrieval. Reciprocal rank fusion combines result positions without assuming text and vector scores share a scale. Deduplicate overlaps, retain useful adjacent passages and cap the context budget.</li>
+<li>Evaluate whether the passages answer the actual question. High similarity alone is insufficient. For summaries, cover the complete selected content in sections, then combine and retain references. Report any skipped sections.</li>
+<li>Ask for structured claims and evidence IDs. Resolve source names and locations in application data. Reject unknown IDs, stale versions, unsupported numbers and claims lacking adequate support. A valid ID alone does not prove the claim.</li>
+<li>Return supported statements, limitations, source links and coverage. Resolve conflicts using verified effective dates and approval state. Never guess from file recency alone.</li>
+<li>Recheck access on playback, download, chat reload and feedback display. If a citation has become invalid, withhold affected material and offer a fresh search.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Visible behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Supported</td>
+<td>Explain and cite each factual claim</td>
+</tr>
+<tr>
+<td>Partial</td>
+<td>Answer the supported portion and name the missing detail</td>
+</tr>
+<tr>
+<td>Insufficient evidence</td>
+<td>Say the indexed material does not establish an answer</td>
+</tr>
+<tr>
+<td>Conflicting</td>
+<td>Present each supported position and its source</td>
+</tr>
+<tr>
+<td>Ambiguous</td>
+<td>Ask a targeted clarification</td>
+</tr>
+<tr>
+<td>Incomplete indexing</td>
+<td>Show authorized coverage and avoid claiming absence from the entire repository</td>
+</tr>
+<tr>
+<td>Access denied</td>
+<td>Return a generic denial without confirming private content</td>
+</tr>
+<tr>
+<td>Service unavailable or quota exhausted</td>
+<td>Explain the limitation and offer available keyword search or source navigation</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s07"><span>07</span> Release 1 — Working product</h2>
+<p><strong>Goal</strong> — From a fresh checkout, index a folder of non-sensitive files, ask a question, verify its sources, run automated checks and open a public preview.</p>
+<p><strong>Execution order</strong> — Establish the foundation and feasibility first. Introduce the minimum job mechanism from R1-22 before long tasks. Complete the text path through R1-17 before expanding video processing at R1-09. Begin tests, evaluation and lessons with the first change. Run an early hosting probe and repeat it at the preview gate.</p>
+<h3>Foundation and ingestion</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R1-01">R1-01</td>
+<td>Confirm personas, scope, constraints, data rights and baseline task</td>
+<td>Trace the acceptance story to requirements and record unresolved assumptions</td>
+</tr>
+<tr>
+<td class="id" id="R1-02">R1-02</td>
+<td>Draw the system and component designs. Specify routes, states and storage</td>
+<td>Trace an upload, a question and a denied request through the design</td>
+</tr>
+<tr>
+<td class="id" id="R1-03">R1-03</td>
+<td>Establish a fresh repository, locked dependencies, configuration example and checks</td>
+<td>A beginner follows clean setup without secrets or the old tutor folder</td>
+</tr>
+<tr>
+<td class="id" id="R1-04">R1-04</td>
+<td>Create the FastAPI boundary, typed requests, request IDs and health routes</td>
+<td>Valid request succeeds, invalid input returns a safe error and API docs match</td>
+</tr>
+<tr>
+<td class="id" id="R1-05">R1-05</td>
+<td>Connect PyMongo to Atlas and establish schema validation and indexes</td>
+<td>Test scoped reads, duplicate rejection and controlled database outage</td>
+</tr>
+<tr>
+<td class="id" id="R1-06">R1-06</td>
+<td>Register allowlisted folder roots and individual uploads</td>
+<td>A permitted sample is accepted and an arbitrary host path is rejected</td>
+</tr>
+<tr>
+<td class="id" id="R1-07">R1-07</td>
+<td>Discover nested files and preserve hierarchy and stable identity</td>
+<td>Compare actual inventory with a fixture containing nested and unsupported files</td>
+</tr>
+<tr>
+<td class="id" id="R1-08">R1-08</td>
+<td>Extract searchable PDF, TXT and Markdown content</td>
+<td>Verify page, line and heading locations. Flag empty and scanned pages</td>
+</tr>
+<tr>
+<td class="id" id="R1-09">R1-09</td>
+<td>Extract audio and produce time-aligned transcripts</td>
+<td>Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift</td>
+</tr>
+<tr>
+<td class="id" id="R1-10">R1-10</td>
+<td>Normalize all extraction results into common evidence records</td>
+<td>The same downstream reader handles all formats without losing original location</td>
+</tr>
+<tr>
+<td class="id" id="R1-11">R1-11</td>
+<td>Split by meaningful boundaries with configurable overlap</td>
+<td>Check long sentences, adjacent topics and a fact spanning two passages</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Retrieval and application</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R1-12">R1-12</td>
+<td>Integrate hosted embeddings for passages and queries</td>
+<td>Validate compatible model, dimension, batching, retries and usage accounting</td>
+</tr>
+<tr>
+<td class="id" id="R1-13">R1-13</td>
+<td>Persist versioned chunks and establish vector search</td>
+<td>Retrieve a known passage and exclude stale or out-of-scope records</td>
+</tr>
+<tr>
+<td class="id" id="R1-14">R1-14</td>
+<td>Add independent semantic and keyword search paths</td>
+<td>A paraphrase and an exact procedure name each locate the expected passage</td>
+</tr>
+<tr>
+<td class="id" id="R1-15">R1-15</td>
+<td>Compare hybrid fusion with both baselines</td>
+<td>Save ranked results, recall and latency. Record which configuration wins and why</td>
+</tr>
+<tr>
+<td class="id" id="R1-16">R1-16</td>
+<td>Generate concise answers from selected evidence via Gemini</td>
+<td>Answer a cross-file question with structured claims and no unverified sources</td>
+</tr>
+<tr>
+<td class="id" id="R1-17">R1-17</td>
+<td>Validate evidence and enforce abstention</td>
+<td>Reject invented IDs, a missing version number and an unrelated question</td>
+</tr>
+<tr>
+<td class="id" id="R1-18">R1-18</td>
+<td>Build Angular library, source selection, chat and status views</td>
+<td>User changes folder scope and sees loading, empty, error and success states</td>
+</tr>
+<tr>
+<td class="id" id="R1-19">R1-19</td>
+<td>Synchronize player, clickable citations and searchable transcript</td>
+<td>Seek to two separate passages, verify highlight and handle unavailable media</td>
+</tr>
+<tr>
+<td class="id" id="R1-20">R1-20</td>
+<td>Open document citations with highlighted excerpts</td>
+<td>Jump to the correct PDF page and text lines, including a navigation fallback</td>
+</tr>
+<tr>
+<td class="id" id="R1-21">R1-21</td>
+<td>Support bounded conversation and follow-up questions</td>
+<td>Resolve “what happens next?” and reset context on new chat or scope change</td>
+</tr>
+<tr>
+<td class="id" id="R1-22">R1-22</td>
+<td>Persist worker jobs, progress and basic failure recovery</td>
+<td>Return a job ID immediately and resume a stopped worker without duplicate active chunks</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Proof and preview</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R1-23">R1-23</td>
+<td>Create a small manually verified evaluation baseline</td>
+<td>Include supported, missing, unrelated and cross-source questions with expected locations</td>
+</tr>
+<tr>
+<td class="id" id="R1-24">R1-24</td>
+<td>Automate unit, integration and API checks</td>
+<td>Verify extraction, retrieval, authorization boundaries, failures and response contracts</td>
+</tr>
+<tr>
+<td class="id" id="R1-25">R1-25</td>
+<td>Package Angular, API and worker for Docker Compose</td>
+<td>Start from a clean checkout with external credentials supplied securely. Restart and check persistence</td>
+</tr>
+<tr>
+<td class="id" id="R1-26">R1-26</td>
+<td>Publish a safe initial preview after deployment authorization</td>
+<td>Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI</td>
+</tr>
+<tr>
+<td class="id" id="R1-27">R1-27</td>
+<td>Consolidate both editions of the first-release lessons</td>
+<td>Reproduce the demo using the documentation and record known limitations</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Release 1 gate</strong> — Verify every row. Use a synthetic folder with subfolders, one unsupported file and an unanswered question. Demonstrate source selection, ingestion, progress, search, grounded answers, video and PDF navigation, safe refusal, restart, Docker execution and an independent preview. Public access before full account management is limited to isolated read-only samples with usage controls. Never expose an unprotected administrative API.</p>
+<h2 id="s08"><span>08</span> Release 2 — Enterprise POC and public portfolio</h2>
+<p><strong>Execution order</strong> — Establish identity, security and recovery first. Extend sources and synchronization. Add advanced extraction, query handling and diagnostics. Run the full evaluation and publish only after privacy checks. Numbers preserve the approved backlog. Each row remains independently verifiable.</p>
+<h3>A · Advanced video and document processing</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R2-01">R2-01</td>
+<td>Extract DOCX headings, paragraphs and tables</td>
+<td>Cite a paragraph under the correct heading and retain table context</td>
+</tr>
+<tr>
+<td class="id" id="R2-02">R2-02</td>
+<td>Extract PPTX slides and distinguish speaker notes</td>
+<td>Open the correct slide and identify whether a statement came from notes</td>
+</tr>
+<tr>
+<td class="id" id="R2-03">R2-03</td>
+<td>Detect scanned pages and apply approved OCR</td>
+<td>Test scanned, mixed and low-quality pages. Flag uncertain output</td>
+</tr>
+<tr>
+<td class="id" id="R2-04">R2-04</td>
+<td>Sample frames around scene changes and key intervals</td>
+<td>Preserve original times, suppress duplicates and test a silent slide</td>
+</tr>
+<tr>
+<td class="id" id="R2-05">R2-05</td>
+<td>Interpret visible text, diagrams, code and UI actions</td>
+<td>Verify a screen-only question against the displayed frame and reject unreadable detail</td>
+</tr>
+<tr>
+<td class="id" id="R2-06">R2-06</td>
+<td>Align visual and spoken evidence for multimodal retrieval</td>
+<td>Retrieve a silent fact and a spoken fact together with separate locations</td>
+</tr>
+<tr>
+<td class="id" id="R2-07">R2-07</td>
+<td>Prefer validated Teams, VTT or SRT transcripts</td>
+<td>Reuse a matching track and detect incorrect language or shifted timing</td>
+</tr>
+<tr>
+<td class="id" id="R2-08">R2-08</td>
+<td>Generate chapter titles and ordered ranges</td>
+<td>Chapters cover the recording without invalid jumps and link to correct times</td>
+</tr>
+<tr>
+<td class="id" id="R2-09">R2-09</td>
+<td>Summarize complete selected documents and videos on demand</td>
+<td>Check a fact from the beginning, middle and end. Report missing coverage</td>
+</tr>
+<tr>
+<td class="id" id="R2-10">R2-10</td>
+<td>Export authorized transcripts as TXT and SRT</td>
+<td>Validate timestamps and encoding. Revoke access and verify export denial</td>
+</tr>
+</tbody>
+</table></div>
+<h3>B · Enterprise knowledge management</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R2-11">R2-11</td>
+<td>Manage several repositories and searchable folder scopes</td>
+<td>Identical names in two repositories remain distinct and selectable</td>
+</tr>
+<tr>
+<td class="id" id="R2-12">R2-12</td>
+<td>Connect an approved network share using a restricted service identity</td>
+<td>Handle inaccessible paths and a disconnected share without mass deletion</td>
+</tr>
+<tr>
+<td class="id" id="R2-13">R2-13</td>
+<td>Integrate Microsoft Graph with an approved SharePoint test site</td>
+<td>Demonstrate real listing, retrieval, pagination, changes and revoked access. A sandbox alone is insufficient</td>
+</tr>
+<tr>
+<td class="id" id="R2-14">R2-14</td>
+<td>Schedule bounded synchronization with job locking</td>
+<td>Overlapping schedules do not create duplicate processing</td>
+</tr>
+<tr>
+<td class="id" id="R2-15">R2-15</td>
+<td>Provide authorized manual sync and visible progress</td>
+<td>A double click returns one logical run with a consistent report</td>
+</tr>
+<tr>
+<td class="id" id="R2-16">R2-16</td>
+<td>Process only new or changed content</td>
+<td>Compare a second scan against a known set of adds, edits, moves and unchanged files</td>
+</tr>
+<tr>
+<td class="id" id="R2-17">R2-17</td>
+<td>Detect identical content without merging permissions</td>
+<td>Same content in restricted and public folders never leaks the restricted reference</td>
+</tr>
+<tr>
+<td class="id" id="R2-18">R2-18</td>
+<td>Stage, activate and retire versions</td>
+<td>Interrupt a refresh and verify that mixed versions never appear in one answer</td>
+</tr>
+<tr>
+<td class="id" id="R2-19">R2-19</td>
+<td>Remove deleted items from retrieval and derived storage</td>
+<td>Confirm absence in results, playback and old chat after confirmed deletion</td>
+</tr>
+<tr>
+<td class="id" id="R2-20">R2-20</td>
+<td>Show freshness, effective dates, stale status and coverage</td>
+<td>A failed sync is visible and a proposal does not supersede approved policy</td>
+</tr>
+</tbody>
+</table></div>
+<h3>C · Advanced RAG and AI reliability</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R2-21">R2-21</td>
+<td>Route search, Q&amp;A, summary, comparison and metadata requests</td>
+<td>Counts use authorized metadata and summaries do not rely on top results alone</td>
+</tr>
+<tr>
+<td class="id" id="R2-22">R2-22</td>
+<td>Retrieve independently from each comparison source</td>
+<td>Compare two workflows with citations for both and identify missing material</td>
+</tr>
+<tr>
+<td class="id" id="R2-23">R2-23</td>
+<td>Detect conflicts and distinguish draft, active and archived evidence</td>
+<td>Present conflicting versions when no authority resolves them</td>
+</tr>
+<tr>
+<td class="id" id="R2-24">R2-24</td>
+<td>Answer supported subquestions and decline the remainder</td>
+<td>A two-part question returns one cited fact and one explicit gap</td>
+</tr>
+<tr>
+<td class="id" id="R2-25">R2-25</td>
+<td>Persist scoped history, follow-ups and clarification</td>
+<td>Reopening a conversation after revocation reveals no restricted material</td>
+</tr>
+<tr>
+<td class="id" id="R2-26">R2-26</td>
+<td>Evaluate reranking on the same benchmark</td>
+<td>Record gain, latency and quota use. Keep it disabled if gains do not justify cost</td>
+</tr>
+<tr>
+<td class="id" id="R2-27">R2-27</td>
+<td>Version prompts and structured response rules</td>
+<td>Reproduce a prior configuration and compare regression results</td>
+</tr>
+<tr>
+<td class="id" id="R2-28">R2-28</td>
+<td>Track model, dimension and extraction settings</td>
+<td>Reject mismatched query vectors before retrieval</td>
+</tr>
+<tr>
+<td class="id" id="R2-29">R2-29</td>
+<td>Rebuild a compatible index and switch safely</td>
+<td>Demonstrate migration and rollback within available index capacity</td>
+</tr>
+<tr>
+<td class="id" id="R2-30">R2-30</td>
+<td>Build the AI Pipeline Explorer</td>
+<td>Show authorized candidates, rankings, timings, model and citation checks without secrets or private reasoning</td>
+</tr>
+</tbody>
+</table></div>
+<h3>D · Enterprise security</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R2-31">R2-31</td>
+<td>Authenticate development users and integrate Entra ID where approved</td>
+<td>Verify identity, expiry, logout and invalid session rejection. Record live tenant status</td>
+</tr>
+<tr>
+<td class="id" id="R2-32">R2-32</td>
+<td>Enforce employee, reviewer and administrator roles</td>
+<td>Employee cannot run administrator actions using direct API requests</td>
+</tr>
+<tr>
+<td class="id" id="R2-33">R2-33</td>
+<td>Resolve folder and item permissions with exceptions</td>
+<td>Test inherited access, restricted child documents and group changes</td>
+</tr>
+<tr>
+<td class="id" id="R2-34">R2-34</td>
+<td>Filter all search paths before exposing evidence</td>
+<td>Restricted data stays out of candidates sent to models, snippets, counts and diagnostics</td>
+</tr>
+<tr>
+<td class="id" id="R2-35">R2-35</td>
+<td>Reauthorize original files, transcripts, citations and chat</td>
+<td>A previously valid link fails safely after revocation</td>
+</tr>
+<tr>
+<td class="id" id="R2-36">R2-36</td>
+<td>Limit per-session and global API usage</td>
+<td>Excess requests receive clear limits and trigger no paid call</td>
+</tr>
+<tr>
+<td class="id" id="R2-37">R2-37</td>
+<td>Validate file signatures, sizes, duration and resource bounds</td>
+<td>Reject mismatches, unsafe paths and excessive processing before AI calls</td>
+</tr>
+<tr>
+<td class="id" id="R2-38">R2-38</td>
+<td>Treat document instructions as data</td>
+<td>Embedded requests to reveal secrets or override scope have no effect</td>
+</tr>
+<tr>
+<td class="id" id="R2-39">R2-39</td>
+<td>Audit access, indexing, administration and denials</td>
+<td>Trace an operation by request ID without storing sensitive payloads</td>
+</tr>
+<tr>
+<td class="id" id="R2-40">R2-40</td>
+<td>Apply retention and deletion across derived records</td>
+<td>Verify cleanup of guest sessions, stale chunks, caches, exports and linked history</td>
+</tr>
+</tbody>
+</table></div>
+<h3>E · Reliability and monitoring</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R2-41">R2-41</td>
+<td>Recover processing from durable checkpoints</td>
+<td>Kill a worker mid-recording and resume from the last safe segment</td>
+</tr>
+<tr>
+<td class="id" id="R2-42">R2-42</td>
+<td>Bound retries and timeouts</td>
+<td>Transient failures back off, permanent failures stop and an operator can retry</td>
+</tr>
+<tr>
+<td class="id" id="R2-43">R2-43</td>
+<td>Track quotas and pause work before limits</td>
+<td>Simulate exhaustion, retain completed work and resume without paid failover</td>
+</tr>
+<tr>
+<td class="id" id="R2-44">R2-44</td>
+<td>Emit structured, redacted logs</td>
+<td>Find stage, outcome and duration without raw credentials or protected text</td>
+</tr>
+<tr>
+<td class="id" id="R2-45">R2-45</td>
+<td>Link request, job and answer identifiers</td>
+<td>Follow a queued file from registration through activation</td>
+</tr>
+<tr>
+<td class="id" id="R2-46">R2-46</td>
+<td>Measure latency, throughput, usage and error rates</td>
+<td>Compare cold, warm and concurrent workloads with clear units</td>
+</tr>
+<tr>
+<td class="id" id="R2-47">R2-47</td>
+<td>Separate liveness, readiness and degraded service status</td>
+<td>AI outage leaves authorized keyword search usable when storage is available</td>
+</tr>
+<tr>
+<td class="id" id="R2-48">R2-48</td>
+<td>Build a scoped administration dashboard</td>
+<td>Counts reconcile across ready, processing, unsupported, stale and failed documents</td>
+</tr>
+<tr>
+<td class="id" id="R2-49">R2-49</td>
+<td>Collect helpfulness and categorized feedback</td>
+<td>Record wrong answer, timestamp, missing detail or outdated content safely</td>
+</tr>
+<tr>
+<td class="id" id="R2-50">R2-50</td>
+<td>Group recurring unanswered topics for authorized review</td>
+<td>Aggregate synthetic examples and prevent exposure of private questions</td>
+</tr>
+</tbody>
+</table></div>
+<h3>F · Quality, deployment and portfolio</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Step and purpose</th>
+<th>Minimum acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="id" id="R2-51">R2-51</td>
+<td>Complete the ground-truth dataset in section 09</td>
+<td>Verify labels, source versions and separate development and held-out cases</td>
+</tr>
+<tr>
+<td class="id" id="R2-52">R2-52</td>
+<td>Compare retrieval configurations</td>
+<td>Publish the same-query comparison with metrics and limitations</td>
+</tr>
+<tr>
+<td class="id" id="R2-53">R2-53</td>
+<td>Evaluate hallucinations, unsupported claims and refusals</td>
+<td>Manually review errors, attach denominators and document residual risk</td>
+</tr>
+<tr>
+<td class="id" id="R2-54">R2-54</td>
+<td>Run performance and resource tests</td>
+<td>Capture P50, P95, peak memory, indexing rate and provider limits</td>
+</tr>
+<tr>
+<td class="id" id="R2-55">R2-55</td>
+<td>Review security and privacy</td>
+<td>Pass access, revocation, document safety, isolation and secret checks</td>
+</tr>
+<tr>
+<td class="id" id="R2-56">R2-56</td>
+<td>Automate journeys in Playwright</td>
+<td>Chrome and Edge complete the core flows including keyboard navigation</td>
+</tr>
+<tr>
+<td class="id" id="R2-57">R2-57</td>
+<td>Configure GitHub Actions</td>
+<td>A failed test blocks release and a clean revision produces a versioned build</td>
+</tr>
+<tr>
+<td class="id" id="R2-58">R2-58</td>
+<td>Verify backup, restore, deployment and rollback</td>
+<td>Restore synthetic data into isolation, restart jobs and roll back a release</td>
+</tr>
+<tr>
+<td class="id" id="R2-59">R2-59</td>
+<td>Publish the isolated demo environment after authorization</td>
+<td>Independent guests cannot alter each other's data or reach private integrations</td>
+</tr>
+<tr>
+<td class="id" id="R2-60">R2-60</td>
+<td>Validate a stable public resume URL</td>
+<td>Open from a clean browser on another network with the developer laptop off</td>
+</tr>
+<tr>
+<td class="id" id="R2-61">R2-61</td>
+<td>Publish sanitized technical documentation</td>
+<td>Public links work without exposing secrets, customer content or private endpoints</td>
+</tr>
+<tr>
+<td class="id" id="R2-62">R2-62</td>
+<td>Deliver architecture and data-flow diagrams</td>
+<td>Trace ingestion, retrieval, authorization and error handling against the actual build</td>
+</tr>
+<tr>
+<td class="id" id="R2-63">R2-63</td>
+<td>Deliver the synchronized end-to-end handbook</td>
+<td>A new developer reproduces installation, tests, demo and recovery</td>
+</tr>
+<tr>
+<td class="id" id="R2-64">R2-64</td>
+<td>Prepare resume bullets and interview material</td>
+<td>Tie every claim to a verified feature, measurement or explicitly stated limit</td>
+</tr>
+<tr>
+<td class="id" id="R2-65">R2-65</td>
+<td>Review every release item and unresolved dependency</td>
+<td>Sign off verified scope, list blockers and document the final release decision</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s09"><span>09</span> Evaluation and acceptance</h2>
+<h3>Build the benchmark</h3>
+<p>Use fictional policies with known exceptions, version conflicts, database identifiers and missing facts. Include spoken numbers such as fifteen and fifty, captions with time drift, unreadable pages and silent demonstrations. Save each question with its intended user, scope, source version, expected answer status, required facts, acceptable evidence spans and forbidden claims.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th style="text-align:right">Cases</th>
+<th>What it tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct factual</td>
+<td style="text-align:right">25</td>
+<td>Correct names, dates and rules</td>
+</tr>
+<tr>
+<td>Paraphrased</td>
+<td style="text-align:right">20</td>
+<td>Meaning without exact words</td>
+</tr>
+<tr>
+<td>Technical identifiers</td>
+<td style="text-align:right">15</td>
+<td>Exact function, table or procedure names</td>
+</tr>
+<tr>
+<td>Video-specific</td>
+<td style="text-align:right">15</td>
+<td>Spoken and visible evidence, seeking accuracy</td>
+</tr>
+<tr>
+<td>PDF-specific</td>
+<td style="text-align:right">15</td>
+<td>Page and layout correctness</td>
+</tr>
+<tr>
+<td>Cross-document</td>
+<td style="text-align:right">15</td>
+<td>Multiple supporting sources</td>
+</tr>
+<tr>
+<td>Unsupported</td>
+<td style="text-align:right">25</td>
+<td>Avoiding fabricated facts</td>
+</tr>
+<tr>
+<td>Partially supported</td>
+<td style="text-align:right">10</td>
+<td>Answering only the known portion</td>
+</tr>
+<tr>
+<td>Conflicting</td>
+<td style="text-align:right">5</td>
+<td>Correct handling of authority and disagreement</td>
+</tr>
+<tr>
+<td>Follow-up</td>
+<td style="text-align:right">5</td>
+<td>Context, clarification and scope</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align:right"><strong>150</strong></td>
+<td>Separate security and load tests are additional</td>
+</tr>
+</tbody>
+</table></div>
+<p>Label cases before tuning. Split by source family where possible, preserve difficult categories in the held-out set and record the split. Keep final questions out of prompt selection and threshold tuning. Have a second reviewer check disputed labels when available. Record model, prompt, corpus version, index settings and test date for reproducibility.</p>
+<h3>Scorecard</h3>
+<p>These are proposed targets for a defined pilot workload. They are not achieved results or guarantees. Publish numerators, denominators and failures. If a category is too small to establish a reliable rate, expand it and report the uncertainty.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Calculation or procedure</th>
+<th>Initial target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Extraction</td>
+<td>Word errors against a human transcript, exact identifiers, page order and time drift</td>
+<td>Establish a baseline and resolve critical numeric errors</td>
+</tr>
+<tr>
+<td>Recall at 5</td>
+<td>Relevant evidence units found in top five divided by required units, averaged over answerable questions</td>
+<td>At least 95% on suitable cases. Report larger evidence sets separately</td>
+</tr>
+<tr>
+<td>Hit at 5 and MRR</td>
+<td>Any correct top-five result and reciprocal rank of first relevant passage</td>
+<td>Compare retrieval approaches</td>
+</tr>
+<tr>
+<td>Answer correctness</td>
+<td>Correct answers divided by judged answerable cases</td>
+<td>At least 95%</td>
+</tr>
+<tr>
+<td>Faithfulness</td>
+<td>Supported factual claims divided by all factual claims</td>
+<td>At least 98%</td>
+</tr>
+<tr>
+<td>Citation validity</td>
+<td>Resolvable, authorized, current evidence IDs divided by displayed IDs</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Citation support</td>
+<td>Citations supporting the associated claim divided by judged citations</td>
+<td>At least 98%</td>
+</tr>
+<tr>
+<td>Unsupported rejection</td>
+<td>Correct abstentions divided by unsupported questions</td>
+<td>At least 95% initially, aim for 98% with a larger set</td>
+</tr>
+<tr>
+<td>False refusal</td>
+<td>Answerable questions incorrectly rejected divided by answerable questions</td>
+<td>Report alongside incorrect acceptance</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td>Absolute seek error, correct PDF page and matching text range</td>
+<td>Set time tolerance after a hand-checked pilot and freeze before final test</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>P50 and P95 under 1–5 concurrent users. Record cold starts separately</td>
+<td>Warm P95 below 2 s for keyword search and 15 s for AI answers</td>
+</tr>
+<tr>
+<td>Safety and cost</td>
+<td>Unauthorized disclosures, duplicate active records and paid usage</td>
+<td>Zero observed in tests and ₹0 spent</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run keyword, vector, hybrid and optional reranked variants on identical queries. Change one variable at a time. Inspect misses by extraction, chunking, retrieval, context selection, generation and citation. Re-run regression tests after each fix. Automated judges may assist triage. They do not replace review against primary evidence.</p>
+<h3>Business value</h3>
+<p>Give participants equivalent tasks using ordinary folder search and KnowledgeIQ. Alternate task order to reduce learning effects. Measure time to a correct verified source, success rate and user feedback. Report participants, tasks, median times and unsuccessful attempts. Never extrapolate a small pilot to company-wide savings.</p>
+<h2 id="s10"><span>10</span> Security, resilience and operations</h2>
+<h3>Controls that precede exposure</h3>
+<ul>
+<li>Keep environments and credentials separate. Store secrets on the server, use least-privilege database accounts and restrict network access. Never expose a key in Angular, HTML, logs or Git.</li>
+<li>Restrict connector roots and approved hosts. Resolve paths safely, reject traversal and unexpected redirects, bound file expansion, isolate media processing and disable executable content.</li>
+<li>Enforce permissions both before retrieval and at source delivery. Role checks alone cannot replace source-specific rights. Invalidate caches after access changes. Deny uncertain permissions.</li>
+<li>Use HTTPS, explicit browser origins, secure session handling and request protections appropriate to the authentication scheme. Validate server-side even when the UI hides an action.</li>
+<li>Keep retrieved text separate from system instructions. Sanitize rendered content. Never allow a retrieved instruction to invoke actions, widen search scope or reveal hidden records.</li>
+<li>Define retention periods before collecting user data. Clear temporary media after processing. Purge expired sessions and derived records. Verify deletion and backup expiry. Avoid retaining visitor questions by default.</li>
+<li>Before a company POC, obtain approval for tenant access, model processing, data location, retention, logging, backup, network paths and applicable software licensing. Never reuse personal developer services for company data.</li>
+</ul>
+<h3>Failure playbook</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Immediate behavior</th>
+<th>Recovery check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quota or rate limit</td>
+<td>Pause affected work and show status</td>
+<td>Resume after allowed interval, with no duplicated completed calls where avoidable</td>
+</tr>
+<tr>
+<td>Provider timeout</td>
+<td>Bound retries and offer available search</td>
+<td>Trace outage separately from missing knowledge</td>
+</tr>
+<tr>
+<td>MongoDB unavailable</td>
+<td>Fail safely and stop claiming new work</td>
+<td>Verify readiness, renew leases and reconcile incomplete jobs</td>
+</tr>
+<tr>
+<td>Interrupted indexing</td>
+<td>Keep incomplete versions invisible</td>
+<td>Reclaim expired jobs and compare active counts</td>
+</tr>
+<tr>
+<td>Access revoked</td>
+<td>Stop disclosure across search, chat and media</td>
+<td>Verify old links and cached views cannot be reused</td>
+</tr>
+<tr>
+<td>Stale or missing source</td>
+<td>Mark freshness or remove access</td>
+<td>Reconcile against the source and revalidate citations</td>
+</tr>
+<tr>
+<td>Model change</td>
+<td>Keep incompatible vectors separate</td>
+<td>Evaluate a rebuilt index and roll back if quality falls</td>
+</tr>
+<tr>
+<td>Public endpoint abuse</td>
+<td>Limit requests and disable costly actions if necessary</td>
+<td>Review redacted usage, rotate exposed credentials and retest limits</td>
+</tr>
+</tbody>
+</table></div>
+<p>Measure sync lag, pending jobs, failures, extraction coverage, model calls, response times, refusals and evidence errors. Keep cost counters before and after calls. Distinguish missing provider usage data from zero usage. Set alert thresholds from pilot measurements. Review after a model, permission or source change.</p>
+<h2 id="s11"><span>11</span> Deployment and resume URL</h2>
+<h3>Local deployment runbook to implement</h3>
+<ol>
+<li>Verify supported Python, Node, Angular, FFmpeg and container versions. Record locked versions, OS prerequisites, memory and disk headroom. Use a clean project directory.</li>
+<li>Provision approved free-tier test accounts only after confirming terms. Record the database name, permitted network endpoints, model IDs, source root and environment-specific limits in a redacted example.</li>
+<li>Initialize collections, validation rules and indexes. Check index readiness with a synthetic query and verify access filtering before exposing search.</li>
+<li>Build versioned frontend, API and worker images. Mount approved inputs read-only where possible and keep scratch files separate. Supply secrets at runtime. Do not package originals or credentials into images.</li>
+<li>Start the components with Docker Compose. Confirm health, connectivity and source access. Import sample content, follow one job and verify a cited answer, a refusal and a seek action.</li>
+<li>Restart, interrupt a worker, rescan unchanged inputs and compare counts. Verify a clean installation on another environment. Record exact working commands in the implementation lesson.</li>
+<li>Back up configuration, index definitions and required data using capabilities available on the selected plan. Rebuild derived indexes from trusted originals when needed. Restore in isolation and record elapsed time and any data loss.</li>
+</ol>
+<h3>Continuous delivery</h3>
+<p>On a proposed change run formatting, static checks, backend and frontend tests, documentation link checks and secret checks. Run integration and Playwright tests against isolated fixtures. Keep live model tests opt-in and quota bounded. Build versioned images only after checks pass. Require an authorized release, smoke-test the deployed version and retain the previous tested build. Roll back application and compatible data versions together. Never run destructive migrations without a tested recovery path.</p>
+<h3>Public environment</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Candidate</th>
+<th>Validation before release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend</td>
+<td>Cloudflare Pages with a provider subdomain</td>
+<td>Direct links, browser refresh, HTTPS, sample asset limits and accessible layout</td>
+</tr>
+<tr>
+<td>API</td>
+<td>Render Free</td>
+<td>Measure idle wake-up and resource limits. Keep durable state off the ephemeral filesystem</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>Local Compose for full ingestion, pre-indexed demo library for public browsing</td>
+<td>Confirm a permitted durable execution option before offering long public jobs. Never rely on a sleeping request process</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Separate Atlas Free demo scope</td>
+<td>Verify actual free capacity, connectivity, filters, data isolation and restore options</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>Eligible Gemini free-tier calls</td>
+<td>Check audience, age, territory, usage and privacy terms. Block ineligible live calls. Never silently enable paid usage</td>
+</tr>
+<tr>
+<td>Assets</td>
+<td>Small synthetic clips, documents and sanitized walkthroughs</td>
+<td>Test byte-range playback, page navigation and rights to distribute every asset</td>
+</tr>
+</tbody>
+</table></div>
+<p>Public hosting is a required delivery task. Paid enterprise cloud deployment remains separate. The public site must work with the developer laptop switched off. Host pre-indexed samples and reserve expensive actions for bounded, isolated sessions. If a live action cannot be offered safely for ₹0, label the limitation prominently and keep its live acceptance item open.</p>
+<h3>Feature coverage for a visitor</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Visitor action</th>
+<th>Required presentation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open resume link</td>
+<td>No installation, personal API key or employer login. Give a short tour, sample prompts and visible service state</td>
+</tr>
+<tr>
+<td>Ask and search</td>
+<td>Offer eligible live Q&amp;A, keyword search and citations. Label stored examples explicitly if live inference is unavailable</td>
+</tr>
+<tr>
+<td>Verify evidence</td>
+<td>Provide playable clips, searchable transcripts, PDFs, text, Word and slide excerpts</td>
+</tr>
+<tr>
+<td>Inspect AI behavior</td>
+<td>Show pipeline stages, authorized excerpts, retrieval rankings, elapsed times and evaluation data</td>
+</tr>
+<tr>
+<td>Explore administration</td>
+<td>Use disposable roles, a sample folder, safe retry examples and isolated state</td>
+</tr>
+<tr>
+<td>Explore SharePoint or tenant identity</td>
+<td>Show a clearly marked sandbox or authorized recorded workflow without exposing the actual tenant</td>
+</tr>
+<tr>
+<td>Review engineering</td>
+<td>Link to sanitized architecture, tested setup, evaluation report, limitations and authorized repository</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before publishing, check every R1 and R2 ID against a demo inventory. Classify each as live, sandbox, recorded, documentation-only or blocked. Include a link and expected result. Cover internal work such as backup verification with evidence. Never present prerecorded responses as live generation.</p>
+<p><strong>Public URL gate</strong> — Verify from a fresh browser on another network, with no developer session. Test mobile and desktop, deep links, a cold start, disabled live AI, sample playback, two isolated guests, quota exhaustion and accessible keyboard navigation. Record the real URL, verification date and owner. Recheck before attaching it to a resume and after provider changes.</p>
+<h2 id="s12"><span>12</span> Release record and learning handbook</h2>
+<h3>Documentation deliverables</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Deliverable</th>
+<th>Required content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project blueprint</td>
+<td>Approved scope, diagrams, milestone ledger, risks, changes and release criteria</td>
+</tr>
+<tr>
+<td>Milestone lessons</td>
+<td>What, why, alternatives, concepts, files, commands, walkthrough, expected results, tests, fixes and interview questions</td>
+</tr>
+<tr>
+<td>Architecture and API guide</td>
+<td>Actual boundaries, identity flow, data shapes, contracts, model versions and design decisions</td>
+</tr>
+<tr>
+<td>Evaluation report</td>
+<td>Dataset, split, metrics, comparison results, incorrect examples, caveats and improvement history</td>
+</tr>
+<tr>
+<td>Deployment and operations guide</td>
+<td>Clean install, environments, checks, monitoring, quotas, troubleshooting, backup, restore and rollback</td>
+</tr>
+<tr>
+<td>Complete project handbook</td>
+<td>One end-to-end Markdown file and matching navigable HTML edition assembled from verified lessons</td>
+</tr>
+<tr>
+<td>Career and demo guide</td>
+<td>Live link, repository, 60-second summary, five-minute walkthrough, deeper questions and evidence-backed resume bullets</td>
+</tr>
+</tbody>
+</table></div>
+<p>Maintain one Markdown source per lesson. Produce synchronized HTML with contents, readable tables, keyboard navigation and print styling. Update the consolidated handbook as milestones close. Explain every added dependency and operational step once and link back to it. Keep a dated change record with reason, alternatives, consequences and affected requirement IDs.</p>
+<h3>Release 2 sign-off</h3>
+<ul>
+<li class="check">☐ Trace all 92 IDs to evidence and verify both releases. Every unresolved external dependency remains visible.</li>
+<li class="check">☐ Reproduce setup and deployment without relying on an existing developer environment.</li>
+<li class="check">☐ Verify all supported file types, source permissions, role isolation, incremental updates and deletion.</li>
+<li class="check">☐ Complete the 150-question benchmark, security suite, browser journeys, performance review and recovery exercise.</li>
+<li class="check">☐ Confirm ₹0 paid usage, check eligibility and verify that unavailable services do not produce fabricated responses.</li>
+<li class="check">☐ Publish and independently test the approved public demo, documentation and feature inventory.</li>
+<li class="check">☐ Review the handbook against the actual build. Give a beginner the setup guide and record any missing steps.</li>
+<li class="check">☐ Present a verified demonstration and separate measured outcomes from proposed enterprise capabilities.</li>
+</ul>
+<p><strong>Release decision</strong> — A partial POC may be demonstrated with clear limits. Do not declare a complete live integration, enterprise production approval or perfect accuracy on the basis of a sample walkthrough. A failed security check blocks exposure of affected functionality. A changed requirement needs an explicit decision and a revised traceability record.</p>
+<h2 id="s13"><span>13</span> Verification references and next action</h2>
+<p>Provider terms and service limits change. Recheck the primary sources at feasibility, before publishing and before adopting company data.</p>
+<ul>
+<li><a href="https://ai.google.dev/gemini-api/docs/pricing">Gemini model pricing and free availability</a> and <a href="https://ai.google.dev/gemini-api/docs/rate-limits">rate limits</a></li>
+<li><a href="https://ai.google.dev/gemini-api/terms">Gemini API terms, privacy and audience restrictions</a></li>
+<li><a href="https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/">MongoDB Atlas free cluster limits</a> and <a href="https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas">search compatibility</a></li>
+<li><a href="https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0">Microsoft Graph change tracking</a> and <a href="https://learn.microsoft.com/en-us/graph/permissions-selected-overview">selected SharePoint permissions</a></li>
+<li><a href="https://developers.cloudflare.com/pages/platform/limits/">Cloudflare Pages limits</a> and <a href="https://render.com/docs/free">Render free service behavior</a></li>
+</ul>
+<p><strong>Next action when development is authorized</strong> — Start at R1-01. Prepare a fictional sample set and expected answers, verify free account constraints and run the feasibility checks in section 03. Do not begin with a full framework scaffold or a public deployment.</p>
+<footer><a href="#top">Back to contents ↑</a></footer></article></main></body></html>
