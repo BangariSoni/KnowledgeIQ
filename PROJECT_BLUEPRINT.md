@@ -1,11 +1,11 @@
 # KnowledgeIQ
 ## Enterprise AI Knowledge Assistant
 
-**Project blueprint · Edition 1.0 · Two releases · 92 delivery milestones**
+**Project blueprint · Edition 1.1 · Two releases · 92 delivery milestones**
 
 Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.
 
-**Status** — Scope agreed. Documentation only. Implementation, measurements, provider validation and deployment are pending. No public URL has been issued.
+**Status** — R1-01 product discovery complete. [Open the Phase 1 lesson](#s14). Application implementation, measurements, provider validation and deployment are pending. No public URL has been issued.
 
 **How to use this guide** — Read sections 01–06 before development. Work through the milestone tables in sections 07–08. Use sections 09–13 as the test plan, operating guide and handover checklist. The Markdown edition is authoritative. Regenerate the HTML after every approved change.
 
@@ -86,7 +86,7 @@ Begin with 5–10 videos, 20–25 documents, Indian English, mixed technical ide
 
 ### Traceability
 
-Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. All begin **Planned**. Track status as Planned → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.
+Every R1 and R2 row below is a requirement, a work item and its minimum acceptance check. R1-01 has discovery evidence in section 14. The remaining 91 milestones are planned. Track status as Planned → In progress → Verified, or Blocked with reason, owner and next action. Record requirement ID, design reference, change reference, automated test or manual procedure, evidence, lesson link and reviewer. Only mark Verified after the check passes. A walkthrough proves presentation coverage only. It cannot verify an untested integration.
 
 ## 03 · Feasibility before scale
 
@@ -563,4 +563,97 @@ Provider terms and service limits change. Recheck the primary sources at feasibi
 - [Microsoft Graph change tracking](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0) and [selected SharePoint permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) and [Render free service behavior](https://render.com/docs/free)
 
-**Next action when development is authorized** — Start at R1-01. Prepare a fictional sample set and expected answers, verify free account constraints and run the feasibility checks in section 03. Do not begin with a full framework scaffold or a public deployment.
+**Next action** — Run the feasibility checks in section 03 using the assumptions recorded in section 14.
+
+## 14 · Phase 1 — Product discovery
+
+**R1-01 · Verified for discovery** — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. All subsequent implementation milestones remain planned.
+
+### Step 1 · Decide what counts as success
+
+A new employee asks “Who reviews eligibility and which exceptions apply?” A useful answer names the reviewer and the two current exceptions. It provides a place to check each claim. A reviewer with wider access should also be able to distinguish a proposed exception from an active rule.
+
+This gives us a test before we have a model. In API development you agree on a request and response before implementing the controller. Here we also agree on the evidence behind each claim. The reference answer is called ground truth. Equivalent wording is fine if the facts, status and evidence match.
+
+| Person | Task in the pilot | How to judge it |
+|---|---|---|
+| Employee or new engineer | Find the reviewer and both active exceptions | Verify all three facts at their original locations without a draft disclosure |
+| Subject expert | Resolve whether the proposal is active | Distinguish proposal, sponsorship and approval |
+| Administrator | Remove restricted access mid-conversation | Verify that reloaded history and future results exclude the draft |
+| Interviewer | Follow the decision from question to evidence | Reproduce the synthetic example without employer data or credentials |
+
+### Step 2 · Separate sources from answers
+
+Use only [the training captions](samples/eligibility/library/shared/training.vtt), [the approved manual](samples/eligibility/library/shared/manual.md) and [the draft memo](samples/eligibility/library/restricted/proposal.txt) as the fictional library. All three were authored for this exercise. They contain no employer material, real policy instructions or personal data. They are approved as synthetic development inputs. Recheck rights separately for new files and before any external publication.
+
+- The shared folder is visible to employees and reviewers. The restricted folder is visible only to reviewers. These labels describe the intended test policy. Files in a Git checkout are readable to anyone with repository access.
+- The VTT file is a time-aligned transcript fixture. It lets us specify the 4–10 second citation now. Actual speech recognition, alignment and MP4 playback require later media tests. The manual uses a Markdown section. PDF page navigation remains a distinct R1-08 and R1-20 test.
+- Only the library directory is eligible for ingestion. Exclude [cases.json](samples/eligibility/cases.json), [evidence.json](samples/eligibility/evidence.json), this guide and tests. If we index expected answers, the system can retrieve its own answer key and appear more accurate than it is.
+- These eight examples are for development. Keep them separate from the held-out 150-question evaluation plan in section 09.
+
+### Step 3 · Walk through the evidence
+
+1. Read the captions at 00:04–00:10. The renewal reviewer checks eligibility before the offer goes out.
+2. Read the manual under Eligibility exceptions. An unresolved identity mismatch and a pending cancellation request require manual review.
+3. Read lines 2–3 of the restricted memo as a reviewer. A recent address change is a proposal with no effective date. The later memo date alone cannot change the active rules.
+4. Ask who approved it. A sponsor is named, but no approver is established. Return insufficient evidence. This is why retrieving a relevant passage does not guarantee an answer.
+5. Remove the restricted permission. Ask the original question again. Evaluate the answer, sources, counts, previews, cached results, old links and history. Even saying “there is a hidden memo” would reveal information.
+
+### Step 4 · Map each business decision to a test
+
+| Case | Expected behavior and evidence | Delivery requirements |
+|---|---|---|
+| Q01 · Employee | Cite the reviewer cue and the two manual exceptions. No draft | R1-11, R1-16, R1-19, R1-20 |
+| Q02 · Reviewer | Same active facts plus a separately labeled proposal, linked to lines 2–3 | R2-22, R2-23 |
+| Q03 · Follow-up to Q02 | No named approver. Do not convert sponsor into approver | R1-17, R1-21, R2-25 |
+| Q04 · Partial | Identify the proposed change and explain the missing effective date | R2-24 |
+| Q05 · Exact identifier | Preserve NW_REVIEW_REASON exactly and open the manual section | R1-14, R1-20 |
+| Q06 · Revoke after Q02 | Same visible facts as Q01. A change of permission removes draft access everywhere | R2-33, R2-34, R2-35 |
+| Q07 · Missing answer | Decline a fee amount. No invented price or citation | R1-17, R2-53 |
+| Q08 · Paraphrase | Use the cue to answer “before the offer goes out” | R1-14, R1-15, R1-19 |
+
+### Step 5 · Measure the manual baseline fairly
+
+Use a fresh participant who has not read the key. Give them only the authorized source subset and the Q01 prompt. Start timing when the prompt appears. Stop when they have the correct reviewer, both exceptions and both source locations. Record elapsed seconds, correctness, evidence opened, assistance, and any error. Record abandonment separately. Repeat later using comparable unseen content in the app and alternate the order between participants.
+
+| Run | Role and method | Facts and locations | Time and outcome |
+|---|---|---|---|
+| Discovery walkthrough | Employee, source inspection | 3 facts, 2 locations identified | Untimed author review. No productivity claim |
+| Independent baseline | Employee, manual lookup | Record facts correct out of 3 and locations out of 2 | Pending participant |
+| Application comparison | Employee, equivalent task | Same scoring, plus any unauthorized disclosures | Pending working application |
+
+### Step 6 · Check the fixtures locally
+
+From the repository root in PowerShell, run the following with Python 3.11. The test uses only the standard library. The first command enters the correct project. The second discovers and runs the three fixture tests without starting a server.
+
+```text
+Set-Location D:\KnowledgeIQ
+python -B -m unittest discover -s tests -p test_discovery.py -v
+```
+
+[Read the checks](tests/test_discovery.py). The source-location test finds each quote inside its actual cue, heading or line range. The coverage test checks IDs, role boundaries and references. The final test compares the expected evidence before and after revocation. A missing cue usually means the timestamp or text changed. Inspect the source before updating any expected value.
+
+**Observed** — Three reference-data checks passed on Python 3.11. No generated answer, production access control, provider call or performance measurement was tested. Passing this check means we have a consistent answer key.
+
+### Step 7 · Keep assumptions visible
+
+| Open item | Owner and next action | Decision if unavailable |
+|---|---|---|
+| Gemini access and permitted use | Project owner checks actual free project, billing status, territory, audience and limits before G1 calls | No paid upgrades or live calls until eligible |
+| Atlas access and capacity | Developer verifies free account, private connectivity, filtered search and index sizes on synthetic data | Retain fixture tests and keep database feasibility open |
+| Real media and hardware | Developer prepares permitted audio, video and PDF samples, checks disk, memory, time offsets and extraction | No claims about throughput, playback or transcription quality |
+| SharePoint and Entra | Tenant administrator grants test access before live integration | Keep live checks blocked. Local folders remain usable |
+| External distribution and deadline | Product owner confirms publication rights, audience, hosting limits and schedule before preview | Keep the repository private and the demo unpublished |
+| Independent review | Reviewer checks the eight labels against sources, then a participant runs the baseline | Keep results provisional until reviewed |
+
+Published free tiers are only planning inputs. Section 13 links to provider terms and limits. This phase used no paid services and introduced no dependency on a personal AI key.
+
+### Lesson recap and handoff
+
+**Decision D01** — Use a small, deterministic example first. A large upload could hide whether an error came from transcription, retrieval, permissions or answer generation. Extend it once G1 has isolated those risks.
+
+**Interview question** — Why ask the same question before and after a role change? Holding the words constant isolates the permission change. Replaying the question and reopening the chat can expose stale cached results that a fresh login misses.
+
+**Teach back** — Explain why a newer draft is weaker evidence than an effective manual, why a sponsor cannot be assumed to be an approver and why the answer key must never enter the index.
+
+**Record** — R1-01, branch feature/knowledge-discovery, sections 01, 03 and 14. Automated checks and source walkthrough completed. Independent review pending. Next, carry out the G1 experiments in section 03 and capture the upload, answer and denial paths for R1-02 before scaffolding the full application.

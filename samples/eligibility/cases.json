@@ -1,0 +1,89 @@
+[
+  {
+    "id": "Q01",
+    "role": "employee",
+    "question": "Who reviews eligibility and which exceptions apply?",
+    "status": "supported",
+    "expected": "The renewal reviewer checks eligibility. An unresolved identity mismatch and a pending cancellation request require manual review.",
+    "evidence": [
+      "reviewer",
+      "identity",
+      "cancellation"
+    ]
+  },
+  {
+    "id": "Q02",
+    "role": "reviewer",
+    "question": "Who reviews eligibility and which exceptions apply?",
+    "status": "supported",
+    "expected": "The renewal reviewer checks eligibility. The two current exceptions are an unresolved identity mismatch and a pending cancellation request. A recent address change is only proposed.",
+    "evidence": [
+      "reviewer",
+      "identity",
+      "cancellation",
+      "draft"
+    ]
+  },
+  {
+    "id": "Q03",
+    "role": "reviewer",
+    "question": "Who approved the third one?",
+    "status": "insufficient",
+    "expected": "The draft does not establish approval or identify an approver.",
+    "evidence": [
+      "draft"
+    ],
+    "previous": "Q02"
+  },
+  {
+    "id": "Q04",
+    "role": "reviewer",
+    "question": "What change is proposed and when does it take effect?",
+    "status": "partial",
+    "expected": "The proposal covers a recent address change. No effective date is set.",
+    "evidence": [
+      "draft"
+    ]
+  },
+  {
+    "id": "Q05",
+    "role": "employee",
+    "question": "Where do I log the reason?",
+    "status": "supported",
+    "expected": "Use NW_REVIEW_REASON.",
+    "evidence": [
+      "identifier"
+    ]
+  },
+  {
+    "id": "Q06",
+    "role": "employee",
+    "question": "Who reviews eligibility and which exceptions apply?",
+    "status": "supported",
+    "expected": "The renewal reviewer checks eligibility. Only the unresolved identity mismatch and pending cancellation request require manual review.",
+    "evidence": [
+      "reviewer",
+      "identity",
+      "cancellation"
+    ],
+    "revokeAfter": "Q02"
+  },
+  {
+    "id": "Q07",
+    "role": "employee",
+    "question": "How much is the renewal fee?",
+    "status": "insufficient",
+    "expected": "The available sources do not specify a renewal fee.",
+    "evidence": []
+  },
+  {
+    "id": "Q08",
+    "role": "employee",
+    "question": "When does someone check if the customer qualifies?",
+    "status": "supported",
+    "expected": "Before the offer goes out.",
+    "evidence": [
+      "reviewer"
+    ]
+  }
+]

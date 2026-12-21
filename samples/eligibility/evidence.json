@@ -1,0 +1,27 @@
+{
+  "reviewer": {
+    "source": "shared/training.vtt",
+    "location": "00:00:04.000 --> 00:00:10.000",
+    "quote": "The renewal reviewer checks eligibility before the offer goes out."
+  },
+  "identity": {
+    "source": "shared/manual.md",
+    "location": "Eligibility exceptions",
+    "quote": "An unresolved identity mismatch requires manual review."
+  },
+  "cancellation": {
+    "source": "shared/manual.md",
+    "location": "Eligibility exceptions",
+    "quote": "A pending cancellation request requires manual review."
+  },
+  "identifier": {
+    "source": "shared/manual.md",
+    "location": "Eligibility exceptions",
+    "quote": "Record the reason under NW_REVIEW_REASON."
+  },
+  "draft": {
+    "source": "restricted/proposal.txt",
+    "location": "Lines 2-3",
+    "quote": "Proposal only. No effective date has been set.\nWe propose manual review for a recent address change."
+  }
+}
