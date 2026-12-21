@@ -1,0 +1,191 @@
+# KnowledgeIQ | Delivery checklist
+
+**2 of 92 requirements verified · 90 pending · Personal spend ₹0**
+
+[Setup guide](PHASE_2_SETUP.md) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.md)
+
+This file tracks progress independently. The blueprint is the design baseline. A checked requirement means its acceptance check passed. An unchecked row describes the intended outcome and evidence still needed. A successful feasibility probe by itself does not complete the corresponding product feature.
+
+| Stage | Done | Remaining | Achievement so far |
+|---|---:|---:|---|
+| Release 1 | 2 | 25 | Defined expected answers and traced upload, answer and access-denial paths |
+| Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
+
+## Phase 1 evidence
+
+- [x] Discovery — three fictional sources, five evidence locations and eight example questions define the reference answers. [Cases](samples/eligibility/cases.json) · [Checks](tests/test_discovery.py) · Commit 722924d
+
+## Phase 2 checks
+
+**Design verified, live feasibility open.** This list tracks prerequisites separately from the 92 release rows. [Local probes](tests/test_feasibility.py) · Design commit 439a808
+
+### Verified locally
+
+- [x] Trace the upload, question and denied request through the design. This is a walkthrough, not a running API.
+- [x] Extract the two-column and table pages of the sample PDF. Detect the image-only page for future OCR.
+- [x] Check caption timing on the synthetic eight-second clip. Both boundaries differed by less than 2 ms.
+- [x] Measure local audio decoding on a short clip and 450 repetitions. Full ingestion remains unmeasured.
+- [x] Start Docker Desktop and verify desktop-linux, WSL 2, engine and client 29.10.2, Compose v5.8.1.
+- [x] Run the official hello-world container. It printed the success message and exited. The application stack is still pending.
+
+### Account setup and live verification
+
+- [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
+- [ ] Gemini generation — run a synthetic question and record model, status and usage. No paid fallback.
+- [ ] Gemini embeddings — record vector dimensions and compare paraphrase, exact ID and similar wrong passage.
+- [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
+- [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
+- [ ] Atlas driver — ping and verify a synthetic write and read in knowledgeiq_dev. Do not log credentials.
+- [ ] Atlas search — test one text and one vector index, exact identifiers and filters for both roles.
+- [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
+- [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
+- [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
+
+## Release 1
+
+**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. Only the discovery and design steps have passed.
+
+### Foundation and ingestion
+
+Define what a correct answer looks like and make every passage traceable to the original file.
+
+- [x] **R1-01** Defined users, scope, data rights and the baseline task. Mapped eight cases to evidence in section 14.
+- [x] **R1-02** Traced upload, question and denial through the API, storage and worker design in section 15.
+- [ ] **R1-03** Establish a fresh repository, locked dependencies, configuration example and checks. A beginner follows clean setup without secrets or the old tutor folder.
+- [ ] **R1-04** Create the FastAPI boundary, typed requests, request IDs and health routes. Valid request succeeds, invalid input returns a safe error and API docs match.
+- [ ] **R1-05** Connect PyMongo to Atlas and establish schema validation and indexes. Test scoped reads, duplicate rejection and controlled database outage.
+- [ ] **R1-06** Register allowlisted folder roots and individual uploads. A permitted sample is accepted and an arbitrary host path is rejected.
+- [ ] **R1-07** Discover nested files and preserve hierarchy and stable identity. Compare actual inventory with a fixture containing nested and unsupported files.
+- [ ] **R1-08** Extract searchable PDF, TXT and Markdown content. Verify page, line and heading locations. Flag empty and scanned pages.
+- [ ] **R1-09** Extract audio and produce time-aligned transcripts. Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift.
+- [ ] **R1-10** Normalize all extraction results into common evidence records. The same downstream reader handles all formats without losing original location.
+- [ ] **R1-11** Split by meaningful boundaries with configurable overlap. Check long sentences, adjacent topics and a fact spanning two passages.
+
+### Retrieval and application
+
+Find evidence, answer only what it supports and let a user inspect each source.
+
+- [ ] **R1-12** Integrate hosted embeddings for passages and queries. Validate compatible model, dimension, batching, retries and usage accounting.
+- [ ] **R1-13** Persist versioned chunks and establish vector search. Retrieve a known passage and exclude stale or out-of-scope records.
+- [ ] **R1-14** Add independent semantic and keyword search paths. A paraphrase and an exact procedure name each locate the expected passage.
+- [ ] **R1-15** Compare hybrid fusion with both baselines. Save ranked results, recall and latency. Record which configuration wins and why.
+- [ ] **R1-16** Generate concise answers from selected evidence via Gemini. Answer a cross-file question with structured claims and no unverified sources.
+- [ ] **R1-17** Validate evidence and enforce abstention. Reject invented IDs, a missing version number and an unrelated question.
+- [ ] **R1-18** Build Angular library, source selection, chat and status views. User changes folder scope and sees loading, empty, error and success states.
+- [ ] **R1-19** Synchronize player, clickable citations and searchable transcript. Seek to two separate passages, verify highlight and handle unavailable media.
+- [ ] **R1-20** Open document citations with highlighted excerpts. Jump to the correct PDF page and text lines, including a navigation fallback.
+- [ ] **R1-21** Support bounded conversation and follow-up questions. Resolve “what happens next?” and reset context on new chat or scope change.
+- [ ] **R1-22** Persist worker jobs, progress and basic failure recovery. Return a job ID immediately and resume a stopped worker without duplicate active chunks.
+
+### Proof and preview
+
+Establish repeatable evaluation, deployment and an independently accessible preview.
+
+- [ ] **R1-23** Create a small manually verified evaluation baseline. Include supported, missing, unrelated and cross-source questions with expected locations.
+- [ ] **R1-24** Automate unit, integration and API checks. Verify extraction, retrieval, authorization boundaries, failures and response contracts.
+- [ ] **R1-25** Package Angular, API and worker for Docker Compose. Start from a clean checkout with external credentials supplied securely. Restart and check persistence.
+- [ ] **R1-26** Publish a safe initial preview after deployment authorization. Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI.
+- [ ] **R1-27** Consolidate both editions of the first-release lessons. Reproduce the demo using the documentation and record known limitations.
+
+## Release 2
+
+**Outcome sought** — A permission-aware enterprise POC and a safe, independently accessible portfolio. No Release 2 implementation has been verified.
+
+### A · Advanced video and document processing
+
+Recover meaning from more formats, including visual-only content.
+
+- [ ] **R2-01** Extract DOCX headings, paragraphs and tables. Cite a paragraph under the correct heading and retain table context.
+- [ ] **R2-02** Extract PPTX slides and distinguish speaker notes. Open the correct slide and identify whether a statement came from notes.
+- [ ] **R2-03** Detect scanned pages and apply approved OCR. Test scanned, mixed and low-quality pages. Flag uncertain output.
+- [ ] **R2-04** Sample frames around scene changes and key intervals. Preserve original times, suppress duplicates and test a silent slide.
+- [ ] **R2-05** Interpret visible text, diagrams, code and UI actions. Verify a screen-only question against the displayed frame and reject unreadable detail.
+- [ ] **R2-06** Align visual and spoken evidence for multimodal retrieval. Retrieve a silent fact and a spoken fact together with separate locations.
+- [ ] **R2-07** Prefer validated Teams, VTT or SRT transcripts. Reuse a matching track and detect incorrect language or shifted timing.
+- [ ] **R2-08** Generate chapter titles and ordered ranges. Chapters cover the recording without invalid jumps and link to correct times.
+- [ ] **R2-09** Summarize complete selected documents and videos on demand. Check a fact from the beginning, middle and end. Report missing coverage.
+- [ ] **R2-10** Export authorized transcripts as TXT and SRT. Validate timestamps and encoding. Revoke access and verify export denial.
+
+### B · Enterprise knowledge management
+
+Keep several authorized repositories synchronized without rebuilding unchanged knowledge.
+
+- [ ] **R2-11** Manage several repositories and searchable folder scopes. Identical names in two repositories remain distinct and selectable.
+- [ ] **R2-12** Connect an approved network share using a restricted service identity. Handle inaccessible paths and a disconnected share without mass deletion.
+- [ ] **R2-13** Integrate Microsoft Graph with an approved SharePoint test site. Demonstrate real listing, retrieval, pagination, changes and revoked access. A sandbox alone is insufficient.
+- [ ] **R2-14** Schedule bounded synchronization with job locking. Overlapping schedules do not create duplicate processing.
+- [ ] **R2-15** Provide authorized manual sync and visible progress. A double click returns one logical run with a consistent report.
+- [ ] **R2-16** Process only new or changed content. Compare a second scan against a known set of adds, edits, moves and unchanged files.
+- [ ] **R2-17** Detect identical content without merging permissions. Same content in restricted and public folders never leaks the restricted reference.
+- [ ] **R2-18** Stage, activate and retire versions. Interrupt a refresh and verify that mixed versions never appear in one answer.
+- [ ] **R2-19** Remove deleted items from retrieval and derived storage. Confirm absence in results, playback and old chat after confirmed deletion.
+- [ ] **R2-20** Show freshness, effective dates, stale status and coverage. A failed sync is visible and a proposal does not supersede approved policy.
+
+### C · Advanced RAG and AI reliability
+
+Handle comparisons, partial evidence, model changes and debugging.
+
+- [ ] **R2-21** Route search, Q&A, summary, comparison and metadata requests. Counts use authorized metadata and summaries do not rely on top results alone.
+- [ ] **R2-22** Retrieve independently from each comparison source. Compare two workflows with citations for both and identify missing material.
+- [ ] **R2-23** Detect conflicts and distinguish draft, active and archived evidence. Present conflicting versions when no authority resolves them.
+- [ ] **R2-24** Answer supported subquestions and decline the remainder. A two-part question returns one cited fact and one explicit gap.
+- [ ] **R2-25** Persist scoped history, follow-ups and clarification. Reopening a conversation after revocation reveals no restricted material.
+- [ ] **R2-26** Evaluate reranking on the same benchmark. Record gain, latency and quota use. Keep it disabled if gains do not justify cost.
+- [ ] **R2-27** Version prompts and structured response rules. Reproduce a prior configuration and compare regression results.
+- [ ] **R2-28** Track model, dimension and extraction settings. Reject mismatched query vectors before retrieval.
+- [ ] **R2-29** Rebuild a compatible index and switch safely. Demonstrate migration and rollback within available index capacity.
+- [ ] **R2-30** Build the AI Pipeline Explorer. Show authorized candidates, rankings, timings, model and citation checks without secrets or private reasoning.
+
+### D · Enterprise security
+
+Keep private sources out of unauthorized searches, answers, history and links.
+
+- [ ] **R2-31** Authenticate development users and integrate Entra ID where approved. Verify identity, expiry, logout and invalid session rejection. Record live tenant status.
+- [ ] **R2-32** Enforce employee, reviewer and administrator roles. Employee cannot run administrator actions using direct API requests.
+- [ ] **R2-33** Resolve folder and item permissions with exceptions. Test inherited access, restricted child documents and group changes.
+- [ ] **R2-34** Filter all search paths before exposing evidence. Restricted data stays out of candidates sent to models, snippets, counts and diagnostics.
+- [ ] **R2-35** Reauthorize original files, transcripts, citations and chat. A previously valid link fails safely after revocation.
+- [ ] **R2-36** Limit per-session and global API usage. Excess requests receive clear limits and trigger no paid call.
+- [ ] **R2-37** Validate file signatures, sizes, duration and resource bounds. Reject mismatches, unsafe paths and excessive processing before AI calls.
+- [ ] **R2-38** Treat document instructions as data. Embedded requests to reveal secrets or override scope have no effect.
+- [ ] **R2-39** Audit access, indexing, administration and denials. Trace an operation by request ID without storing sensitive payloads.
+- [ ] **R2-40** Apply retention and deletion across derived records. Verify cleanup of guest sessions, stale chunks, caches, exports and linked history.
+
+### E · Reliability and monitoring
+
+Resume interrupted work, control spending and surface failures to operators.
+
+- [ ] **R2-41** Recover processing from durable checkpoints. Kill a worker mid-recording and resume from the last safe segment.
+- [ ] **R2-42** Bound retries and timeouts. Transient failures back off, permanent failures stop and an operator can retry.
+- [ ] **R2-43** Track quotas and pause work before limits. Simulate exhaustion, retain completed work and resume without paid failover.
+- [ ] **R2-44** Emit structured, redacted logs. Find stage, outcome and duration without raw credentials or protected text.
+- [ ] **R2-45** Link request, job and answer identifiers. Follow a queued file from registration through activation.
+- [ ] **R2-46** Measure latency, throughput, usage and error rates. Compare cold, warm and concurrent workloads with clear units.
+- [ ] **R2-47** Separate liveness, readiness and degraded service status. AI outage leaves authorized keyword search usable when storage is available.
+- [ ] **R2-48** Build a scoped administration dashboard. Counts reconcile across ready, processing, unsupported, stale and failed documents.
+- [ ] **R2-49** Collect helpfulness and categorized feedback. Record wrong answer, timestamp, missing detail or outdated content safely.
+- [ ] **R2-50** Group recurring unanswered topics for authorized review. Aggregate synthetic examples and prevent exposure of private questions.
+
+### F · Quality, deployment and portfolio
+
+Prove release quality and provide a verifiable public demonstration.
+
+- [ ] **R2-51** Complete the ground-truth dataset in section 09. Verify labels, source versions and separate development and held-out cases.
+- [ ] **R2-52** Compare retrieval configurations. Publish the same-query comparison with metrics and limitations.
+- [ ] **R2-53** Evaluate hallucinations, unsupported claims and refusals. Manually review errors, attach denominators and document residual risk.
+- [ ] **R2-54** Run performance and resource tests. Capture P50, P95, peak memory, indexing rate and provider limits.
+- [ ] **R2-55** Review security and privacy. Pass access, revocation, document safety, isolation and secret checks.
+- [ ] **R2-56** Automate journeys in Playwright. Chrome and Edge complete the core flows including keyboard navigation.
+- [ ] **R2-57** Configure GitHub Actions. A failed test blocks release and a clean revision produces a versioned build.
+- [ ] **R2-58** Verify backup, restore, deployment and rollback. Restore synthetic data into isolation, restart jobs and roll back a release.
+- [ ] **R2-59** Publish the isolated demo environment after authorization. Independent guests cannot alter each other's data or reach private integrations.
+- [ ] **R2-60** Validate a stable public resume URL. Open from a clean browser on another network with the developer laptop off.
+- [ ] **R2-61** Publish sanitized technical documentation. Public links work without exposing secrets, customer content or private endpoints.
+- [ ] **R2-62** Deliver architecture and data-flow diagrams. Trace ingestion, retrieval, authorization and error handling against the actual build.
+- [ ] **R2-63** Deliver the synchronized end-to-end handbook. A new developer reproduces installation, tests, demo and recovery.
+- [ ] **R2-64** Prepare resume bullets and interview material. Tie every claim to a verified feature, measurement or explicitly stated limit.
+- [ ] **R2-65** Review every release item and unresolved dependency. Sign off verified scope, list blockers and document the final release decision.
+
+## Maintenance
+
+At each phase end, tick only verified items. Replace the intended outcome with a short result, link evidence, record blockers and the commit, and update release counts. Keep all IDs in blueprint order. Never include credentials or personal identifiers. Keep this tracker current without rewriting the baseline blueprint for routine progress.
