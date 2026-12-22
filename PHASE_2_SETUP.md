@@ -29,16 +29,21 @@ Use this guide with [CHECKLIST.md](CHECKLIST.md). The personal budget is ₹0. U
 
 [Free cluster guide](https://www.mongodb.com/docs/atlas/tutorial/deploy-free-tier-cluster/) · [Connection prerequisites](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/)
 
-## 3. Private local handoff
+## 3. Private local connection checks
 
-The account steps require your own sign-in. Report only “Gemini Free ready” or “Atlas Free ready”. Keep the actual values private. Before a live test, open a fresh personal PowerShell window and use hidden prompts there if needed. Avoid screen sharing while copying secrets.
+Confirm the personal Gemini project is on Free with billing disabled. Wait for Atlas to finish provisioning before testing it. Either service can be skipped. Use a private PowerShell terminal. The hidden prompts do not show characters while typing or pasting.
+
+The local environment has been prepared. On a fresh checkout only, use Python 3.11 to create it with `python -m venv .venv`, then run `.\.venv\Scripts\python.exe -m pip install pymongo==4.20.3 dnspython==2.9.2`.
 
 ```powershell
-$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Gemini API key' -AsSecureString)).Password
-$env:MONGODB_URI = [System.Net.NetworkCredential]::new('', (Read-Host 'Complete MongoDB driver URI' -AsSecureString)).Password
+Set-Location D:\KnowledgeIQ
+.\.venv\Scripts\python.exe tools\check_connections.py
 ```
 
-These values are available as plain environment variables only in that shell and its child processes. Another already-running app cannot read them through its own environment. Run future checks from that same shell. Never echo them or put them in a Git remote. Close the window after testing. Saving a value is not a live connection check.
+1. Type **yes** only for a service you verified is free and ready. Press Enter to skip. Paste secrets only at hidden prompts.
+2. Gemini lists models without sending any content for inference. A successful [model listing](https://ai.google.dev/api/models) proves access only.
+3. Atlas accepts the original Python driver template with placeholders. The checker uses only the Atlas hostname and prompts separately for the database username and original password. No URI encoding is needed here. It uses TLS and an authenticated ping.
+4. Report only the PASS, CHECK or SKIP status. Never send key material, a URI, screenshots of secrets or raw error logs. A successful ping leaves database read/write and search tests open.
 
 ## 4. Docker Desktop
 
