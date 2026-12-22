@@ -70,3 +70,15 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 If stopped, use `docker desktop start` and wait for the engine. A missing Linux pipe can mean the engine has not started. Check that the intended context is desktop-linux and WSL reports version 2. The first run may pull the official test image. Success prints “Hello from Docker!” and removes the container. The image stays cached. Do not reset Docker or delete existing volumes to troubleshoot startup.
 
 This personal check is separate from the KnowledgeIQ Compose deployment. Review [Docker Desktop licensing](https://docs.docker.com/subscription-billing/desktop-license) before using it for an employer.
+
+## 5. Gemini text generation
+
+The earlier GET listed models. This POST asks one model to produce text. We supply the passage directly so a failed answer cannot be blamed on retrieval.
+
+1. Confirm the key belongs to a Free project with no billing and [available quota](https://aistudio.google.com/rate-limit) for gemini-3.1-flash-lite. Verify [pricing](https://ai.google.dev/gemini-api/docs/pricing). Stop if paid access is required.
+2. In a private terminal from the project root run `.\.venv\Scripts\python.exe tools\gemini_generation.py`.
+3. Read the displayed synthetic excerpt and question. Only if the project checks pass, type yes and enter the key at the hidden prompt. No file, database record or conversation is uploaded. The fixed prompt quotes the [manual](samples/eligibility/library/shared/manual.md).
+4. The [generateContent request](https://ai.google.dev/api/generate-content) caps output at 256 tokens. A token is a unit of text processing. The total includes input and generated tokens and may include thinking. The model name is the requested model. PASS requires normal completion, exactly NW_REVIEW_REASON after trimming whitespace and a positive reported token count.
+5. Report only the final status line. A CHECK may mean a formatting difference, missing usage or incomplete response. For 429 check remaining quota and wait. For 403 verify project restrictions. Never enable billing to fix a test. No automatic retries or alternative model.
+
+This tests one grounded generation. Retrieval quality, citation verification, abstention and embedding tests remain separate.

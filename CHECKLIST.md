@@ -36,11 +36,12 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Gemini model listing succeeded in the local checker (owner reported). Key accepted.
 - [x] Atlas authenticated ping passed on retry (owner reported). Connectivity verified independently of data permissions.
 - [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
-- [ ] Gemini generation — run a synthetic question and record model, status and usage. No paid fallback.
+- [x] Prepared the [one-request generation probe](tools/gemini_generation.py). Offline checks cover consent, response validation and quota handling.
+- [ ] Gemini generation — run [step 5](PHASE_2_SETUP.md#5-gemini-text-generation) and record model, status and tokens. No paid fallback.
 - [ ] Gemini embeddings — record vector dimensions and compare paraphrase, exact ID and similar wrong passage.
 - [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
-- [ ] Atlas driver — run the opt-in synthetic insert, read-back and cleanup check in knowledgeiq_dev. Do not log credentials.
+- [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Search indexes remain untested.
 - [ ] Atlas search — test one text and one vector index, exact identifiers and filters for both roles.
 - [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
