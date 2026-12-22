@@ -30,14 +30,14 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 ### Account setup and live verification
 
-- [x] Gemini key created in AI Studio (owner reported). Inference and quotas remain untested.
+- [x] Gemini key created in AI Studio (owner reported). One generation succeeded. Remaining quota has not been measured.
 - [x] Atlas provisioned and reachable from the owner's machine.
 - [x] Prepared the isolated PyMongo environment and [private read-only checker](tools/check_connections.py). See [setup steps](PHASE_2_SETUP.md).
 - [x] Gemini model listing succeeded in the local checker (owner reported). Key accepted.
 - [x] Atlas authenticated ping passed on retry (owner reported). Connectivity verified independently of data permissions.
 - [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
 - [x] Prepared the [one-request generation probe](tools/gemini_generation.py). Offline checks cover consent, response validation and quota handling.
-- [ ] Gemini generation — run [step 5](PHASE_2_SETUP.md#5-gemini-text-generation) and record model, status and tokens. No paid fallback.
+- [x] Gemini generation — [step 5](PHASE_2_SETUP.md#5-gemini-text-generation) passed in the owner’s live run. `gemini-3.1-flash-lite` returned exactly `NW_REVIEW_REASON` with 70 total tokens. Retrieval and citation validation are separate checks.
 - [ ] Gemini embeddings — record vector dimensions and compare paraphrase, exact ID and similar wrong passage.
 - [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.

@@ -82,3 +82,13 @@ The earlier GET listed models. This POST asks one model to produce text. We supp
 5. Report only the final status line. A CHECK may mean a formatting difference, missing usage or incomplete response. For 429 check remaining quota and wait. For 403 verify project restrictions. Never enable billing to fix a test. No automatic retries or alternative model.
 
 This tests one grounded generation. Retrieval quality, citation verification, abstention and embedding tests remain separate.
+
+### First live result
+
+The owner reported PASS with `gemini-3.1-flash-lite`, `NW_REVIEW_REASON` and 70 total tokens. The prompt included the manual excerpt. The experiment verified exact extraction when the correct context is supplied. R1-16 still needs a cross-file answer with verified evidence.
+
+Read [the response fields](https://ai.google.dev/api/generate-content) in this order. Check the first candidate’s finishReason, read its visible content.parts, then inspect usageMetadata. A token can represent part of a word or an identifier. The reported total includes the prompt, generated response and any thinking or tool prompt tokens. The probe retained only the total. The 256-token output limit was a ceiling.
+
+For an eligible unbilled free-tier call, the expected charge is ₹0. The PASS line does not report billing. For standard paid text calls without caching or tools, multiply input tokens and billable output tokens by their respective [per-million prices](https://ai.google.dev/gemini-api/docs/pricing), add them and divide by one million. The precise paid equivalent cannot be recovered from 70 alone.
+
+Next, compare a paraphrase, an exact identifier and a misleading passage using embeddings before connecting vector search. This isolates retrieval quality from answer generation.
