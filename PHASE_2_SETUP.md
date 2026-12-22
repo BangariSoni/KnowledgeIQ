@@ -42,7 +42,7 @@ Set-Location D:\KnowledgeIQ
 
 1. Type **yes** only for a service you verified is free and ready. Press Enter to skip. Paste secrets only at hidden prompts.
 2. Gemini lists models without sending any content for inference. A successful [model listing](https://ai.google.dev/api/models) proves access only.
-3. Atlas accepts the original Python driver template with placeholders. The checker uses only the Atlas hostname and prompts separately for the database username and original password. No URI encoding is needed here. It uses TLS and an authenticated ping.
+3. For an Atlas-only retry, skip Gemini with Enter. Paste just the hostname, for example `cluster0.abc12.mongodb.net`. In an Atlas driver URI this is the part after `@` and before the next `/` or `?`. The original mongodb+srv template with placeholders also works. If rejected before the username prompt, the failure is local input validation. No DNS or authentication check has occurred. The checker uses only the Atlas hostname and prompts separately for the database username and original password. No URI encoding is needed here. It uses TLS and an authenticated ping.
 4. Report only the PASS, CHECK or SKIP status. Never send key material, a URI, screenshots of secrets or raw error logs. A successful ping leaves database read/write and search tests open.
 
 ## 4. Docker Desktop

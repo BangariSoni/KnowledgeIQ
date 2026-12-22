@@ -30,18 +30,29 @@ def gemini():
 
 def atlas_host(template):
     # Rebuild a clean URI. Ignore embedded credentials and all connection options.
-    parsed = urlsplit(template)
-    host = parsed.hostname or ""
-    if parsed.scheme != "mongodb+srv" or not re.fullmatch(r"[a-z0-9.-]+\.mongodb\.net", host):
-        raise ValueError("Expected the Atlas SRV driver template")
+    value = template.strip()
+    if value and value[0] in ("'", '"') and value.endswith(value[0]):
+        value = value[1:-1].strip()
+    if value.lower().startswith("mongodb+srv://"):
+        parsed = urlsplit(value)
+        host = parsed.netloc.rsplit("@", 1)[-1].lower()
+    else:
+        host = value.lower()
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    if len(host) > 253 or not re.fullmatch(rf"(?:{label}\.)+mongodb\.net", host):
+        raise ValueError("Expected an Atlas hostname")
     return host
 
 
 def atlas():
-    template = getpass("Atlas mongodb+srv driver template (hidden, leave placeholders): ").strip()
+    template = getpass("Atlas hostname or mongodb+srv template (hidden): ").strip()
     if not template:
-        return "SKIP: no template supplied"
-    host = atlas_host(template)
+        return "SKIP: no hostname supplied"
+    try:
+        host = atlas_host(template)
+    except ValueError:
+        return ("CHECK: invalid Atlas input. Paste only the hostname ending in "
+                ".mongodb.net, without @, slash or options. No connection attempted.")
     username = getpass("Database username (hidden): ").strip()
     password = getpass("Database password (hidden, use the original characters): ")
     if not username or not password:
@@ -65,8 +76,10 @@ def run(label, check):
         result = "CHECK: verify the Atlas database user and password."
     except ServerSelectionTimeoutError:
         result = "CHECK: verify cluster readiness, IP access and connectivity."
-    except (ConfigurationError, ValueError):
-        result = "CHECK: verify input format, host and DNS."
+    except ConfigurationError:
+        result = "CHECK: verify Atlas hostname, SRV DNS resolution and driver configuration."
+    except ValueError:
+        result = "CHECK: invalid input or unexpected response format."
     except Exception:
         # Do not print upstream exception text that might contain connection details.
         result = "CHECK: connection failed. Check service availability and network."

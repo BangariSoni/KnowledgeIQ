@@ -30,10 +30,11 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 ### Account setup and live verification
 
-- [x] Gemini key created in AI Studio (owner reported). Live access still unverified.
-- [x] Atlas provisioning started and driver template copied (owner reported). Wait for Ready.
+- [x] Gemini key created in AI Studio (owner reported). Inference and quotas remain untested.
+- [x] Atlas provisioning started and driver template copied (owner reported). Readiness still needs confirmation.
 - [x] Prepared the isolated PyMongo environment and [private read-only checker](tools/check_connections.py). See [setup steps](PHASE_2_SETUP.md).
-- [ ] Confirm authorized Gemini model listing and authenticated Atlas ping separately.
+- [x] Gemini model listing succeeded in the local checker (owner reported). Key accepted.
+- [ ] Atlas authenticated ping — first input failed local validation before DNS or authentication. Retry with the hostname only.
 - [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
 - [ ] Gemini generation — run a synthetic question and record model, status and usage. No paid fallback.
 - [ ] Gemini embeddings — record vector dimensions and compare paraphrase, exact ID and similar wrong passage.
