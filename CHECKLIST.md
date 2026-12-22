@@ -31,16 +31,16 @@ This file tracks progress independently. The blueprint is the design baseline. A
 ### Account setup and live verification
 
 - [x] Gemini key created in AI Studio (owner reported). Inference and quotas remain untested.
-- [x] Atlas provisioning started and driver template copied (owner reported). Readiness still needs confirmation.
+- [x] Atlas provisioned and reachable from the owner's machine.
 - [x] Prepared the isolated PyMongo environment and [private read-only checker](tools/check_connections.py). See [setup steps](PHASE_2_SETUP.md).
 - [x] Gemini model listing succeeded in the local checker (owner reported). Key accepted.
-- [ ] Atlas authenticated ping — first input failed local validation before DNS or authentication. Retry with the hostname only.
+- [x] Atlas authenticated ping passed on retry (owner reported). Connectivity verified independently of data permissions.
 - [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
 - [ ] Gemini generation — run a synthetic question and record model, status and usage. No paid fallback.
 - [ ] Gemini embeddings — record vector dimensions and compare paraphrase, exact ID and similar wrong passage.
 - [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
-- [ ] Atlas driver — ping and verify a synthetic write and read in knowledgeiq_dev. Do not log credentials.
+- [ ] Atlas driver — run the opt-in synthetic insert, read-back and cleanup check in knowledgeiq_dev. Do not log credentials.
 - [ ] Atlas search — test one text and one vector index, exact identifiers and filters for both roles.
 - [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.

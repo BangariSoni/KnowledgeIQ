@@ -1,11 +1,13 @@
-"""Interactive Phase 2 connection checks. No inference, writes or saved credentials."""
+"""Interactive Phase 2 connection checks. Read-only unless --atlas-data is selected."""
 
+import argparse
 import json
 import re
 import sys
 from getpass import getpass
 from http.client import HTTPSConnection
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from pymongo import MongoClient
 from pymongo.errors import ConfigurationError, OperationFailure, ServerSelectionTimeoutError
@@ -44,7 +46,30 @@ def atlas_host(template):
     return host
 
 
-def atlas():
+def check_data(collection):
+    # Never delete by a shared label or touch records from other runs.
+    record = {"_id": uuid4().hex, "source": "knowledgeiq-probe", "code": "NR-15"}
+    try:
+        collection.insert_one(record)
+    except OperationFailure:
+        raise
+    except Exception:
+        return f"CHECK: insert outcome unknown. Inspect probe ID {record['_id']}."
+    try:
+        matches = collection.find_one({"_id": record["_id"]}) == record
+    finally:
+        try:
+            removed = collection.delete_one(record).deleted_count
+        except Exception:
+            removed = 0
+        if removed != 1:
+            print(f"CHECK: cleanup unconfirmed in knowledgeiq_dev.phase2_probes for ID {record['_id']}.")
+    if not matches or removed != 1:
+        return "CHECK: read-back or cleanup failed. Verify database permissions."
+    return "PASS: inserted, read and removed one synthetic record. Search indexes not tested."
+
+
+def atlas(test_data=False):
     template = getpass("Atlas hostname or mongodb+srv template (hidden): ").strip()
     if not template:
         return "SKIP: no hostname supplied"
@@ -63,6 +88,8 @@ def atlas():
         connectTimeoutMS=10000, socketTimeoutMS=10000,
     ) as client:
         client.admin.command("ping")
+        if test_data:
+            return check_data(client["knowledgeiq_dev"]["phase2_probes"])
     return "PASS: authenticated ping. Database permissions and indexes not tested."
 
 
@@ -72,8 +99,11 @@ def run(label, check):
         return
     try:
         result = check()
-    except OperationFailure:
-        result = "CHECK: verify the Atlas database user and password."
+    except OperationFailure as error:
+        if error.code == 13:
+            result = "CHECK: verify readWrite on knowledgeiq_dev for this database user."
+        else:
+            result = "CHECK: verify Atlas credentials and database permissions."
     except ServerSelectionTimeoutError:
         result = "CHECK: verify cluster readiness, IP access and connectivity."
     except ConfigurationError:
@@ -89,5 +119,14 @@ def run(label, check):
 if __name__ == "__main__":
     if not sys.stdin.isatty():
         sys.exit("Run interactively in a private terminal.")
-    run("Gemini", gemini)
-    run("Atlas", atlas)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--atlas-data", action="store_true",
+                        help="Test a synthetic insert, read and delete in knowledgeiq_dev.")
+    args = parser.parse_args()
+    if args.atlas_data:
+        print("This creates knowledgeiq_dev.phase2_probes if absent, writes one test record, "
+              "reads it and removes only that record.")
+        run("Atlas data", lambda: atlas(test_data=True))
+    else:
+        run("Gemini", gemini)
+        run("Atlas", atlas)

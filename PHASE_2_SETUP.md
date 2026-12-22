@@ -45,6 +45,16 @@ Set-Location D:\KnowledgeIQ
 3. For an Atlas-only retry, skip Gemini with Enter. Paste just the hostname, for example `cluster0.abc12.mongodb.net`. In an Atlas driver URI this is the part after `@` and before the next `/` or `?`. The original mongodb+srv template with placeholders also works. If rejected before the username prompt, the failure is local input validation. No DNS or authentication check has occurred. The checker uses only the Atlas hostname and prompts separately for the database username and original password. No URI encoding is needed here. It uses TLS and an authenticated ping.
 4. Report only the PASS, CHECK or SKIP status. Never send key material, a URI, screenshots of secrets or raw error logs. A successful ping leaves database read/write and search tests open.
 
+### Optional Atlas data test after a successful ping
+
+A ping verifies reachability with the supplied credentials. The application also needs permission to work with data. In the personal Free development cluster only, run the following from the project root.
+
+```powershell
+.\.venv\Scripts\python.exe tools\check_connections.py --atlas-data
+```
+
+Type **yes** to authorize one synthetic insert, read and delete. Supply the same hostname and database credentials at the hidden prompts. This skips Gemini. The test uses a unique ID and deletes only its matching record. The database and empty collection knowledgeiq_dev.phase2_probes can remain. If cleanup is unconfirmed, inspect only the reported probe ID in that collection. Do not delete the collection. This test does not establish search access or prove the account lacks broader permissions.
+
 ## 4. Docker Desktop
 
 **Why** — The client sends commands to an engine. A version number from the client alone cannot prove that the engine runs containers.
