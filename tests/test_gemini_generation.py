@@ -1,38 +1,42 @@
+# Test consent, answer validation and quota errors without contacting Gemini.
 """Offline tests. No Gemini credentials or network access required."""
 
-import unittest
-from unittest.mock import patch
+import unittest  # Use Python’s standard test runner.
+from unittest.mock import patch  # Temporarily substitute fake dependencies.
 
-from tools import gemini_generation as probe
+from tools import gemini_generation as probe  # Import the generation probe without running it.
 
 
-class GenerationTests(unittest.TestCase):
-    def test_declining_skips_request(self):
-        with patch.object(probe.sys.stdin, "isatty", return_value=True), patch(
-            "builtins.input", return_value=""
-        ), patch("builtins.print"), patch.object(probe, "generate") as send:
-            self.assertIn("SKIP", probe.main())
-            send.assert_not_called()
+class GenerationTests(unittest.TestCase):  # Group offline generation checks.
+    # Prove that declining consent prevents a request.
+    def test_declining_skips_request(self):  # Exercise the cancellation path.
+        with patch.object(probe.sys.stdin, "isatty", return_value=True), patch(  # Simulate an interactive terminal and replace input.
+            "builtins.input", return_value=""  # Simulate pressing Enter.
+        ), patch("builtins.print"), patch.object(probe, "generate") as send:  # Hide the preview and watch the generation call.
+            self.assertIn("SKIP", probe.main())  # Expect a skip message.
+            send.assert_not_called()  # Require zero generation attempts.
 
-    def test_exact_answer_and_usage_required(self):
-        part = {"text": "NW_REVIEW_REASON"}
-        candidate = {"finishReason": "STOP", "content": {"parts": [part]}}
-        data = {"candidates": [candidate], "usageMetadata": {"totalTokenCount": 51}}
-        self.assertIn("PASS", probe.evaluate(data))
-        part["text"] = "NW_REVIEW_REASON plus a guess"
-        self.assertIn("CHECK", probe.evaluate(data))
-        part["text"] = "NW_REVIEW_REASON"
-        del data["usageMetadata"]
-        self.assertIn("CHECK", probe.evaluate(data))
-        self.assertIn("CHECK", probe.evaluate({}))
+    # Check the exact answer and usage rules separately.
+    def test_exact_answer_and_usage_required(self):  # Evaluate controlled Gemini response shapes.
+        part = {"text": "NW_REVIEW_REASON"}  # Build one correct text part.
+        candidate = {"finishReason": "STOP", "content": {"parts": [part]}}  # Simulate a normally finished generation.
+        data = {"candidates": [candidate], "usageMetadata": {"totalTokenCount": 51}}  # Attach an illustrative token count.
+        self.assertIn("PASS", probe.evaluate(data))  # Accept the complete answer.
+        part["text"] = "NW_REVIEW_REASON plus a guess"  # Append unsupported text.
+        self.assertIn("CHECK", probe.evaluate(data))  # Reject extra words even with the right field.
+        part["text"] = "NW_REVIEW_REASON"  # Restore the valid answer.
+        del data["usageMetadata"]  # Remove token information only.
+        self.assertIn("CHECK", probe.evaluate(data))  # Flag the missing usage report.
+        self.assertIn("CHECK", probe.evaluate({}))  # Handle an empty response.
 
-    @patch.object(probe, "HTTPSConnection")
-    def test_quota_stops_after_one_call(self, connection):
-        client = connection.return_value
-        client.getresponse.return_value.status = 429
-        result = probe.generate("fake-secret")
-        self.assertIn("429", result)
-        self.assertNotIn("fake-secret", result)
-        client.request.assert_called_once()
-        self.assertNotIn("fake-secret", client.request.call_args.kwargs["body"])
-        client.close.assert_called_once()
+    @patch.object(probe, "HTTPSConnection")  # Substitute a network-free HTTPS client.
+    # Verify that quota errors stop after one request and keep secrets private.
+    def test_quota_stops_after_one_call(self, connection):  # Use the injected client mock.
+        client = connection.return_value  # Get the simulated network connection.
+        client.getresponse.return_value.status = 429  # Simulate rate limiting.
+        result = probe.generate("fake-secret")  # Use a dummy key for the probe.
+        self.assertIn("429", result)  # Require the status code in the result.
+        self.assertNotIn("fake-secret", result)  # Keep the key out of console output.
+        client.request.assert_called_once()  # Disallow automatic retries.
+        self.assertNotIn("fake-secret", client.request.call_args.kwargs["body"])  # Ensure the key stays out of the prompt body.
+        client.close.assert_called_once()  # Require cleanup after a quota error.

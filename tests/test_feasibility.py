@@ -1,61 +1,65 @@
+# Check PDF extraction, caption timing and the two blueprint editions against local fixtures.
 """Offline Phase 2 probes. No credentials, network or paid services needed."""
 
-import re
-import shutil
-import subprocess
-import unittest
-from pathlib import Path
+import re  # Match timestamps and release IDs.
+import shutil  # Locate FFmpeg on the executable search path.
+import subprocess  # Launch the media analyzer.
+import unittest  # Run the local checks.
+from pathlib import Path  # Build paths relative to this file.
 
-try:
-    from pypdf import PdfReader
-except ModuleNotFoundError as error:
-    if error.name != "pypdf":
-        raise
-    PdfReader = None
+try:  # Try the optional PDF dependency.
+    from pypdf import PdfReader  # Load the PDF text reader.
+except ModuleNotFoundError as error:  # Inspect the missing module name.
+    if error.name != "pypdf":  # Detect a missing dependency inside pypdf.
+        raise  # Expose installation errors instead of hiding them.
+    PdfReader = None  # Signal that the PDF probe must skip.
 
-ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = ROOT / "samples" / "feasibility"
+ROOT = Path(__file__).resolve().parents[1]  # Resolve the repository root.
+SAMPLES = ROOT / "samples" / "feasibility"  # Locate the controlled media fixtures.
 
 
-class FeasibilityTests(unittest.TestCase):
-    @unittest.skipUnless(PdfReader, "Install pypdf for the PDF probe")
-    def test_page_order_table_and_scan(self):
-        pages = PdfReader(SAMPLES / "review.pdf").pages
-        self.assertEqual(len(pages), 3)
-        first, second, scan = [page.extract_text() for page in pages]
-        self.assertIn("Check the request.\nConfirm the identity.\n02   Decision", first)
-        self.assertIn("Verify the exception.\nRecord the outcome.", first)
-        self.assertIn("Identity mismatch\nReview\nNR-15\nCancellation\nPolicy\nNR-50", second)
-        self.assertFalse(scan.strip())
-        self.assertTrue(list(pages[2].images))
+class FeasibilityTests(unittest.TestCase):  # Group local feasibility checks.
+    @unittest.skipUnless(PdfReader, "Install pypdf for the PDF probe")  # Skip just this check if pypdf is absent.
+    # Verify PDF reading order, table values and a page that needs OCR.
+    def test_page_order_table_and_scan(self):  # Check three different page layouts.
+        pages = PdfReader(SAMPLES / "review.pdf").pages  # Open the sample as physical pages.
+        self.assertEqual(len(pages), 3)  # Require exactly three pages.
+        first, second, scan = [page.extract_text() for page in pages]  # Extract text separately to preserve page boundaries.
+        self.assertIn("Check the request.\nConfirm the identity.\n02   Decision", first)  # Check the transition between columns.
+        self.assertIn("Verify the exception.\nRecord the outcome.", first)  # Check the second column’s action order.
+        self.assertIn("Identity mismatch\nReview\nNR-15\nCancellation\nPolicy\nNR-50", second)  # Keep each queue and code with the right reason.
+        self.assertFalse(scan.strip())  # Expect no searchable text on the scanned page.
+        self.assertTrue(list(pages[2].images))  # Confirm the apparently empty page contains an image.
 
-    @unittest.skipUnless(shutil.which("ffmpeg"), "Add FFmpeg to PATH for the audio probe")
-    def test_caption_boundaries_against_silence(self):
-        caption = (SAMPLES / "northstar.vtt").read_text(encoding="utf-8")
-        times = re.findall(r"00:00:(\d{2}\.\d{3})", caption)
-        self.assertEqual(len(times), 2)
-        process = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(SAMPLES / "northstar.mp4"),
-             "-vn", "-af", "silencedetect=n=-40dB:d=0.6", "-f", "null", "-"],
-            capture_output=True, text=True, timeout=20, check=True,
-        )
-        boundaries = re.findall(r"silence_(?:start|end): ([\d.]+)", process.stderr)
-        self.assertEqual(len(boundaries), 4)
-        for actual, target in zip(boundaries, ["0", *times, "8"]):
-            self.assertAlmostEqual(float(actual), float(target), delta=0.1)
+    @unittest.skipUnless(shutil.which("ffmpeg"), "Add FFmpeg to PATH for the audio probe")  # Require an accessible FFmpeg binary.
+    # Compare the caption’s time range with detected speech boundaries.
+    def test_caption_boundaries_against_silence(self):  # Check timing on the eight-second sample.
+        caption = (SAMPLES / "northstar.vtt").read_text(encoding="utf-8")  # Read the reference captions.
+        times = re.findall(r"00:00:(\d{2}\.\d{3})", caption)  # Extract seconds with millisecond precision.
+        self.assertEqual(len(times), 2)  # Require one start and one end time.
+        process = subprocess.run(  # Run FFmpeg and capture its diagnostics.
+            ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(SAMPLES / "northstar.mp4"),  # Read the clip without waiting for terminal input.
+             "-vn", "-af", "silencedetect=n=-40dB:d=0.6", "-f", "null", "-"],  # Ignore video and detect quiet periods without saving audio.
+            capture_output=True, text=True, timeout=20, check=True,  # Capture output, enforce a deadline and reject nonzero exits.
+        )  # Wait for the analyzer to finish.
+        boundaries = re.findall(r"silence_(?:start|end): ([\d.]+)", process.stderr)  # Parse silence transitions from the diagnostic stream.
+        self.assertEqual(len(boundaries), 4)  # Expect two silent intervals around speech.
+        for actual, target in zip(boundaries, ["0", *times, "8"]):  # Include the start and end of the clip.
+            self.assertAlmostEqual(float(actual), float(target), delta=0.1)  # Allow a tenth of a second of timing error.
 
-    def test_release_checklist(self):
-        markdown = (ROOT / "PROJECT_BLUEPRINT.md").read_text(encoding="utf-8")
-        html = (ROOT / "PROJECT_BLUEPRINT.html").read_text(encoding="utf-8")
-        expected = [f"R{release}-{i:02}" for release, count in [(1, 27), (2, 65)]
-                    for i in range(1, count + 1)]
-        rows = re.findall(r"^\| (R\d-\d\d) \| (Verified|Pending|In progress|Blocked) \|", markdown, re.M)
-        self.assertEqual([key for key, _ in rows], expected)
-        for key, state in rows:
-            self.assertEqual(html.count(f'id="{key}"'), 1)
-            self.assertIn(f'id="{key}">{key}</td>\n<td>{state}</td>', html)
-        for href in re.findall(r'href="([^"]+)"', html):
-            if href.startswith("#"):
-                self.assertIn(f'id="{href[1:]}"', html)
-            elif not href.startswith("https://"):
-                self.assertTrue((ROOT / href).is_file(), href)
+    # Check that the two blueprint editions agree on milestones and links.
+    def test_release_checklist(self):  # Validate the published design baseline.
+        markdown = (ROOT / "PROJECT_BLUEPRINT.md").read_text(encoding="utf-8")  # Read the editable blueprint.
+        html = (ROOT / "PROJECT_BLUEPRINT.html").read_text(encoding="utf-8")  # Read the rendered handbook.
+        expected = [f"R{release}-{i:02}" for release, count in [(1, 27), (2, 65)]  # Start IDs for both releases with two-digit numbers.
+                    for i in range(1, count + 1)]  # Include every milestone through the final count.
+        rows = re.findall(r"^\| (R\d-\d\d) \| (Verified|Pending|In progress|Blocked) \|", markdown, re.M)  # Parse each requirement ID and its allowed status.
+        self.assertEqual([key for key, _ in rows], expected)  # Check the complete ordered inventory.
+        for key, state in rows:  # Inspect each Markdown milestone.
+            self.assertEqual(html.count(f'id="{key}"'), 1)  # Require a single matching HTML anchor.
+            self.assertIn(f'id="{key}">{key}</td>\n<td>{state}</td>', html)  # Check the status cell next to that ID.
+        for href in re.findall(r'href="([^"]+)"', html):  # Read every quoted HTML link.
+            if href.startswith("#"):  # Handle navigation within the document.
+                self.assertIn(f'id="{href[1:]}"', html)  # Look for the destination anchor.
+            elif not href.startswith("https://"):  # Treat other non-HTTPS links as local files.
+                self.assertTrue((ROOT / href).is_file(), href)  # Check that the referenced file exists.

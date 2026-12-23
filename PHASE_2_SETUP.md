@@ -114,3 +114,20 @@ HIT means the expected passage ranked first. MISS means another passage won. TIE
 **Offline verification** — Six new [tests](tests/test_gemini_embeddings.py) cover direction, invalid batches, rankings and ties, quota handling, response order and cancellation. All 15 project tests passed with the optional PDF and audio tools available. No live result has been assumed. This experiment does not complete R1-12 or the Atlas retrieval milestones.
 
 **Teach back** — Why can a sentence about a survey score highly on a renewal question? When would preserving an exact identifier be more useful than comparing meanings?
+
+### First live embedding result
+
+The owner ran one Gemini Embedding 2 batch. The service returned six 768-dimensional vectors, four passages and two queries. The table uses fixed document columns so that each row can be compared against the same four passages.
+
+| Query | Method | review | survey | field | status | Winner |
+|---|---|---:|---:|---:|---:|---|
+| Renewal timing | Cosine | 0.8603 | 0.7659 | 0.6409 | 0.6397 | review, correct |
+| Renewal timing | Word overlap | 2 | 6 | 1 | 1 | survey, incorrect |
+| NW_REVIEW_REASON | Cosine | 0.7231 | 0.6432 | 0.8882 | 0.8049 | field, correct |
+| NW_REVIEW_REASON | Word overlap | 0 | 0 | 1 | 0 | field, correct |
+
+**Renewal timing.** The survey text shares check, if, the, customer, qualifies and for. The correct passage shares only the and renewal, but answers when the eligibility check happens. Its cosine lead over the survey is 0.0944. The two field descriptions score lower and do not establish timing.
+
+**Identifier.** The keyword tokenizer keeps underscores, so only field matches the whole identifier. Cosine also selects field, with a 0.0833 lead over status. The status passage is a useful near miss. A score of 0.8049 on the wrong field shows why similarity alone cannot establish correctness.
+
+**Decision.** Keep exact identifier matching alongside semantic retrieval for the next Atlas comparison. Two queries are insufficient to choose a threshold, prove a hybrid improvement or infer general accuracy. Compare filtered Atlas results with this baseline before changing the ranking strategy.
