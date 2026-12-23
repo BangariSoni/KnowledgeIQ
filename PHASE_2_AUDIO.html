@@ -81,6 +81,14 @@ fieldset{min-width:0;border:1px solid #ccd}button{font:inherit;background:#00645
 <tr><td>29 WAVs including overlap</td><td>27:39.257</td></tr></table>
 <p><a href="#review">Use the local player above</a> to compare the new boundary with the old one. The audio files and manifest stay on your computer. No Gemini requests were made.</p>
 </section>
+<section id="pair">
+<h2>15 · Review the two-clip merge</h2>
+<p>Select the original MP4 in <a href="#review">the local player</a>. Then choose <code>pair-review.json</code> from the same local run as clips 6 and 7. This page reads your draft on this device.</p>
+<label>Local transcript draft <input id="draft" type="file" accept=".json"></label>
+<p id="summary" role="status">No draft loaded.</p>
+<p>Click a row to hear it with half a second of context. Times are original video seconds. Highlighted alternatives share audio and need listening. Check the join at 1817.675 seconds and the sentence across 1820 seconds.</p>
+<div id="rows" style="max-height:24rem;overflow:auto"></div>
+</section>
 <script>
 // Keep the selected file local and enable playback only after checking its duration.
 const file = document.querySelector('#file');
@@ -121,6 +129,42 @@ player.ontimeupdate = () => {
   if (player.currentTime >= stopAt) {
     stopAt = Infinity;
     player.pause();
+  }
+};
+// Display local captions as plain text, never as executable markup.
+const draft = document.querySelector('#draft');
+const rows = document.querySelector('#rows');
+const summary = document.querySelector('#summary');
+draft.onchange = async () => {
+  rows.replaceChildren();
+  try {
+    const selected = draft.files[0];
+    if (!selected || selected.size > 1000000) throw Error();
+    const {cues, conflicts, removed} = JSON.parse(await selected.text());
+    if (!Array.isArray(cues) || !Array.isArray(conflicts) || !Number.isInteger(removed)) throw Error();
+    for (const [start, end, text] of cues) {
+      if (![start,end].every(Number.isFinite) || start < 1759.6 || end > 1877.7 || start >= end || typeof text !== 'string') throw Error();
+      const button = document.createElement('button');
+      const flag = conflicts.some(([a,b]) => start < b && end > a);
+      button.style.cssText = 'display:block;text-align:left;max-width:97%;overflow-wrap:anywhere';
+      if (flag) button.style.background = '#914300';
+      button.textContent = (flag ? 'Review · ' : '') + start.toFixed(3) + '–' + end.toFixed(3) + ' s · ' + text;
+      button.onclick = async () => {
+        if (!(player.duration >= 1877.7)) {
+          summary.textContent = 'Select the original lecture MP4 in section 13 first.';
+          return;
+        }
+        stopAt = end + 0.5;
+        player.currentTime = start - 0.5;
+        try { await player.play(); }
+        catch { message.textContent = 'Press Play in the video controls.'; }
+      };
+      rows.append(button);
+    }
+    summary.textContent = cues.length + ' cues · ' + removed + ' words suppressed · ' + conflicts.length + ' conflicts';
+  } catch {
+    rows.replaceChildren();
+    summary.textContent = 'Choose a valid pair-review.json from the two-clip experiment.';
   }
 };
 </script>

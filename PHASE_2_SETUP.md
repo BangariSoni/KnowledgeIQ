@@ -426,3 +426,19 @@ python -m tools.lecture_chunks --ffmpeg "C:\path\to\ffmpeg.exe" --context-ms 100
 ```
 
 Inspect the printed folder under `.local-audio`. The JSON fields `start_ms` and `end_ms` bound the WAV. The `core_` fields exclude shared context. The manifest appears only after successful export. The [HTML lab](PHASE_2_AUDIO.html#chunks) lets you listen across the new boundary with the original recording. No model key is needed.
+
+## 15. Transcribe clips 6 and 7 and review the join
+
+**Goal** — Compare separate model responses against the same two seconds of audio. This pilot reads only the two selected WAVs. It makes no Atlas writes. The live responses and playback accuracy are still pending.
+
+| Clip | Video start | Video end | Duration | Cut in local seconds |
+|---|---:|---:|---:|---:|
+| 6 | 29:19.600 | 30:18.675 | 59.075 s | 58.075 |
+| 7 | 30:16.675 | 31:17.700 | 61.025 s | 1.000 |
+
+1. **Validate locally.** Run `python -m tools.lecture_pair` from the repository root. If several exports exist, add `--run run-NAME` to select the original folder. The [pilot](tools/lecture_pair.py) checks bounds, WAV headers, length and the shared 64,000 PCM bytes. These checks passed on the current pair. The original video clock at the cut is 1,759.600 + 58.075 = 1,816.675 + 1.000 = 1,817.675 seconds.
+2. **Control spend.** Confirm both recordings are approved and the key belongs to the unbilled Free Tier project with sufficient [quota](https://aistudio.google.com/rate-limit). Skip if uncertain. The two inputs total 120.100 seconds including repeated context. Allow for instructions and up to 2,048 output tokens per request. The program cannot read billing status.
+3. **Transcribe privately.** Use `python -m tools.lecture_pair --live` in an interactive terminal. Check the displayed missing clips before typing yes and entering the hidden key. The program sends at most two sequential requests. It stops on failure. A validated clip is saved immediately under the ignored run directory. Matching checkpoints require the same audio, model, bounds and settings. A later run requests only missing clips. Check quota before a manual retry.
+4. **Check time and text.** Each response must contain ordered, non-overlapping intervals within its WAV. Add the WAV start to restore original seconds. The [merger](tools/lecture_merge.py) keeps one-sided speech and compares only intersecting groups. It collapses a whole repeated cue with at least 50% shared duration in both readings. Partial joins require a matching suffix and prefix of at least two words and 150 ms of overlap. Case and common sentence punctuation are ignored. An uncertain match keeps both readings and records a conflict. Nearby repetitions without time overlap are preserved. This is a cue-level heuristic, so drift can produce missed or excessive removals.
+5. **Listen and verify.** After REVIEW, open the [HTML lab](PHASE_2_AUDIO.html#pair). Choose the original video in section 13 and the local draft in section 15. Listen across 30:17.675 and 30:20, check the first and last cues, and review every conflict. The draft stores absolute seconds and text. Original per-clip checkpoints remain available for comparison. All local transcripts are plaintext. Keep them outside Git and share only usage, counts and quality findings.
+6. **Replay offline.** Once both checkpoints exist, the default command rebuilds the draft without sending audio. Treat a draft as current only after REVIEW. The [offline tests](tests/test_lecture_pair.py) cover timestamp alignment, split captions, partial phrases, genuine repetitions, conflicting evidence, cancellation and resume after a simulated quota stop. The full suite passed 53 tests.

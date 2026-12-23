@@ -58,7 +58,9 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Lecture pilot live response — first attempt returned CHECK at 693 tokens. Retry returned three ordered, in-range cues at 719 tokens. Both calls together used 1,412 tokens.
 - [x] [Playback review](PHASE_2_AUDIO.html#review) — owner confirmed three matching cues with no observed omissions and a sentence crossing 30:20.
 - [x] [Local audio segmentation](PHASE_2_SETUP.md#14-silence-detection-pause-aware-cuts-and-overlap) — 29 verified WAVs, 24 pause cuts, six long quiet intervals and 48 seconds of byte-checked overlap. The third cue stays with the continuation in clip 7. All 48 offline tests passed.
-- [ ] Review quiet exclusions and reconcile independently transcribed neighboring clips for missing or duplicated words under R1-09. R1-11 semantic text chunking remains separate.
+- [x] [Two-clip preparation](PHASE_2_SETUP.md#15-transcribe-clips-6-and-7-and-review-the-join) — verified the original timeline and 64,000 shared PCM bytes. Simulated duplicate merging, disagreements and quota recovery passed within 53 offline tests.
+- [ ] [Live pair review](PHASE_2_AUDIO.html#pair) — collect both Gemini responses, token counts and merge totals. Check the join at 30:17.675, the continuation past 30:20 and any flagged alternatives against playback.
+- [ ] Review quiet exclusions under R1-09. R1-11 semantic text chunking remains separate.
 - [ ] Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.

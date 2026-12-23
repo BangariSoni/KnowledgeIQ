@@ -34,7 +34,7 @@ def as_wav(raw):  # Validate the byte count before encoding.
 
 
 # Restore absolute video times for human review and reject malformed intervals.
-def timeline(cues):  # Expect an ordered array of local speech intervals.
+def timeline(cues, offset=START, duration=SECONDS):  # Expect an ordered array of local speech intervals.
     if not isinstance(cues, list):  # Require a list even for silence.
         raise ValueError("Expected a JSON array.")  # Report only a fixed diagnostic.
     result = []  # Check the whole response before showing any transcript.
@@ -45,19 +45,19 @@ def timeline(cues):  # Expect an ordered array of local speech intervals.
         start, end, text = cue["start"], cue["end"], cue["text"]  # Read the validated keys.
         if type(start) not in (int, float) or type(end) not in (int, float):  # Exclude strings and booleans.
             raise ValueError(f"Cue {number} needs numeric seconds.")  # Do not guess time units.
-        if not 0 <= start < end <= SECONDS:  # Reject non-finite, reversed or out-of-range times.
-            raise ValueError(f"Cue {number} must satisfy 0 <= start < end <= {SECONDS}.")  # Never clip invalid times.
+        if not 0 <= start < end <= duration:  # Reject non-finite, reversed or out-of-range times.
+            raise ValueError(f"Cue {number} must satisfy 0 <= start < end <= {duration}.")  # Never clip invalid times.
         if start < previous:  # Allow adjacent intervals.
             raise ValueError(f"Cue {number} overlaps or precedes the prior cue.")  # Never silently reorder.
         if not isinstance(text, str) or not text.strip():  # Require speech text.
             raise ValueError(f"Cue {number} has missing or blank text.")  # Reject incomplete entries.
-        result.append((START + start, START + end, text))  # Restore video offsets.
+        result.append((offset + start, offset + end, text))  # Restore video offsets.
         previous = end  # Advance the boundary.
     return result  # Every cue passed structural checks.
 
 
 # Extract only completed text parts and keep failure reports free of provider payloads.
-def evaluate(data):  # Separate HTTP success from transcript quality.
+def decode_response(data):  # Separate HTTP success from transcript quality.
     if not isinstance(data, dict):  # Guard the outer response shape.
         return "CHECK: invalid response object."  # Avoid dumping unexpected data.
     usage = data.get("usageMetadata")  # Usage can exist even without a transcript.
@@ -86,6 +86,16 @@ def evaluate(data):  # Separate HTTP success from transcript quality.
         decoded = json.loads("".join(texts))  # Keep transcript text local.
     except (ValueError, RecursionError):  # Avoid echoing provider content in errors.
         return "CHECK: transcript JSON could not be decoded."  # Never guess missing data.
+    if not isinstance(decoded, list):  # Distinguish a transcript array from error messages.
+        return "CHECK: expected a JSON array."  # Do not expose unexpected model content.
+    return decoded  # Let the caller validate its own clip duration.
+
+
+# Grade the original twenty-second pilot separately from longer windows.
+def evaluate(data):  # Reuse the same response parser for every clip.
+    decoded = decode_response(data)  # Read the completed model output.
+    if isinstance(decoded, str):  # Only sanitized diagnostics are strings.
+        return decoded  # Stop without echoing provider text.
     try:  # Validate every cue before printing the first one.
         cues = timeline(decoded)  # Restore source timestamps.
     except ValueError as error:  # Only timeline creates these sanitized messages.
