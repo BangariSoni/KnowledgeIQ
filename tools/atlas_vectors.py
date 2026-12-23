@@ -4,11 +4,10 @@
 import math  # Check that Atlas returned finite scores.
 import sys  # Require an interactive terminal for secrets.
 from getpass import getpass  # Hide the Gemini key while typing.
-from time import sleep  # Give Atlas time to build the index.
 
 from pymongo.errors import OperationFailure  # Report database failures without raw server details.
-from pymongo.operations import SearchIndexModel  # Describe an Atlas Vector Search index.
 
+from tools.atlas_indexes import ensure_index  # Share the Atlas build and polling logic.
 from tools import check_connections as connections  # Reuse the existing hidden Atlas login and TLS settings.
 from tools import gemini_embeddings as gemini  # Use the same inputs and math as the in-memory experiment.
 
@@ -76,28 +75,14 @@ def store(collection):  # Return the complete read-back sample or stop if the us
 
 # Create one named vector index if needed and wait briefly for its asynchronous build.
 def ready(collection):  # Return False when a later check is needed.
-    for attempt in range(7):  # Allow up to six five-second waits.
-        index = next(iter(collection.list_search_indexes(INDEX)), None)  # Inspect only the named index.
-        if index is None and attempt == 0:  # Never submit a second creation during polling.
-            if input(f"One Free search slot available? Type yes to create {INDEX}: ").strip().lower() != "yes":  # Ask before provisioning.
-                return False  # Leave existing indexes alone.
-            model = SearchIndexModel(name=INDEX, type="vectorSearch", definition={"fields": FIELDS})  # Define the schema.
-            collection.create_search_index(model=model)  # Submit the build without changing other indexes.
-            print("Index submitted. Waiting for Atlas.")  # Building can take longer than the first run.
-        if index:  # Atlas may not list a newly submitted index immediately.
-            if index.get("status") == "FAILED":  # Do not keep polling a failed build.
-                print("CHECK: inspect the failed index in Atlas.")  # Keep provider diagnostics private.
-                return False  # Never delete or rebuild automatically.
-            if index.get("queryable") and index.get("status") == "READY":  # Wait for a usable definition.
-                fields = index.get("latestDefinition", {}).get("fields", [])  # Read the deployed definition.
-                for required in FIELDS:  # Reject an incompatible model size, metric or filter.
-                    if not any(required.items() <= actual.items() for actual in fields):  # Allow provider defaults.
-                        raise ValueError("Incompatible index")  # Avoid silently using another index schema.
-                return True  # Queries can now use the index.
-        if attempt < 6:  # Skip the final unnecessary delay.
-            sleep(5)  # Poll gently while the build progresses.
-    print("WAIT: rerun after Atlas reports Ready. Stored vectors will be reused.")  # No automatic rebuild.
-    return False  # Keep the search check open.
+    definition = ensure_index(collection, INDEX, "vectorSearch", {"fields": FIELDS})  # Reuse the vector definition.
+    if definition is None:  # No index was ready during this attempt.
+        return False  # Defer search until a later run.
+    fields = definition.get("fields", [])  # Inspect the active vector schema.
+    for required in FIELDS:  # Check dimensions, similarity and scope.
+        if not any(required.items() <= actual.items() for actual in fields):  # Allow provider defaults.
+            raise ValueError("Incompatible index")  # Preserve the existing index.
+    return True  # The vector query can now run.
 
 
 # Construct an exact nearest-neighbor query with the role filter inside the search stage.

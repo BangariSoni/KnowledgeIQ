@@ -212,3 +212,76 @@ A server selection timeout means PyMongo could not select a suitable database se
 1. Confirm the correct Free cluster is available in the KnowledgeIQ project. Check Database & Network Access → IP Access List. If your current public IP is missing or a temporary entry expired, add just the current IP and wait for Active. Never use 0.0.0.0/0.
 2. Run `.\.venv\Scripts\python.exe tools\check_connections.py --atlas-ping` from the repository root. This runs no Gemini calls, inserts or index operations. Enter the original database credentials only at the hidden prompts.
 3. On PASS, rerun `.\.venv\Scripts\python.exe -m tools.atlas_vectors`. On CHECK, keep TLS validation enabled and share only the redacted status line. Review [MongoDB troubleshooting](https://www.mongodb.com/docs/atlas/troubleshoot-connection/) for network or DNS issues.
+
+### Step 7 live results and repeat run
+
+The owner reported a successful authenticated retry on the personal Free cluster. The first completed run stored six records, each with 768 coordinates, and built northstar_cosine_v1. All four exact-search result orders matched local cosine for the same permitted records.
+
+| Role and query | Ranked passage IDs, highest first | Winning Atlas score | Winning local cosine |
+|---|---|---:|---:|
+| Employee Q1 | review, survey, field | 0.9302 | 0.8603 |
+| Employee Q2 | field, review, survey | 0.9441 | 0.8882 |
+| Reviewer Q1 | review, survey, field, status | 0.9302 | 0.8603 |
+| Reviewer Q2 | field, status, review, survey | 0.9441 | 0.8882 |
+
+The second completed run passed with six records, zero new records and no Gemini key prompt. This demonstrates reuse for unchanged fixtures. The employee never saw the reviewer-only status passage. These are simulated roles in an administrative experiment, not proof of application-level authorization. The earlier timeout was resolved on retry without establishing its cause.
+
+## 8. MongoDB full-text search
+
+**Question** — Can word-based retrieval distinguish an exact field name from a near miss, and what happens when the same idea is phrased differently?
+
+### Step 1 · Understand the difference
+
+The earlier overlap baseline counted shared words equally. Atlas [text search](https://www.mongodb.com/docs/search/query/operators-collectors/text/) uses BM25 by default. It considers how rare a term is across documents, how often it occurs in a document and document length. An inverted index associates terms with documents, so a search for an identifier can locate matching passages without a new embedding.
+
+The [text experiment](tools/atlas_text.py) reads the same knowledgeiq_dev.phase2_vectors_v1 sample. It checks that the six synthetic records match the previous experiment before provisioning anything. It never inserts or edits documents and never calls Gemini. The only optional write is creating a named Atlas Search index.
+
+### Step 2 · Check capacity before consenting
+
+Confirm the Free cluster is active, your current IP is authorized and an additional slot is available. [Free clusters allow three combined search and vector indexes](https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas). If northstar_cosine_v1 is the only index of those types, northstar_text_v1 will be the second. Leave the vector index intact. Stop if a paid tier is requested or the cluster is full.
+
+### Step 3 · Run the experiment
+
+```powershell
+Set-Location D:\KnowledgeIQ
+.\.venv\Scripts\python.exe -m tools.atlas_text
+```
+
+1. Confirm the unbilled development cluster with yes. Enter the hostname, database username and password only at hidden prompts. No Gemini key is needed.
+2. If the named text index is missing, verify the free slot and type yes to create it. Press Enter to decline. This is a MongoDB Search index, separate from a traditional text index and the existing Vector Search index.
+3. The [shared index helper](tools/atlas_indexes.py) waits for Ready and queryable. If WAIT appears, check the build in Atlas and repeat the same command after it is ready. Do not create another index for a pending build.
+4. If the driver cannot create the index, an authorized project owner can use Atlas Search, JSON editor, the same collection and the name northstar_text_v1. Use the following definition only if that index is absent.
+
+```json
+{
+  "mappings": {
+    "dynamic": false,
+    "fields": {
+      "input": {"type": "string", "analyzer": "lucene.standard"},
+      "scope": {"type": "token"}
+    }
+  }
+}
+```
+
+Only input and scope are mapped. The standard analyzer tokenizes text. The [token mapping](https://www.mongodb.com/docs/search/query/operators-collectors/in/) enables exact scope filtering. An identifier is a diagnostic test of tokenization here, not a general exact-match guarantee. If collisions appear, inspect analyzer output before considering a dedicated exact field.
+
+### Step 4 · Inspect how filtering works
+
+The first pipeline stage is $search. Its [compound operator](https://www.mongodb.com/docs/search/query/operators-collectors/compound/) requires a text match and filters by allowed scope without adding a relevance bonus. Query rows q0 and q1 also contain input text but lack scope, so they cannot be returned. They can still affect corpus statistics. For final evaluation use passage-only indexed text without formatting prefixes or test queries. The second stage projects only IDs and searchScore. The script withholds rankings if an unexpected ID appears.
+
+| Query | Employee | Reviewer | Interpretation |
+|---|---|---|---|
+| Q1 · Renewal timing | Desired review | Desired review | Record HIT, MISS or TIE. Survey repeats several query words |
+| Q2 · NW_REVIEW_REASON | field only | field only | Both roles must retrieve the correct technical identifier |
+| Q3 · NW_REVIEW_STATUS | No matches | status only | The positive reviewer result distinguishes successful filtering from a missing document |
+
+### Step 5 · Interpret and report
+
+A PASS confirms the identifier and scope checks. A Q1 MISS is still useful evidence. Record all six rankings and the final status with no credentials. BM25 and cosine scores have different scales. Compare the rank of the expected passage, not raw scores across methods. Reuse this index on a repeat run. Compare keyword and semantic ranks before considering reciprocal rank fusion.
+
+If the fixture is incomplete, verify the cluster and collection. If required results are missing immediately after creation, allow index synchronization and try again. If a scope check fails, stop and inspect the mapping and filter before proceeding. If connectivity fails, use the ping-only troubleshooting steps in section 7.
+
+**Offline evidence** — [Six text tests](tests/test_atlas_text.py) cover rankings, role filters, query exclusion, identifier collisions, consent and reuse, mapping errors and an incomplete fixture. All 26 project tests passed offline. Live text rankings remain pending.
+
+**Teach back** — Why does the employee need zero matches on Q3 while the reviewer needs one? Why could keyword retrieval miss the renewal passage even when the scope filter is correct?

@@ -50,7 +50,7 @@ class AtlasVectorTests(unittest.TestCase):  # Keep all side effects inside mock 
         ready = {"queryable": True, "status": "READY", "latestDefinition": {"fields": lab.FIELDS}}  # Final index schema.
         self.db.list_search_indexes.side_effect = [[], [{"status": "BUILDING"}], [ready], [ready]]  # Mock two runs.
         self.enterContext(patch("builtins.input", return_value="yes"))  # Confirm one index slot.
-        self.enterContext(patch.object(lab, "sleep"))  # Avoid real polling delays.
+        self.enterContext(patch("tools.atlas_indexes.sleep"))  # Avoid real polling delays.
         self.assertTrue(lab.ready(self.db))  # Complete the first build.
         self.assertTrue(lab.ready(self.db))  # Reuse the existing definition.
         self.db.create_search_index.assert_called_once()  # Prevent duplicate index creation.

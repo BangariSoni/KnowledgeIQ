@@ -39,14 +39,15 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Prepared the [one-request generation probe](tools/gemini_generation.py). Offline checks cover consent, response validation and quota handling.
 - [x] Gemini generation — [step 5](PHASE_2_SETUP.md#5-gemini-text-generation) passed in the owner’s live run. `gemini-3.1-flash-lite` returned exactly `NW_REVIEW_REASON` with 70 total tokens. Retrieval and citation validation are separate checks.
 - [x] Prepared the [embedding experiment](tools/gemini_embeddings.py) and verified cosine similarity, shared-word ranking and batch checks offline. Six new tests passed.
-- [x] Gemini embeddings — [live result](PHASE_2_SETUP.md#first-live-embedding-result) confirmed six 768-dimensional vectors. Cosine ranked the intended source first on both queries. Word overlap missed the renewal paraphrase. Atlas retrieval is still pending.
+- [x] Gemini embeddings — [live result](PHASE_2_SETUP.md#first-live-embedding-result) confirmed six 768-dimensional vectors. Cosine ranked the intended source first on both queries. Word overlap missed the renewal paraphrase. Live vector retrieval verified below.
 - [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
-- [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Search indexes remain untested.
+- [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Index checks are tracked separately.
 - [x] Prepared the [Atlas vector experiment](tools/atlas_vectors.py) and [step 7 guide](PHASE_2_SETUP.md#7-mongodb-vector-storage-and-exact-vector-search). Five offline tests passed, including scope rejection and repeat runs.
-- [ ] Atlas storage — verify six records in knowledgeiq_dev.phase2_vectors_v1, then confirm zero new inserts and no Gemini call on rerun.
-- [ ] Atlas Vector Search — confirm northstar_cosine_v1 is Ready and all four role/query combinations match permitted local rankings.
-- [ ] Atlas keyword search — test the text index, identifier retrieval and role filtering before comparing hybrid ranking.
+- [x] Atlas storage — [live runs](PHASE_2_SETUP.md#step-7-live-results-and-repeat-run) confirmed six 768-dimensional records, then zero new inserts and no Gemini key prompt on rerun.
+- [x] Atlas Vector Search — northstar_cosine_v1 returned the expected rankings on all four role/query combinations. Restricted status appeared for reviewers only.
+- [x] Prepared [full-text search](tools/atlas_text.py) and verified the shared index helper and keyword checks offline. All 26 tests passed.
+- [ ] Atlas keyword search — run [step 8](PHASE_2_SETUP.md#8-mongodb-full-text-search), record Q1 rankings and verify the expected Q2 and Q3 results for both roles.
 - [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
