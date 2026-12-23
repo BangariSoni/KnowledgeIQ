@@ -373,3 +373,11 @@ Both byte counts matched and the PDF negative test failed as intended. The WAV f
 4. Provider requests and tokens were both zero. The real recording stays local. Root-level MP4 files are ignored by Git. Keep private media outside the repository when possible.
 
 Use this result for local extraction planning only. It excludes video frame analysis, hosted inference and database operations. For end-to-end testing choose material explicitly cleared for hosted processing and confirm free quota first.
+
+## 12. Controlled lecture transcription
+
+1. The owner authorized a short Gemini evaluation. A local −40 dBFS scan found the first 21 minutes below threshold. We chose 30:00–30:20 because there is activity. Activity alone cannot establish speech quality.
+2. Run `python -m tools.lecture_audio` with FFmpeg on PATH or pass `--ffmpeg "path-to-ffmpeg.exe"`. The [pilot](tools/lecture_audio.py) expects the approved root-level llm.mp4. Confirm the file has not changed. Offline READY verified 640,044 WAV bytes. All 41 tests passed including [three pilot tests](tests/test_lecture_audio.py).
+3. Check [project limits](https://aistudio.google.com/rate-limit) and [pricing](https://ai.google.dev/gemini-api/docs/pricing). At [32 tokens per second](https://ai.google.dev/gemini-api/docs/audio) allow about 640 audio input tokens plus instructions. Output is capped at 512 tokens. Use only a confirmed unbilled Free Tier project with quota available. Skip if unsure or if the content cannot be shared under the free service terms.
+4. Add `--live` in a private terminal. Confirm the excerpt and project, type yes and enter the key privately. One request sends only the audio excerpt and instructions. There are no retries. The original eight-second synthetic checker remains separate.
+5. Compare the private terminal transcript with local playback. A cue starting 2 seconds into the clip maps to 1,802 seconds in the video. Check technical words, omissions, invented speech and boundary drift. REVIEW means human comparison is pending. Record only usage, cue count and quality findings. Never commit lecture text or keys.
