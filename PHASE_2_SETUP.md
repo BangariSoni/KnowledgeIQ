@@ -282,6 +282,38 @@ A PASS confirms the identifier and scope checks. A Q1 MISS is still useful evide
 
 If the fixture is incomplete, verify the cluster and collection. If required results are missing immediately after creation, allow index synchronization and try again. If a scope check fails, stop and inspect the mapping and filter before proceeding. If connectivity fails, use the ping-only troubleshooting steps in section 7.
 
-**Offline evidence** — [Six text tests](tests/test_atlas_text.py) cover rankings, role filters, query exclusion, identifier collisions, consent and reuse, mapping errors and an incomplete fixture. All 26 project tests passed offline. Live text rankings remain pending.
+**Offline evidence** — [Six text tests](tests/test_atlas_text.py) cover rankings, role filters, query exclusion, identifier collisions, consent and reuse, mapping errors and an incomplete fixture. All 26 project tests passed offline. The owner subsequently supplied the live rankings below.
 
 **Teach back** — Why does the employee need zero matches on Q3 while the reviewer needs one? Why could keyword retrieval miss the renewal passage even when the scope filter is correct?
+
+### Live text results
+
+After the initial build wait, the second run used northstar_text_v1 successfully. The following are the owner’s observed rankings, ordered by Atlas score.
+
+| Role | Q1 · Renewal timing | Q2 · Reason | Q3 · Status |
+|---|---|---|---|
+| Employee | survey 2.0748, review 0.5716, field 0.1221 | field 0.5213 | No matches |
+| Reviewer | survey 2.0748, review 0.5716, field 0.1221, status 0.1221 | field 0.5213 | status 0.7800 |
+
+Both roles passed the identifier and visibility controls. For both roles Q1 retrieved the correct passage at rank two. The survey passage echoes “check if the customer qualifies” but describes a different event. This is a plausible explanation for the miss, not a per-term score breakdown. Scores are specific to each query. The successful Q3 reviewer match confirms the employee exclusion was meaningful.
+
+## 9. Compare rankings with reciprocal rank fusion
+
+**Why** — Cosine and BM25 use different scales. Equal-weight reciprocal rank fusion (RRF) uses rank positions, so one method cannot dominate merely by emitting larger numbers. It also discards information about the size of a lead.
+
+1. Start at rank 1. A document at rank r receives 1 / (60 + r) from that list. A missing document receives zero. The constant 60 is a baseline choice, not tuned to these questions.
+2. Sum votes by passage ID within each role. Check each input against the role’s permitted IDs before releasing rankings. Preserve tied leaders explicitly. Lower tied scores follow the provider’s reported order, so their secondary positions may vary.
+3. Run the offline replay from the repository root using `python -m tools.atlas_hybrid`. It uses the four recorded rank pairs and needs no credentials.
+4. For an independent live check, confirm the existing cluster is Free and run `python -m tools.atlas_hybrid --live` in the active virtual environment. Enter only the usual hidden Atlas details. This reads the six synthetic records and executes eight filtered searches, with no Gemini request, new index or document writes.
+5. Compare both roles. Q3 remains text-only because there is no stored vector for that question. Share only the rankings and final status. A different order should be investigated before tuning.
+
+| Query | Simple overlap | Atlas text | Atlas vector | Offline RRF replay |
+|---|---|---|---|---|
+| Renewal timing | survey | survey | review | review and survey tied at 0.032522 |
+| Exact reason field | field | field | field | field first at 0.032787 |
+
+For Q1, review receives 1/61 + 1/62 and survey receives 1/62 + 1/61. Changing the shared constant cannot break this symmetry. Both passages would survive a top-two cut. For Q2, field receives 2/61. A tie is neither a unique hit nor a verified answer.
+
+**Decision** — Keep the semantic result as the strongest observed top-one baseline for these two questions. Evaluate a vector-first tie-break and exact identifier matching on a larger development set before adopting either. Do not tune on held-out questions. The two roles reuse the same questions, so they do not double the number of independent relevance examples.
+
+**Evidence** — [Hybrid probe](tools/atlas_hybrid.py) and [four offline tests](tests/test_atlas_hybrid.py). All 30 project tests passed. Live fusion, held-out evaluation, latency and the production hybrid retrieval decision remain open.

@@ -47,7 +47,9 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Atlas storage — [live runs](PHASE_2_SETUP.md#step-7-live-results-and-repeat-run) confirmed six 768-dimensional records, then zero new inserts and no Gemini key prompt on rerun.
 - [x] Atlas Vector Search — northstar_cosine_v1 returned the expected rankings on all four role/query combinations. Restricted status appeared for reviewers only.
 - [x] Prepared [full-text search](tools/atlas_text.py) and verified the shared index helper and keyword checks offline. All 26 tests passed.
-- [ ] Atlas keyword search — run [step 8](PHASE_2_SETUP.md#8-mongodb-full-text-search), record Q1 rankings and verify the expected Q2 and Q3 results for both roles.
+- [x] Atlas keyword search — [owner’s live results](PHASE_2_SETUP.md#live-text-results) confirmed Q2 and Q3 visibility for both roles. Q1 ranked the correct passage second in both cases.
+- [x] [Offline fusion replay](PHASE_2_SETUP.md#9-compare-rankings-with-reciprocal-rank-fusion) — equal-weight RRF tied review and survey on Q1 and selected field on Q2. All 30 offline tests passed.
+- [ ] Live hybrid comparison — confirm both existing indexes return comparable rankings via `python -m tools.atlas_hybrid --live`.
 - [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
