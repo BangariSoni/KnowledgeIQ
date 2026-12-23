@@ -307,13 +307,33 @@ Both roles passed the identifier and visibility controls. For both roles Q1 retr
 4. For an independent live check, confirm the existing cluster is Free and run `python -m tools.atlas_hybrid --live` in the active virtual environment. Enter only the usual hidden Atlas details. This reads the six synthetic records and executes eight filtered searches, with no Gemini request, new index or document writes.
 5. Compare both roles. Q3 remains text-only because there is no stored vector for that question. Share only the rankings and final status. A different order should be investigated before tuning.
 
-| Query | Simple overlap | Atlas text | Atlas vector | Offline RRF replay |
+| Query | Simple overlap | Atlas text | Atlas vector | Offline and live RRF |
 |---|---|---|---|---|
 | Renewal timing | survey | survey | review | review and survey tied at 0.032522 |
 | Exact reason field | field | field | field | field first at 0.032787 |
 
 For Q1, review receives 1/61 + 1/62 and survey receives 1/62 + 1/61. Changing the shared constant cannot break this symmetry. Both passages would survive a top-two cut. For Q2, field receives 2/61. A tie is neither a unique hit nor a verified answer.
 
-**Decision** — Keep the semantic result as the strongest observed top-one baseline for these two questions. Evaluate a vector-first tie-break and exact identifier matching on a larger development set before adopting either. Do not tune on held-out questions. The two roles reuse the same questions, so they do not double the number of independent relevance examples.
+### Release 1 retrieval decision
 
-**Evidence** — [Hybrid probe](tools/atlas_hybrid.py) and [four offline tests](tests/test_atlas_hybrid.py). All 30 project tests passed. Live fusion, held-out evaluation, latency and the production hybrid retrieval decision remain open.
+The owner’s live Atlas run reproduced the replay for both employee and reviewer. The restricted status passage appeared only for the reviewer. Q3 remains a separate text-only scope check. The two roles exercise access rules on the same two questions.
+
+1. Filter each search by the caller’s permissions before ranking. Reject unexpected IDs. Never expand access to fill a result list.
+2. For a standalone underscore identifier such as `NW_REVIEW_REASON`, retain only authorized text hits containing the entire token, ignoring case. If absent, abstain. A similar field could give the wrong instruction.
+3. For natural language, keep vector order and append unseen text hits. This puts review first for Q1 and keeps survey available for comparison. Keyword-only hits can fall below the final cutoff when the vector list is long.
+4. Treat ranking as candidate selection. Require supporting evidence and a source timestamp or page before answering. If evidence is insufficient, say the available sources do not establish an answer.
+
+The [probe](tools/atlas_hybrid.py) prints the original RRF result beside the new release choice. The new rule was checked offline against the recorded rankings. [Tests](tests/test_atlas_hybrid.py) include restricted and partial identifiers. Under R1-15 compare vector, text, RRF and this rule on unseen questions, including mixed prose and identifiers. Measure top-one hits, recall at the chosen cutoff, access violations and latency. Keep the test set separate from tuning.
+
+## 10. Gemini audio transcription
+
+**Goal** — Can Gemini hear the correct words and locate them precisely enough to start playback? A correct sentence with an incorrect start time can still send the viewer to silence.
+
+1. Use the [eight-second WAV](samples/feasibility/northstar.wav) extracted from the synthetic [video](samples/feasibility/northstar.mp4). It is mono 16 kHz PCM. To reproduce the extraction with FFmpeg, use `ffmpeg -i samples/feasibility/northstar.mp4 -vn -ac 1 -ar 16000 -t 8 -c:a pcm_s16le preview.wav`. Keep the committed WAV unchanged. The [probe](tools/gemini_audio.py) checks its exact bytes before any upload.
+2. In the active virtual environment at the repository root run `python -m tools.gemini_audio`. Expect 256044 bytes and READY. This local check passed. All 38 offline project tests passed, including [six audio tests](tests/test_gemini_audio.py).
+3. Verify the key belongs to an unbilled Free Tier project with remaining [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite) quota in AI Studio. Review [pricing](https://ai.google.dev/gemini-api/docs/pricing). Skip if uncertain. Use only synthetic content. The program cannot verify account billing.
+4. Run `python -m tools.gemini_audio --live` in a private terminal. Review the prompt, type `yes` only after step 3 and paste the key into the hidden prompt. Press Enter to cancel. One request sends the [inline audio](https://ai.google.dev/gemini-api/docs/audio) and instructions. The reference caption stays local. No Atlas writes or automatic retries occur.
+5. Compare the single returned interval against [the reference](samples/feasibility/northstar.vtt). Expect “At Northstar, Priya checks fifteen renewals.” from 1.100 to 4.000 seconds. The verifier accepts 15, ignores case and punctuation, and rejects fifty. It requires a positive reported token count and both boundaries within 0.5 seconds. This tolerance is a pilot choice for this clip.
+6. Report only the synthetic transcript, model, tokens, boundary errors and final status. For CHECK inspect the failed criterion before spending more quota. For HTTP 429 wait for free quota. Never share keys or enable billing.
+
+**Live result pending.** R1-09 still needs longer and varied media, silent recordings, failure handling and playback verification.

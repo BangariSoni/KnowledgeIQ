@@ -43,6 +43,11 @@ def generate(key):  # Use the caller’s key in memory.
         "contents": [{"role": "user", "parts": [{"text": PROMPT}]}],  # Send the fixed excerpt as a user message.
         "generationConfig": {"maxOutputTokens": 256},  # Cap generated output at 256 tokens.
     }  # Finish the request payload.
+    return send(key, payload, evaluate)  # Check the generated field name.
+
+
+# Send a single request and let each experiment grade its own response.
+def send(key, payload, validator):  # Share the transport between text and audio probes.
     connection = HTTPSConnection("generativelanguage.googleapis.com", timeout=30)  # Set a 30-second HTTPS timeout.
     try:  # Protect the connection with guaranteed cleanup.
         connection.request(  # Send the generation request.
@@ -55,7 +60,7 @@ def generate(key):  # Use the caller’s key in memory.
             return "CHECK: HTTP 429. Check free quota and wait. No automatic retry."  # Stop without automatic retries.
         if response.status != 200:  # Handle other unsuccessful HTTP statuses.
             return f"CHECK: HTTP {response.status}. Check free model access and key restrictions."  # Expose only the numeric status.
-        return evaluate(json.load(response))  # Decode and validate a successful answer.
+        return validator(json.load(response))  # Decode and validate a successful answer.
     finally:  # Always release resources.
         connection.close()  # Close the HTTPS connection.
 

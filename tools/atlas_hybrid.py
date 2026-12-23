@@ -3,6 +3,7 @@
 
 import argparse  # Make live network access an explicit choice.
 import math  # Check for invalid scores and equal leaders.
+import re  # Identify standalone field names.
 import sys  # Keep live credentials in an interactive terminal.
 
 from tools import atlas_text, atlas_vectors, check_connections  # Reuse both role-filtered queries and the login helper.
@@ -24,6 +25,14 @@ def fuse(vector_ids, text_ids, allowed):  # Both lists must already be filtered 
         for rank, name in enumerate(ranking, start=1):  # Rank one is the best match.
             scores[name] = scores.get(name, 0.0) + 1 / (60 + rank)  # Missing documents get no vote from that list.
     return scores  # Keep full precision until display.
+
+
+# Route standalone technical identifiers to literal matching and prose to vector-first search.
+def select(query, vector, text, passages):  # Accept only candidates already validated against the current scope.
+    token = query.strip().casefold()  # Ignore casing and outer spaces.
+    if re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+", token):  # Recognize the pilot's underscore identifiers.
+        return [name for name in text if token in atlas_vectors.gemini.words(passages[name])]  # No near-match substitution.
+    return list(dict.fromkeys(vector + text))  # Preserve semantic order and append unseen lexical candidates.
 
 
 # Preserve genuine top ties instead of picking whichever list was read first.
@@ -62,8 +71,10 @@ def compare(collection=None):  # Offline is the default.
                 return "CHECK: incomplete or unexpected results. Rankings withheld."  # Avoid declaring false wins.
             scores = fuse(vector, text, allowed)  # Validate both ranked lists before using them.
             top = leaders(scores)  # Include all first-place documents.
+            selected = select(query, vector, text, atlas_vectors.gemini.PASSAGES)  # Apply the rule after checking scope.
+            choice = selected[0] if selected else "abstain"  # Reject missing identifiers.
             outcome = "TIE" if len(top) > 1 else ("HIT" if top[0] == expected else "MISS")  # A tie is not a hit.
-            lines.append(f"{role} Q{number} | vector={vector[0]} text={text[0]} RRF={outcome} {', '.join(top)}")  # Summarize.
+            lines.append(f"{role} Q{number} | vector={vector[0]} text={text[0]} RRF={outcome} {', '.join(top)} | release={choice}")  # Summarize.
             lines.append("  " + ", ".join(f"{k}={scores[k]:.6f}" for k in sorted(scores, key=scores.get, reverse=True)))  # Display votes.
     print(*lines, sep="\n")  # Print only after checking all scopes.
     return "Comparison complete. A tie has no unique winner."  # Avoid claiming a quality improvement.

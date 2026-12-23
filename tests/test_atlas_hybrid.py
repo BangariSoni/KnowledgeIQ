@@ -46,3 +46,14 @@ class HybridTests(unittest.TestCase):  # Test the experiment separately from pro
         self.assertEqual(db.aggregate.call_count, 8)  # Two methods on four scenarios.
         db.insert_one.assert_not_called()  # Preserve existing records.
         db.create_search_index.assert_not_called()  # Use only the two existing indexes.
+
+    # Keep semantic order and append extra eligible keyword results once.
+    def test_prose(self):  # Verify the release decision separately from the RRF tie.
+        ranked = lab.select("When is review due?", ["review", "survey"], ["survey", "review", "field"], {})  # Mix sources.
+        self.assertEqual(ranked, ["review", "survey", "field"])  # Preserve both leaders.
+
+    # Require the complete identifier within the eligible text results.
+    def test_identifier(self):  # Never substitute a similar or restricted result.
+        passages = lab.atlas_vectors.gemini.PASSAGES  # Use the original synthetic text.
+        for query, expected in ((" nw_review_reason ", ["field"]), ("NW_REVIEW_STATUS", []), ("NW_REVIEW", [])):  # Check scope and boundaries.
+            self.assertEqual(lab.select(query, ["review"], ["field"], passages), expected)  # Ignore vector near matches.
