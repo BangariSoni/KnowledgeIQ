@@ -19,6 +19,20 @@ BOUNDS = {6: (1759600, 1818675), 7: (1816675, 1877700)}  # Limit this experiment
 CAP = 2048  # Allow more output than the short pilot for minute-long audio.
 
 
+# Check each local audio file against the manifest before sending any samples.
+def read_wav(folder, name, start, end):  # Return the WAV plus the PCM used to verify overlap.
+    if (folder / name).resolve().parent != folder.resolve():  # Reject links outside the run.
+        raise ValueError("Unexpected audio location")  # Keep uploads inside the selected folder.
+    data = (folder / name).read_bytes()  # Read the local clip once.
+    with wave.open(io.BytesIO(data)) as wav:  # Inspect the actual media header.
+        if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (RATE, 1, 2):  # Match the decoder.
+            raise ValueError("Unexpected format")  # Reject incompatible media.
+        raw = wav.readframes(wav.getnframes())  # Extract PCM for exact comparisons.
+    if len(raw) != (end - start) * STRIDE or len(data) != len(raw) + 44:  # Require the exporter format.
+        raise ValueError("Unexpected duration")  # Reject partial or extended files.
+    return data, raw  # Reuse the bytes we actually checked.
+
+
 # Validate the selected files and prove the two-second overlap before any upload.
 def load_pair(folder):  # Read only the two fixed filenames from the local export.
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf8"))  # Restore original offsets.
@@ -28,13 +42,7 @@ def load_pair(folder):  # Read only the two fixed filenames from the local expor
         name = f"clip-{number:03d}.wav"  # Never follow arbitrary filenames from metadata.
         if (row["file"], row["start_ms"], row["end_ms"]) != (name, start, end):  # Guard against a different run.
             raise ValueError("Unexpected clip")  # Stop before credentials.
-        data = (folder / name).read_bytes()  # Read the local clip once.
-        with wave.open(io.BytesIO(data)) as wav:  # Inspect the actual media header.
-            if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (RATE, 1, 2):  # Match the decoder.
-                raise ValueError("Unexpected format")  # Reject incompatible media.
-            raw = wav.readframes(wav.getnframes())  # Extract PCM for exact comparisons.
-        if len(raw) != (end - start) * STRIDE or len(data) != len(raw) + 44:  # Require the exporter format.
-            raise ValueError("Unexpected duration")  # Reject partial or extended files.
+        data, raw = read_wav(folder, name, start, end)  # Share the WAV checks with batch processing.
         clips[number] = data  # Keep the original WAV for the request.
         samples.append(raw)  # Compare shared samples below.
     shared = (BOUNDS[6][1] - BOUNDS[7][0]) * STRIDE  # Two seconds of signed PCM.
@@ -44,8 +52,8 @@ def load_pair(folder):  # Read only the two fixed filenames from the local expor
 
 
 # Build one bounded request using the duration of this specific clip.
-def request_for(number, data):  # The model sees local seconds only.
-    start, end = BOUNDS[number]  # Read the original millisecond offsets.
+def request_for(number, data, bounds=BOUNDS):  # The model sees local seconds only.
+    start, end = bounds[number]  # Read the original millisecond offsets.
     request = audio.payload(data)  # Reuse the structured JSON schema.
     request["generationConfig"]["maxOutputTokens"] = CAP  # Bound response length.
     request["contents"][0]["parts"][0]["text"] += (  # Explain local timing and partial speech.
@@ -63,8 +71,8 @@ def save(path, record):  # Store transcripts only inside the ignored run directo
 
 
 # Convert validated local offsets to original seconds and remove floating-point noise.
-def absolute(number, cues):  # Revalidate cached and new output identically.
-    start, end = BOUNDS[number]  # Each window begins at its actual WAV offset.
+def absolute(number, cues, bounds=BOUNDS):  # Revalidate cached and new output identically.
+    start, end = bounds[number]  # Each window begins at its actual WAV offset.
     rows = pilot.timeline(cues, start / 1000, (end - start) / 1000)  # Reject overlaps and out-of-bounds cues.
     if not rows:  # These two selected clips contain known speech.
         raise ValueError("Empty transcript")  # Do not cache silence as success.
@@ -91,14 +99,20 @@ def quiet_duplicate(left, right, wav):  # Use the verified second WAV and absolu
     return len(raw) == count * 2 and all(abs(n) <= 103 for n, in struct.iter_unpack("<h", raw))  # Require every sample below -50 dBFS.
 
 
+# Identify a response by model, audio, prompt settings and video offsets.
+def checkpoint(folder, number, request, bounds=BOUNDS):  # Reuse only identical inputs.
+    identity = json.dumps([audio.api.MODEL, bounds[number], request], sort_keys=True).encode()  # Stable cache identity.
+    digest = hashlib.sha256(identity).hexdigest()  # Invalidate old audio or prompt versions.
+    path = folder / f"transcript-{number}-{digest}.json"  # Keep unrelated versions separate.
+    return path  # Keep compatible checkpoints across runs.
+
+
 # Resume successful clips without another key prompt and stop on the first failed request.
 def process(folder, clips, live, candidate=False):  # Split the offline and hosted paths explicitly.
     pending, ready = {}, {}  # Separate missing responses from usable checkpoints.
     for number, data in clips.items():  # Prepare both requests before asking for credentials.
         request = request_for(number, data)  # Include audio, instructions and output limits.
-        identity = json.dumps([audio.api.MODEL, BOUNDS[number], request], sort_keys=True).encode()  # Stable cache identity.
-        digest = hashlib.sha256(identity).hexdigest()  # Invalidate old audio or prompt versions.
-        path = folder / f"transcript-{number}-{digest}.json"  # Keep unrelated versions separate.
+        path = checkpoint(folder, number, request)  # Use the same cache keys in both pilots.
         if path.exists():  # Never silently retry a damaged checkpoint.
             saved = json.loads(path.read_text(encoding="utf8"))  # Load only the matching file.
             ready[number] = absolute(number, saved["cues"])  # Check every timestamp again.

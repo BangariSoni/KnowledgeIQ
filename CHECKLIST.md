@@ -60,7 +60,11 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] [Local audio segmentation](PHASE_2_SETUP.md#14-silence-detection-pause-aware-cuts-and-overlap) — 29 verified WAVs, 24 pause cuts, six long quiet intervals and 48 seconds of byte-checked overlap. The third cue stays with the continuation in clip 7. All 48 offline tests passed.
 - [x] [Two-clip preparation](PHASE_2_SETUP.md#15-transcribe-clips-6-and-7-and-review-the-join) — verified the original timeline and 64,000 shared PCM bytes. Simulated duplicate merging, disagreements and quota recovery passed within 53 offline tests.
 - [x] [Two-clip live run and offline verification](PHASE_2_SETUP.md#16-verify-the-pair-before-expanding) — 4,305 tokens, 23 raw cues. The original 22-cue draft flagged one conflict. A separate 21-cue candidate suppresses four words and has no overlapping intervals. 56 offline tests passed.
-- [ ] [Pair playback](PHASE_2_AUDIO.html#review) — confirm the quiet-word decision, continuation, later repetition and four gaps against playback before expanding.
+- [x] [Pair playback](PHASE_2_AUDIO.html#review) — owner verified the merged transcript and timestamps for clips 6 and 7.
+- [x] [Batch preparation](PHASE_2_SETUP.md#17-step-through-the-remaining-27-clips) — 29 WAVs checked. Two reviewed checkpoints reused. The 61-test suite and isolated simulation verified request caps, stop on 429, resume and draft generation.
+- [ ] First live batch — save validated transcripts for clips 1–3 and confirm 5/29 checkpoints.
+- [ ] Remaining live batches — validate clips 4–5 and 8–29. Check measured usage and confirm 29/29 checkpoints.
+- [ ] [Full lecture review](PHASE_2_AUDIO.html#batch) — review the local draft, resolve conflicts and verify timestamps across joins before indexing.
 - [ ] Review quiet exclusions under R1-09. R1-11 semantic text chunking remains separate.
 - [ ] Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.

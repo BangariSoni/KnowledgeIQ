@@ -449,4 +449,32 @@ Inspect the printed folder under `.local-audio`. The JSON fields `start_ms` and 
 2. **Check the evidence.** The first clip ends a sentence with the same word that begins the second clip. The second occurrence at 30:17.185–30:17.485 lies entirely within detected quiet audio from 30:17.143 to 30:18.208. A separate candidate suppresses that single word only when it matches a longer overlapping sentence ending and at least 200 ms of samples stay below −50 dBFS. A later repeated word separated by 1.91 s remains in place.
 3. **Keep the continuation.** The three-word fragment matches the start of a longer cue. Use the longer reading to avoid premature punctuation. The combined span runs from 30:17.938 to 30:26.095. It includes the former 30:20 cut.
 4. **Review the result.** The local run already produced pair-candidate.json. Rebuild with `python -m tools.lecture_pair --candidate` only if needed. It reads cached inputs and never sends requests. The 219 original whitespace-separated words became 215 across 21 ordered in-range cues. Twenty original draft cues are unchanged. The previous draft and both checkpoints remain available. All 56 offline tests passed.
-5. **Listen.** Open the [local player](PHASE_2_AUDIO.html#review), select the original video and choose the candidate in section 15. Compare the join and the later repeat, then listen across the four gaps longer than two seconds. Each contained activity above −40 dBFS in at least one 100 ms window. Check for omitted speech or noise. Click individual cues to verify wording and timing. Record only findings. No other clips should be processed during this review.
+5. **Listen.** Open the [local player](PHASE_2_AUDIO.html#review), select the original video and choose the candidate in section 15. Compare the join and the later repeat, then listen across the four gaps longer than two seconds. Each contained activity above −40 dBFS in at least one 100 ms window. Check for omitted speech or noise. Click individual cues to verify wording and timing. Record only findings. The owner subsequently verified the merged transcript and timestamps. Section 17 covers the approved expansion.
+
+## 17. Step through the remaining 27 clips
+
+**Starting point** — The owner confirmed playback for clips 6 and 7. The [batch runner](tools/lecture_batch.py) reads the same export and verifies the reviewed candidate against both cached transcripts. It checks all WAV headers, lengths, shared samples and core coverage. It stops if the reviewed pair is missing or inconsistent. The first real inspection found 2/29 valid checkpoints. The remaining WAVs contain 25:39.157 of audio including context.
+
+### Step 1 · Preview the queue locally
+
+From the activated environment in the repository root run `python -m tools.lecture_batch`. Expect clips 1, 2 and 3 first. The queue contains only missing matching checkpoints. If several exports exist, add `--run run-NAME` with the existing folder name. Do not create a new export to resume.
+
+### Step 2 · Protect the ₹0 budget
+
+Use the approved personal project only. Before each live batch check [Free Tier pricing](https://ai.google.dev/gemini-api/docs/pricing) and [active project limits](https://aistudio.google.com/rate-limit) for Gemini 3.1 Flash-Lite. Confirm billing is disabled and there is room for request and token usage. Other clients may share the quota. Cancel if uncertain. The program cannot inspect account billing or remaining quota.
+
+Run `python -m tools.lecture_batch --live --limit 3` in a private terminal. Check the displayed selection, confirm with yes and enter the key privately. The first batch sends at most three individual WAVs and no original video. Default pacing waits 10.1 seconds after each response before the next call in that batch. Use a lower `--rpm` when necessary. Each model response has a 2,048-token output cap. Pacing is local and cannot guarantee provider capacity.
+
+### Step 3 · Checkpoint and resume
+
+1. The tool checks the WAV and request identity again immediately before sending. A successful response must contain complete, ordered captions within the clip.
+2. Each validated result is written immediately to a private JSON checkpoint using a temporary file and an atomic rename. Each key depends on the model, input bytes, settings and source offsets. The API key is never stored.
+3. After PAUSED, run the offline command again. Expect 5/29 after the first three successful calls. The token subtotal covers new saved checkpoints with reported usage. It excludes the original pair, failed requests and other project activity.
+4. Repeat in small batches. With enough verified quota for all remaining requests, `python -m tools.lecture_batch --live --limit 24` after the first successful batch selects clips 4, 5 and 8–29. Set the limit lower if needed. Each run stops at its limit or the first error. No automatic retries occur.
+5. For HTTP 429 wait for sufficient quota. For a timeout or interruption inspect saved progress and project usage before resuming. An in-flight call may consume quota without a saved response. For a rejected cue or empty transcript review the affected clip before repeating. Run one worker per export. A hard shutdown can leave batch.lock behind. Confirm the old process is stopped before clearing a stale lock.
+
+### Step 4 · Review full coverage
+
+Once all 29 clips validate, the tool reuses the approved pair, restores absolute timestamps and checks overlapping captions. It writes a local lecture-review.json under the ignored run folder. Earlier drafts and checkpoints remain private plaintext. The offline command can rebuild the draft from complete checkpoints. Load the original MP4 in section 13 of the [HTML guide](PHASE_2_AUDIO.html#batch), then open the full draft in section 15. Review conflicts, omissions, boundary words and previously skipped quiet intervals. A complete checkpoint count alone cannot prove transcript quality.
+
+**Offline evidence** — All 61 tests passed, including [batch tests](tests/test_lecture_batch.py) for cancellation, the three-call cap, pacing, invalid timestamps, quota interruption, resume and full merge. An isolated copy of the export also passed a simulated 3 + 24 run and offline replay with the reviewed pair preserved. Simulated replies do not count toward live completion.

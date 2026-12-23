@@ -97,6 +97,22 @@ fieldset{min-width:0;border:1px solid #ccd}button{font:inherit;background:#00645
 <p>Click a row to hear it with half a second of context. Times are original video seconds. Highlighted alternatives share audio and need listening. Check the join at 1817.675 seconds and the sentence across 1820 seconds.</p>
 <div id="rows" style="max-height:24rem;overflow:auto"></div>
 </section>
+<section id="batch">
+<h2>17 · Resume the other 27 clips</h2>
+<p>The owner confirmed the merged pair and timestamps. The first offline inspection found 2 of 29 checkpoints. The table shows planned milestones. Run <code>python -m tools.lecture_batch</code> to see current progress.</p>
+<table><tr><th>Stage</th><th>Clips</th><th>Expected total</th></tr>
+<tr><td>Reviewed pair</td><td>6 and 7</td><td>2 / 29</td></tr>
+<tr><td>First batch</td><td>1–3</td><td>5 / 29</td></tr>
+<tr><td>Continue</td><td>4–5 and 8–29</td><td>29 / 29</td></tr></table>
+<ol>
+<li>Confirm the approved unbilled project and available quota before each live run. Cancel if uncertain.</li>
+<li>Start with <code>python -m tools.lecture_batch --live --limit 3</code>. The tool saves each validated clip separately.</li>
+<li>Check progress offline. Continue with the same command for small batches or use <code>--limit 24</code> if sufficient quota remains after the first three. Reduce the pace with <code>--rpm 2</code> when necessary.</li>
+<li>Stop on CHECK. For HTTP 429 wait until quota is available again. A timeout may consume quota. Inspect before resuming.</li>
+<li>After REVIEW, load <code>lecture-review.json</code> in the <a href="#pair">local transcript viewer</a> with the original MP4 in section 13. Listen across each join and inspect every highlighted conflict.</li>
+</ol>
+<p>The review draft covers retained audio only. Quiet exclusions and transcript accuracy still require listening. Keep all local files private.</p>
+</section>
 <script>
 // Keep the selected file local and enable playback only after checking its duration.
 const file = document.querySelector('#file');
@@ -151,19 +167,19 @@ draft.onchange = async () => {
     const {cues, conflicts, removed} = JSON.parse(await selected.text());
     if (!Array.isArray(cues) || !Array.isArray(conflicts) || !Number.isInteger(removed)) throw Error();
     for (const [start, end, text] of cues) {
-      if (![start,end].every(Number.isFinite) || start < 1759.6 || end > 1877.7 || start >= end || typeof text !== 'string') throw Error();
+      if (![start,end].every(Number.isFinite) || start < 0 || end > 3338.132 || start >= end || typeof text !== 'string') throw Error();
       const button = document.createElement('button');
       const flag = conflicts.some(([a,b]) => start < b && end > a);
       button.style.cssText = 'display:block;text-align:left;max-width:97%;overflow-wrap:anywhere';
       if (flag) button.style.background = '#914300';
       button.textContent = (flag ? 'Review · ' : '') + start.toFixed(3) + '–' + end.toFixed(3) + ' s · ' + text;
       button.onclick = async () => {
-        if (!(player.duration >= 1877.7)) {
+        if (!(player.duration >= end)) {
           summary.textContent = 'Select the original lecture MP4 in section 13 first.';
           return;
         }
         stopAt = end + 0.5;
-        player.currentTime = start - 0.5;
+        player.currentTime = Math.max(0, start - 0.5);
         try { await player.play(); }
         catch { message.textContent = 'Press Play in the video controls.'; }
       };
@@ -172,7 +188,7 @@ draft.onchange = async () => {
     summary.textContent = cues.length + ' cues · ' + removed + ' words suppressed · ' + conflicts.length + ' conflicts';
   } catch {
     rows.replaceChildren();
-    summary.textContent = 'Choose the local draft or candidate JSON from the two-clip experiment.';
+    summary.textContent = 'Choose a valid pair or lecture review JSON file.';
   }
 };
 </script>
