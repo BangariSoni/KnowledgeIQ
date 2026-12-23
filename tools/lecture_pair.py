@@ -5,6 +5,7 @@ import argparse  # Select a local run and optional live requests.
 import hashlib  # Bind each checkpoint to its source and settings.
 import io  # Validate the exact WAV bytes that will be sent.
 import json  # Read the manifest and save private results.
+import struct  # Inspect signed samples for quiet overlap candidates.
 import sys  # Require interactive confirmation.
 import wave  # Verify audio format and duration.
 from getpass import getpass  # Keep the key out of command history.
@@ -12,7 +13,7 @@ from http.client import HTTPException  # Handle interrupted provider calls.
 
 from tools import gemini_audio as audio, lecture_audio as pilot  # Reuse the request schema and validation.
 from tools.lecture_chunks import ROOT, RATE, STRIDE  # Follow the local export conventions.
-from tools.lecture_merge import merge  # Keep reconciliation independent of Gemini.
+from tools.lecture_merge import merge, normalized  # Keep reconciliation independent of Gemini.
 
 BOUNDS = {6: (1759600, 1818675), 7: (1816675, 1877700)}  # Limit this experiment to the reviewed windows.
 CAP = 2048  # Allow more output than the short pilot for minute-long audio.
@@ -70,8 +71,28 @@ def absolute(number, cues):  # Revalidate cached and new output identically.
     return [(round(a, 6), round(b, 6), text) for a, b, text in rows]  # Preserve subsecond timing.
 
 
+# Suggest removing a leading duplicate only when the second clip is quiet at that exact cue.
+def quiet_duplicate(left, right, wav):  # Use the verified second WAV and absolute cue times.
+    start, end, text = right[0]  # Only inspect the first cue at the seam.
+    words = normalized(text.split())  # Check a single word after normalizing punctuation.
+    if len(words) != 1 or not words[0] or end > BOUNDS[6][1] / 1000:  # Require a word entirely inside shared audio.
+        return False  # Never discard later speech.
+    matches = [t for a, b, t in left if a < start < b <= end]  # Find the sentence ending during this cue.
+    if len(matches) != 1 or len(matches[0].split()) < 2 or normalized(matches[0].split())[-1:] != words:  # Require a matching suffix.
+        return False  # Preserve ambiguous and unique words.
+    origin = BOUNDS[7][0] / 1000  # Convert source seconds to the local sample clock.
+    first = round((start - origin) * RATE)  # Locate the proposed duplicate.
+    count = round((end - origin) * RATE) - first  # Measure only the disputed interval.
+    if first < 0 or count < RATE // 5:  # Avoid deciding from less than 200 milliseconds.
+        return False  # Retain the original alternate.
+    with wave.open(io.BytesIO(wav)) as source:  # Use only the already verified local WAV.
+        source.setpos(first)  # Seek to the cue start.
+        raw = source.readframes(count)  # Read signed mono PCM.
+    return len(raw) == count * 2 and all(abs(n) <= 103 for n, in struct.iter_unpack("<h", raw))  # Require every sample below -50 dBFS.
+
+
 # Resume successful clips without another key prompt and stop on the first failed request.
-def process(folder, clips, live):  # Split the offline and hosted paths explicitly.
+def process(folder, clips, live, candidate=False):  # Split the offline and hosted paths explicitly.
     pending, ready = {}, {}  # Separate missing responses from usable checkpoints.
     for number, data in clips.items():  # Prepare both requests before asking for credentials.
         request = request_for(number, data)  # Include audio, instructions and output limits.
@@ -86,7 +107,7 @@ def process(folder, clips, live):  # Split the offline and hosted paths explicit
             pending[number] = (request, path)  # Record exactly what would be sent.
     if pending:  # Skip all prompts when both transcripts are already present.
         print(f"Missing clips {list(pending)} | up to {len(pending)} calls | {audio.api.MODEL}")  # Show the maximum cost in requests.
-        if not live or not sys.stdin.isatty():  # Do not upload during local inspection.
+        if candidate or not live or not sys.stdin.isatty():  # Do not upload during local inspection.
             return "READY: no request sent."  # Offline operation is the default.
         if input("Approved clips, unbilled Free Tier and quota checked? Type yes: ").strip() != "yes":  # Require consent.
             return "SKIP: no request sent."  # Cancel before requesting the key.
@@ -104,16 +125,21 @@ def process(folder, clips, live):  # Split the offline and hosted paths explicit
                 return f"CHECK: {error}"  # Stop before another request.
             save(path, {"cues": answer})  # Checkpoint each valid clip immediately.
             print(f"Saved {len(ready[number])} cues locally.")  # Show safe progress.
-    rows, conflicts, removed = merge(ready[6], ready[7])  # Compare only overlapping speech.
-    save(folder / "pair-review.json", {"cues": rows, "conflicts": conflicts, "removed": removed})  # Private playback draft.
-    return f"REVIEW: {len(rows)} cues | {removed} duplicate words removed | {len(conflicts)} conflicts | pair-review.json"  # Avoid transcript logs.
+    skip = int(candidate and quiet_duplicate(ready[6], ready[7], clips[7]))  # Apply the quiet-word rule only to a review copy.
+    rows, conflicts, removed = merge(ready[6], ready[7][skip:])  # Match the remaining overlapping phrases.
+    removed += skip  # Include a proposed quiet-word removal in the count.
+    name = "pair-candidate.json" if candidate else "pair-review.json"  # Keep the original draft separate.
+    save(folder / name, {"cues": rows, "conflicts": conflicts, "removed": removed})  # Keep private alternatives for playback.
+    return f"REVIEW: {len(rows)} cues | {removed} words suppressed | {len(conflicts)} conflicts | {name}"  # Never log speech.
 
 
 # Resolve the private run and keep invalid inputs or transport failures out of logs.
 def main():  # Run from the project root with an optional explicit run folder name.
     parser = argparse.ArgumentParser(description=__doc__)  # Describe the CLI.
     parser.add_argument("--run", help="Local run folder name under .local-audio")  # Select among multiple exports.
-    parser.add_argument("--live", action="store_true")  # Offline unless explicitly enabled.
+    mode = parser.add_mutually_exclusive_group()  # Keep offline review separate from uploads.
+    mode.add_argument("--candidate", action="store_true", help="Review quiet duplicates from cached clips only")  # No API calls.
+    mode.add_argument("--live", action="store_true")  # Offline unless explicitly enabled.
     args = parser.parse_args()  # Read flags without accepting credentials.
     folders = [p for p in ROOT.glob("run-*") if p.is_dir() and (not args.run or p.name == args.run)]  # Restrict to local runs.
     if len(folders) != 1 or folders[0].resolve().parent != ROOT.resolve():  # Avoid guessing between exports.
@@ -124,7 +150,7 @@ def main():  # Run from the project root with an optional explicit run folder na
     except (OSError, ValueError, KeyError, IndexError, TypeError, wave.Error, EOFError):  # Handle bad inputs.
         return "CHECK: verify the manifest and WAVs 6 and 7."  # Never print private paths.
     print("Local verification passed: clips 6 and 7 share 2.000 identical seconds.")  # Report the byte check.
-    return process(folder, clips, args.live)  # Resume or prepare the two clips.
+    return process(folder, clips, args.live, args.candidate)  # Resume or prepare the two clips.
 
 
 if __name__ == "__main__":  # Keep imports free of side effects.

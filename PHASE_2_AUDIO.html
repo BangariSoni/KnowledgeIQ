@@ -54,6 +54,13 @@ fieldset{min-width:0;border:1px solid #ccd}button{font:inherit;background:#00645
 <button data-from="1818.273" data-to="1819.463">3 · 30:18.273–30:19.463</button>
 <button data-from="1815" data-to="1823">New and old cuts · 30:15–30:23</button>
 <button data-from="1817" data-to="1823">Across the cut · 30:17–30:23</button>
+<p><strong>Pair review · listen in this order</strong></p>
+<button data-from="1814" data-to="1827">1 · Join and continuation · 30:14–30:27</button>
+<button data-from="1850" data-to="1857">2 · Separate repetitions · 30:50–30:57</button>
+<button data-from="1761" data-to="1772">3 · Gap A · 29:21–29:32</button>
+<button data-from="1779" data-to="1784">4 · Gap B · 29:39–29:44</button>
+<button data-from="1795" data-to="1805">5 · Gap C · 29:55–30:05</button>
+<button data-from="1841" data-to="1846">6 · Gap D · 30:41–30:46</button>
 </fieldset>
 <p>Start with full context. Cue 1 begins during a quiet interval. Check whether it misses earlier words. The last sentence appears unfinished. Listen across 30:20 before judging it. Browser playback stops are approximate.</p>
 </section>
@@ -83,7 +90,8 @@ fieldset{min-width:0;border:1px solid #ccd}button{font:inherit;background:#00645
 </section>
 <section id="pair">
 <h2>15 · Review the two-clip merge</h2>
-<p>Select the original MP4 in <a href="#review">the local player</a>. Then choose <code>pair-review.json</code> from the same local run as clips 6 and 7. This page reads your draft on this device.</p>
+<p>Select the original MP4 in <a href="#review">the local player</a>. Then choose <code>pair-candidate.json</code> for the revised copy or <code>pair-review.json</code> for the original from the same local run as clips 6 and 7. This page reads your draft on this device.</p>
+<p>The candidate has 21 cues, four suppressed words and no automatic conflicts. Check each cue against speech. Use the six pair review buttons in section 13 to verify the join, a genuine repeat candidate and four gaps containing sound. Quiet audio alone cannot establish what was spoken.</p>
 <label>Local transcript draft <input id="draft" type="file" accept=".json"></label>
 <p id="summary" role="status">No draft loaded.</p>
 <p>Click a row to hear it with half a second of context. Times are original video seconds. Highlighted alternatives share audio and need listening. Check the join at 1817.675 seconds and the sentence across 1820 seconds.</p>
@@ -164,7 +172,7 @@ draft.onchange = async () => {
     summary.textContent = cues.length + ' cues · ' + removed + ' words suppressed · ' + conflicts.length + ' conflicts';
   } catch {
     rows.replaceChildren();
-    summary.textContent = 'Choose a valid pair-review.json from the two-clip experiment.';
+    summary.textContent = 'Choose the local draft or candidate JSON from the two-clip experiment.';
   }
 };
 </script>

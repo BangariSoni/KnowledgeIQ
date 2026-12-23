@@ -24,7 +24,10 @@ def join_pair(left, right):  # Both tuples contain absolute start, end and origi
                 return None, 0  # Ask for review when timing is uncertain.
         elif size < 2 or a > c or b > d or common < 0.15:  # Preserve uncertain single words and reversed fragments.
             return None, 0  # Do not invent precise word alignment.
-        text = " ".join(before + after[size:])  # Keep the shared phrase once.
+        if size == len(before) and size < len(after):  # The left clip stopped mid-sentence.
+            text = second  # Preserve the complete reading without the fragment's trailing period.
+        else:  # Keep unique words from both clips.
+            text = " ".join(before + after[size:])  # Keep the shared phrase once.
         return (min(a, c), max(b, d), text), size  # Preserve the combined interval.
     return None, 0  # The two transcripts disagree.
 

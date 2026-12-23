@@ -59,7 +59,8 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] [Playback review](PHASE_2_AUDIO.html#review) — owner confirmed three matching cues with no observed omissions and a sentence crossing 30:20.
 - [x] [Local audio segmentation](PHASE_2_SETUP.md#14-silence-detection-pause-aware-cuts-and-overlap) — 29 verified WAVs, 24 pause cuts, six long quiet intervals and 48 seconds of byte-checked overlap. The third cue stays with the continuation in clip 7. All 48 offline tests passed.
 - [x] [Two-clip preparation](PHASE_2_SETUP.md#15-transcribe-clips-6-and-7-and-review-the-join) — verified the original timeline and 64,000 shared PCM bytes. Simulated duplicate merging, disagreements and quota recovery passed within 53 offline tests.
-- [ ] [Live pair review](PHASE_2_AUDIO.html#pair) — collect both Gemini responses, token counts and merge totals. Check the join at 30:17.675, the continuation past 30:20 and any flagged alternatives against playback.
+- [x] [Two-clip live run and offline verification](PHASE_2_SETUP.md#16-verify-the-pair-before-expanding) — 4,305 tokens, 23 raw cues. The original 22-cue draft flagged one conflict. A separate 21-cue candidate suppresses four words and has no overlapping intervals. 56 offline tests passed.
+- [ ] [Pair playback](PHASE_2_AUDIO.html#review) — confirm the quiet-word decision, continuation, later repetition and four gaps against playback before expanding.
 - [ ] Review quiet exclusions under R1-09. R1-11 semantic text chunking remains separate.
 - [ ] Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
