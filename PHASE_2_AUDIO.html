@@ -7,6 +7,7 @@
 body{margin:auto;max-width:48rem;padding:4vw;font:1.05rem/1.6 system-ui;color:#112e40;background:#fafbf8}
 h1,h2{line-height:1.2}strong,a{color:#00645d}section{padding:1.25rem;margin:1rem 0;background:white;border-left:4px solid #00867a}
 code{overflow-wrap:anywhere;background:#edf4f5;padding:.2rem}small{letter-spacing:.1em}table{width:100%;text-align:left;border-collapse:collapse}td,th{border-bottom:1px solid #ccd;padding:.4rem}
+fieldset{min-width:0;border:1px solid #ccd}button{font:inherit;background:#00645d;color:white;border:0;border-radius:.4rem;padding:.4rem .65rem;margin:.25rem;cursor:pointer}button:disabled{opacity:.55;cursor:default}input{max-width:100%}
 </style>
 <main>
 <small>KNOWLEDGEIQ / PHASE 2 / AUDIO</small>
@@ -39,4 +40,63 @@ code{overflow-wrap:anywhere;background:#edf4f5;padding:.2rem}small{letter-spacin
 <p>The first 21 minutes fell below the silence threshold. A 20-second excerpt at 30:00 passed the local activity check. No audio was sent during preparation.</p>
 <p>Verify the unbilled free project and available quota before one request. Compare each returned cue with playback. The tool adds 1,800 seconds to each clip offset. Keep the transcript private.</p></section>
 <p><strong>First live attempt</strong> — Gemini reported 693 tokens. Response processing returned CHECK and the cause was not retained. Updated diagnostics passed offline. Playback validation remains pending.</p>
+<section id="review">
+<h2>13 · Check the three cues locally</h2>
+<p><strong>Retry · 719 tokens</strong> — All three intervals fit the 20-second excerpt in order without overlap. Listen for missing words, extra words and late starts. No further Gemini call is needed.</p>
+<label>Choose the original MP4 on this device <input id="file" type="file" accept="video/mp4"></label>
+<p id="status" role="status">This page plays a local file without uploading it or saving your transcript.</p>
+<video id="player" controls playsinline preload="metadata" style="width:100%;max-height:45vh"></video>
+<fieldset id="clips" disabled>
+<legend>Play a time range</legend>
+<button data-from="1800" data-to="1823">Full context · 30:00–30:23</button>
+<button data-from="1803.793" data-to="1806.363">1 · 30:03.793–30:06.363</button>
+<button data-from="1808.163" data-to="1817.583">2 · 30:08.163–30:17.583</button>
+<button data-from="1818.273" data-to="1819.463">3 · 30:18.273–30:19.463</button>
+<button data-from="1817" data-to="1823">Across the cut · 30:17–30:23</button>
+</fieldset>
+<p>Start with full context. Cue 1 begins during a quiet interval. Check whether it misses earlier words. The last sentence appears unfinished. Listen across 30:20 before judging it. Browser playback stops are approximate.</p>
+</section>
+<script>
+// Keep the selected file local and enable playback only after checking its duration.
+const file = document.querySelector('#file');
+const player = document.querySelector('#player');
+const clips = document.querySelector('#clips');
+const message = document.querySelector('#status');
+let url;
+let stopAt = Infinity;
+file.onchange = () => {
+  if (!file.files.length) return;
+  player.pause();
+  clips.disabled = true;
+  stopAt = Infinity;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(file.files[0]);
+  player.src = url;
+  message.textContent = 'Reading local video…';
+};
+player.onloadedmetadata = () => {
+  clips.disabled = !(player.duration >= 1823);
+  message.textContent = clips.disabled ? 'Choose the original 55-minute recording.' : 'Ready. Choose a time range.';
+};
+player.onerror = () => {
+  clips.disabled = true;
+  message.textContent = 'Unable to play this file. Try the original MP4 in another browser.';
+};
+// Each button uses absolute seconds so the browser seeks on the original timeline.
+for (const button of clips.querySelectorAll('button')) {
+  button.onclick = async () => {
+    stopAt = Number(button.dataset.to);
+    player.currentTime = Number(button.dataset.from);
+    message.textContent = button.textContent;
+    try { await player.play(); }
+    catch { message.textContent = 'Press Play in the video controls.'; }
+  };
+}
+player.ontimeupdate = () => {
+  if (player.currentTime >= stopAt) {
+    stopAt = Infinity;
+    player.pause();
+  }
+};
+</script>
 </main></html>

@@ -55,7 +55,8 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] [Local capacity check](PHASE_2_SETUP.md#11-local-audio-capacity) — streamed the short MP4 and a temporary one-hour synthetic tone, checked byte counts and rejected invalid media. Zero provider requests. [HTML report](PHASE_2_AUDIO.html)
 - [x] [Real recording extraction](PHASE_2_SETUP.md#real-recording-result) — decoded 55 min 38.132 s of stereo AAC in 3.623 s with 35,106,816 bytes observed FFmpeg peak memory. No provider calls.
 - [x] [Lecture pilot preparation](PHASE_2_SETUP.md#12-controlled-lecture-transcription) — verified a 20-second active excerpt offline. Timestamp conversion and consent tests passed.
-- [ ] Lecture pilot live review — first call reported 693 tokens and a generic CHECK. Exact cause unknown. Improved diagnostics passed offline. Verify quota before one new attempt and compare any valid cues against playback.
+- [x] Lecture pilot live response — first attempt returned CHECK at 693 tokens. Retry returned three ordered, in-range cues at 719 tokens. Both calls together used 1,412 tokens.
+- [ ] [Playback review](PHASE_2_AUDIO.html#review) — verify wording, early omissions, timing and the partial final sentence against local playback. No new API call needed.
 - [ ] Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.

@@ -386,4 +386,14 @@ Use this result for local extraction planning only. It excludes video frame anal
 
 The owner received HTTP success and 693 total tokens, followed by a generic CHECK during response processing. The tool retained no raw response. The specific cause and transcript quality remain unknown. Local extraction passed again. All 43 offline tests passed, including simulated missing answers, malformed JSON, invalid intervals, private error handling and successful multipart parsing.
 
-The updated prompt specifies ordered, non-overlapping intervals within the clip. After checking unbilled quota, try one live request. For CHECK, stop and record only the diagnostic and usage. For REVIEW, compare private playback and record only the cue count and quality findings. Never interpret a token count as proof of recognized speech.
+The updated prompt specifies ordered, non-overlapping intervals within the clip. The owner completed one retry on the unbilled project. For CHECK, stop and record only the diagnostic and usage. For REVIEW, compare private playback and record only the cue count and quality findings. Never interpret a token count as proof of recognized speech.
+
+## 13. Review the lecture retry locally
+
+The retry used 719 tokens. Three cues passed the structural checks. The two attempts used 1,412 tokens in total. The exact cause of the first failure remains unknown. Use the existing result for review.
+
+1. Open the local [audio lab](PHASE_2_AUDIO.html#review) in a browser and select the original MP4. The page uses a browser object URL and makes no upload. The guide contains timing metadata only.
+2. Play 30:00–30:23, then each cue. Compare the terminal transcript with the recording. Check for missing speech before the first cue and within pauses.
+3. A local FFmpeg scan at −40 dBFS with 0.4 seconds minimum quiet duration found quiet audio from 30:03.528 to 30:05.013. Cue 1 starts at 30:03.793. Listen for a timing mismatch. Amplitude alone cannot identify words.
+4. Play across 30:20. The last cue ends at 30:19.463 with an unfinished phrase. The next detected quiet interval starts at 30:20.518. Determine whether speech crosses the cut. If so, test moving the cut to a nearby pause or using overlap with duplicate removal during R1-09.
+5. Record only timing and quality findings. Playback verification and end-to-end capacity remain open. No new hosted request is needed.
