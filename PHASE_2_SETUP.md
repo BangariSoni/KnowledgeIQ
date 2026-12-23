@@ -131,3 +131,76 @@ The owner ran one Gemini Embedding 2 batch. The service returned six 768-dimensi
 **Identifier.** The keyword tokenizer keeps underscores, so only field matches the whole identifier. Cosine also selects field, with a 0.0833 lead over status. The status passage is a useful near miss. A score of 0.8049 on the wrong field shows why similarity alone cannot establish correctness.
 
 **Decision.** Keep exact identifier matching alongside semantic retrieval for the next Atlas comparison. Two queries are insufficient to choose a threshold, prove a hybrid improvement or infer general accuracy. Compare filtered Atlas results with this baseline before changing the ranking strategy.
+
+## 7. MongoDB vector storage and exact Vector Search
+
+**Learning goal** — In step 6 Python held six vectors in memory. Now persist a fresh batch, retrieve it after a restart and compare the order returned by Atlas with Python cosine on those same numbers. This isolates the search engine from generation. It does not test a real employee identity or produce an LLM answer.
+
+### Step 1 · Confirm the free limits
+
+- Use only your personal Atlas Free project and the unbilled Gemini project with [embedding quota](https://aistudio.google.com/rate-limit). Check [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) and [Atlas index limits](https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas) before running.
+- Atlas Free permits three combined Search and Vector Search indexes. Inspect **Search & Vector Search** across the cluster. Reserve one slot for this experiment and another for later keyword tests. A regular MongoDB index on _id is a different kind of index.
+- No paid upgrades, billing enrollment, broad IP rules or elevated administrator credentials. If a slot is unavailable, skip creation. Do not delete another project's index.
+- The checker cannot verify your billing dashboard. It relies on your confirmation. It never provisions a cluster, changes tiers, deletes records or invokes generation.
+
+### Step 2 · Run from the project root
+
+```powershell
+Set-Location D:\KnowledgeIQ
+.\.venv\Scripts\python.exe -m tools.atlas_vectors
+```
+
+The -m option loads the module from the project root so it can reuse the existing helpers. Type yes at the Atlas prompt only for your free development cluster. Enter the hostname, database username and raw password at the hidden prompts. Use the same details as the successful data test. Never put secrets in the command itself.
+
+### Step 3 · Store the test fixture
+
+The [experiment](tools/atlas_vectors.py) checks knowledgeiq_dev.phase2_vectors_v1 first. The collection is dedicated to this synthetic exercise. It reads at most seven documents to detect unexpected data. It refuses unfamiliar IDs, metadata or vector shapes. On an empty collection, review the six displayed inputs and type yes only if free quota is available. Enter your Gemini key privately. The previous experiment printed scores and retained no vectors, so we need a fresh batch once.
+
+| ID | Meaning | Stored array | Scope |
+|---|---|---|---|
+| review | Eligibility before sending the renewal offer | embedding | shared |
+| field | Exact reason field | embedding | shared |
+| survey | Similar words about another event | embedding | shared |
+| status | Similar but incorrect identifier | embedding | restricted |
+| q0 | Renewal timing question | queryVector | Excluded from passage index |
+| q1 | Exact identifier question | queryVector | Excluded from passage index |
+
+Each record also stores the embedding model and formatted input. The script checks for 768 finite numeric coordinates, rejects zero vectors and verifies newly inserted arrays by reading them back. Stable IDs prevent duplicate inserts. A partial run resumes only missing records. If an existing record is incompatible, investigate it instead of dropping the collection. A complete rerun uses no Gemini quota. This is a fixed evaluation cache. Do not persist real user questions under this pattern.
+
+**Checkpoint** — Look for Storage PASS and six records. In Atlas Data Explorer, open knowledgeiq_dev → phase2_vectors_v1. Check one passage and one query. Keeping the paths separate prevents the question from being its own best result.
+
+### Step 4 · Create one vector index
+
+A database record stores the numbers. A [vector index](https://www.mongodb.com/docs/vector-search/indexes/vector-search-type/) lets Atlas search those numbers by direction and filter documents before ranking. If a slot is free, type yes to submit northstar_cosine_v1. Creation is asynchronous. The checker polls for about 30 seconds. WAIT means rerun the same command after the build is Ready. Check for an existing build before consenting again.
+
+If driver creation is unavailable, use the Atlas project owner account in the web UI. Open Search & Vector Search, choose **Vector Search** and its JSON editor, select knowledgeiq_dev.phase2_vectors_v1 and name the index northstar_cosine_v1. Use this exact definition once. Do not create a duplicate if it already exists.
+
+```json
+{
+  "fields": [
+    {"type": "vector", "path": "embedding", "numDimensions": 768, "similarity": "cosine"},
+    {"type": "filter", "path": "scope"}
+  ]
+}
+```
+
+The path must match the stored passage array. The width must match the query. The scope filter keeps the restricted document out of the employee candidates. If listing or querying the index is denied, review the minimum required permissions with the project owner. A successful document write does not verify search privileges.
+
+### Step 5 · Interpret the four searches
+
+The first aggregation stage is $vectorSearch with exact set to true. Exact nearest-neighbor search is practical for four passages and avoids approximation as a source of disagreement. The second stage returns IDs and vectorSearchScore. Python independently ranks permitted vectors using the [previous cosine function](tools/gemini_embeddings.py). Compare order, since raw Atlas scores and local cosine can use different scales.
+
+| Role | Allowed records | Q1 expected first | Q2 expected first |
+|---|---:|---|---|
+| Employee | 3 | review | field |
+| Reviewer | 4 | review | field |
+
+A complete PASS requires both expected winners, all permitted document IDs exactly once and matching full order in all four searches. An unexpected document causes the probe to withhold results for that query. A missing record may indicate an index synchronization delay. A different ranking requires investigation. The roles are fixed test inputs, never an authorization mechanism for the application.
+
+### Step 6 · Repeat and record
+
+Run the same command a second time. Expect six records, zero new inserts, no Gemini prompt and no second index creation. Record the storage summary, search rankings and final PASS, WAIT or CHECK in the project discussion. Do not share credentials, connection strings, screenshots of provider details or raw errors.
+
+**Offline evidence** — [Five mocked tests](tests/test_atlas_vectors.py) cover resume and reuse, incompatible records, asynchronous index creation, four filtered rankings and withholding unexpected results. Live Atlas verification and production requirements R1-12 through R1-15 remain separate. Next compare Atlas keyword retrieval with these results before deciding whether hybrid ranking helps.
+
+**Teach back** — Why is a query stored separately from searchable passages? Why should permission filtering happen before ranking? What does zero new records on a second run tell us about repeatability?

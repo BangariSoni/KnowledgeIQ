@@ -70,9 +70,9 @@ def fetch(key, texts):  # Take the key and the formatted inputs.
         client.close()  # Release the network connection.
 
 
-# Validate the response and compare semantic and lexical rankings.
-def compare(vectors):  # Expect one vector per input.
-    if len(vectors) != len(PASSAGES) + len(CASES):  # Check both document and query counts.
+# Validate both complete batches and smaller batches used to resume storage.
+def validate_vectors(vectors, expected_count):  # Accept the number of requested inputs.
+    if len(vectors) != expected_count:  # Require one vector per input.
         raise ValueError("Missing or extra vector")  # Avoid matching results to the wrong label.
     for vector in vectors:  # Inspect each returned vector.
         if len(vector) != DIMENSIONS or not all(  # Require the configured length and numeric coordinates.
@@ -80,6 +80,10 @@ def compare(vectors):  # Expect one vector per input.
         ) or not any(vector):  # Also reject vectors with no nonzero coordinates.
             raise ValueError("Invalid embedding")  # Stop before scoring unusable data.
 
+
+# Validate the response and compare semantic and lexical rankings.
+def compare(vectors):  # Expect one vector per input.
+    validate_vectors(vectors, len(PASSAGES) + len(CASES))  # Require all passage and query vectors.
     print(f"PASS: {MODEL} returned {len(vectors)} vectors of {DIMENSIONS} dimensions.")  # Report shape validation independently of retrieval quality.
     documents = dict(zip(PASSAGES, vectors[:len(PASSAGES)]))  # Map the leading vectors to document labels.
     queries = vectors[len(PASSAGES):]  # Reserve the remaining vectors for questions.

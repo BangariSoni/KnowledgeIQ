@@ -43,7 +43,10 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
 - [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Search indexes remain untested.
-- [ ] Atlas search — test one text and one vector index, exact identifiers and filters for both roles.
+- [x] Prepared the [Atlas vector experiment](tools/atlas_vectors.py) and [step 7 guide](PHASE_2_SETUP.md#7-mongodb-vector-storage-and-exact-vector-search). Five offline tests passed, including scope rejection and repeat runs.
+- [ ] Atlas storage — verify six records in knowledgeiq_dev.phase2_vectors_v1, then confirm zero new inserts and no Gemini call on rerun.
+- [ ] Atlas Vector Search — confirm northstar_cosine_v1 is Ready and all four role/query combinations match permitted local rankings.
+- [ ] Atlas keyword search — test the text index, identifier retrieval and role filtering before comparing hybrid ranking.
 - [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.

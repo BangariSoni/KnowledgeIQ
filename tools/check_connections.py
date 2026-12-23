@@ -1,5 +1,5 @@
 # Check Gemini access and Atlas connectivity, with an optional temporary database write.
-"""Interactive Phase 2 connection checks. Read-only unless --atlas-data is selected."""
+"""Interactive Phase 2 connection checks. The direct CLI defaults to read-only checks."""
 
 import argparse  # Parse command-line flags.
 import json  # Decode the model listing.
@@ -74,7 +74,7 @@ def check_data(collection):  # Receive a dedicated probe collection.
 
 
 # Authenticate to Atlas and optionally exercise the development collection.
-def atlas(test_data=False):  # Default to ping only.
+def atlas(test_data=False, experiment=None):  # Default to ping only.
     template = getpass("Atlas hostname or mongodb+srv template (hidden): ").strip()  # Hide the entire input in case it includes secrets.
     if not template:  # Allow cancellation before parsing.
         return "SKIP: no hostname supplied"  # Skip all database calls.
@@ -93,6 +93,8 @@ def atlas(test_data=False):  # Default to ping only.
         connectTimeoutMS=10000, socketTimeoutMS=10000,  # Limit connection and socket waits to 10 seconds.
     ) as client:  # Close the client on block exit.
         client.admin.command("ping")  # Check server reachability with this client.
+        if experiment is not None:  # Allow an opt-in probe to reuse the authenticated session.
+            return experiment(client)  # Finish the experiment before the client closes.
         if test_data:  # Only write after explicit opt-in.
             return check_data(client["knowledgeiq_dev"]["phase2_probes"])  # Restrict the probe to the development collection.
     return "PASS: authenticated ping. Database permissions and indexes not tested."  # Report ping success without claiming write access.
