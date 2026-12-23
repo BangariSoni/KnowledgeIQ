@@ -38,7 +38,8 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
 - [x] Prepared the [one-request generation probe](tools/gemini_generation.py). Offline checks cover consent, response validation and quota handling.
 - [x] Gemini generation — [step 5](PHASE_2_SETUP.md#5-gemini-text-generation) passed in the owner’s live run. `gemini-3.1-flash-lite` returned exactly `NW_REVIEW_REASON` with 70 total tokens. Retrieval and citation validation are separate checks.
-- [ ] Gemini embeddings — record vector dimensions and compare paraphrase, exact ID and similar wrong passage.
+- [x] Prepared the [embedding experiment](tools/gemini_embeddings.py) and verified cosine similarity, shared-word ranking and batch checks offline. Six new tests passed.
+- [ ] Gemini embeddings — run [step 6](PHASE_2_SETUP.md#6-gemini-embeddings-and-retrieval) and record actual dimensions, rankings and any misses for the paraphrase and exact identifier.
 - [ ] Gemini audio — check the spoken name, fifteen versus fifty, silence and timestamp alignment against [the caption](samples/feasibility/northstar.vtt).
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
 - [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Search indexes remain untested.

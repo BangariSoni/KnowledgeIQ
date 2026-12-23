@@ -92,3 +92,25 @@ Read [the response fields](https://ai.google.dev/api/generate-content) in this o
 For an eligible unbilled free-tier call, the expected charge is ₹0. The PASS line does not report billing. For standard paid text calls without caching or tools, multiply input tokens and billable output tokens by their respective [per-million prices](https://ai.google.dev/gemini-api/docs/pricing), add them and divide by one million. The precise paid equivalent cannot be recovered from 70 alone.
 
 Next, compare a paraphrase, an exact identifier and a misleading passage using embeddings before connecting vector search. This isolates retrieval quality from answer generation.
+
+## 6. Gemini embeddings and retrieval
+
+**Goal** — Find a passage before asking a model to answer. In step 5 we supplied the right passage ourselves. This time we compare four synthetic passages with two queries. No database, answer generation or local model is involved.
+
+1. Open [AI Studio rate limits](https://aistudio.google.com/rate-limit) for the same unbilled project. Confirm the [free text tier](https://ai.google.dev/gemini-api/docs/pricing) and available quota for gemini-embedding-2. Generation access alone does not establish embedding access. Stop if paid service is required.
+2. From D:\KnowledgeIQ run `.\.venv\Scripts\python.exe tools\gemini_embeddings.py`. Read the six displayed inputs. Type yes and paste the key only at the hidden prompt. Enter skips the call.
+3. The [probe](tools/gemini_embeddings.py) labels passages and queries with the [recommended search prefixes](https://ai.google.dev/gemini-api/docs/embeddings) and sends one HTTPS batch containing six embedding requests. The six items can consume quota. No retries, paid fallback or stored vectors.
+4. Each embedding is a list of numbers representing text. We request 768 numbers per item as a compact starting point. PASS means six nonzero, finite vectors arrived with the requested dimensions. It does not guarantee a correct ranking.
+5. For each query, compare all four documents. The cosine score is the dot product divided by the product of vector lengths. For [1, 0] and [1, 1], the dot product is 1 and the lengths are 1 and √2, giving about 0.707. Higher means closer direction, never a probability of correctness.
+6. The simple keyword baseline counts shared unique words and preserves underscores. It deliberately keeps common words. It is not BM25 or Atlas Search. Compare ranks within each method rather than comparing raw scores between methods.
+
+| Query | Expected first | What could go wrong |
+|---|---|---|
+| Eligibility timing, phrased as qualifying for renewal | review | The survey passage repeats more words but describes another event |
+| NW_REVIEW_REASON | field | The status field looks similar but answers a different question |
+
+HIT means the expected passage ranked first. MISS means another passage won. TIE means the top scores were equal before display rounding. Report the PASS or CHECK line and both pairs of rankings. Keep a miss as evidence instead of tuning the example to force success. For HTTP 429 check quota and wait. Do not rerun solely to reproduce the result.
+
+**Offline verification** — Six new [tests](tests/test_gemini_embeddings.py) cover direction, invalid batches, rankings and ties, quota handling, response order and cancellation. All 15 project tests passed with the optional PDF and audio tools available. No live result has been assumed. This experiment does not complete R1-12 or the Atlas retrieval milestones.
+
+**Teach back** — Why can a sentence about a survey score highly on a renewal question? When would preserving an exact identifier be more useful than comparing meanings?
