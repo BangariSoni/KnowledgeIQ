@@ -80,3 +80,31 @@ class BatchTests(unittest.TestCase):  # Use fictional captions on a synthetic ti
         self.pending.clear()  # Simulate all checkpoints present.
         self.assertIn("REVIEW", batch.run(self.folder, False, 3, 6))  # Rebuild without a key.
         self.key.assert_called_once()  # The completed run has no second prompt.
+
+    # Recover one clip only and verify that its checkpoint identity includes the higher cap.
+    def test_recovery(self):  # Simulate a larger output allowance on clip three.
+        self.assertIn("READY", batch.run(self.folder, False, 3, 6, 3))  # Preview the plan without a key.
+        self.send.assert_not_called()  # No network during preview.
+        status = batch.run(self.folder, True, 3, 6, 3)  # Select one specific job despite the normal batch size.
+        self.assertIn("PAUSED", status)  # Never continue to another clip.
+        self.send.assert_called_once()  # Limit external calls.
+        payload = self.send.call_args.args[1]  # Inspect the actual request sent.
+        self.assertEqual(payload["generationConfig"]["maxOutputTokens"], 4096)  # Only recovery gets the larger cap.
+        path = batch.pair.checkpoint(self.folder, 3, payload, self.bounds)  # Compute the exact recovery key.
+        self.assertTrue(path.exists())  # Keep the recovered response.
+        self.assertFalse(self.pending[3].exists())  # Never mislabel it as standard.
+        self.assertEqual(batch.pair.CAP, 2048)  # Keep prior successes valid.
+
+    # A completed clip cannot spend quota or trigger a different job.
+    def test_saved_recovery(self):  # Try to resubmit the approved clip six.
+        self.assertIn("SKIP", batch.run(self.folder, True, 3, 6, 6))  # Exit before confirmation.
+        self.key.assert_not_called()  # Do not ask for credentials.
+        self.send.assert_not_called()  # No extra calls.
+
+    # Truncated JSON must never be saved even after an explicit recovery.
+    def test_truncation(self):  # Simulate both caps without real usage.
+        self.response["candidates"][0]["finishReason"] = "MAX_TOKENS"  # Reject the partial answer.
+        self.assertIn("--recover 1", batch.run(self.folder, True, 3, 6))  # Standard mode offers manual recovery.
+        self.assertIn("shorter windows", batch.run(self.folder, True, 3, 6, 1))  # Stop after a second truncation.
+        self.assertEqual(self.send.call_count, 2)  # No automatic retry.
+        self.assertFalse(list(self.folder.glob("*.json")))  # Neither incomplete answer was committed.

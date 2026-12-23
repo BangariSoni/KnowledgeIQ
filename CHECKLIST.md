@@ -62,7 +62,9 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] [Two-clip live run and offline verification](PHASE_2_SETUP.md#16-verify-the-pair-before-expanding) — 4,305 tokens, 23 raw cues. The original 22-cue draft flagged one conflict. A separate 21-cue candidate suppresses four words and has no overlapping intervals. 56 offline tests passed.
 - [x] [Pair playback](PHASE_2_AUDIO.html#review) — owner verified the merged transcript and timestamps for clips 6 and 7.
 - [x] [Batch preparation](PHASE_2_SETUP.md#17-step-through-the-remaining-27-clips) — 29 WAVs checked. Two reviewed checkpoints reused. The 61-test suite and isolated simulation verified request caps, stop on 429, resume and draft generation.
-- [ ] First live batch — save validated transcripts for clips 1–3 and confirm 5/29 checkpoints.
+- [x] First batch progress — clips 1 and 2 saved 7 and 13 cues using 4,040 tokens. Together with clips 6 and 7, 4/29 checkpoints verified.
+- [x] [Recovery preparation](PHASE_2_SETUP.md#18-recover-one-truncated-clip) — tested isolated recovery, resume and repeat protection. All 64 offline tests passed.
+- [ ] Clip 3 — first attempt reported 3,695 total tokens and MAX_TOKENS. No incomplete checkpoint saved. Recover only clip 3 and verify 5/29.
 - [ ] Remaining live batches — validate clips 4–5 and 8–29. Check measured usage and confirm 29/29 checkpoints.
 - [ ] [Full lecture review](PHASE_2_AUDIO.html#batch) — review the local draft, resolve conflicts and verify timestamps across joins before indexing.
 - [ ] Review quiet exclusions under R1-09. R1-11 semantic text chunking remains separate.

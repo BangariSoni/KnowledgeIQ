@@ -12,7 +12,17 @@ from http.client import HTTPException  # Handle uncertain network outcomes.
 from tools import lecture_chunks as chunks, lecture_pair as pair  # Reuse WAV checks, request format and checkpoint identity.
 from tools.lecture_merge import merge  # Preserve uncertain alternatives for playback.
 
+RECOVERY_CAP = 4096  # Give one explicitly selected truncated clip more room.
 COUNT = 29  # This experiment is restricted to the reviewed lecture export.
+
+
+# Identify both request versions without changing the normal checkpoint name.
+def paths(folder, number, request, bounds):  # Return the standard and recovery paths for this exact audio.
+    normal = pair.checkpoint(folder, number, request, bounds)  # Keep all successful default requests reusable.
+    config = dict(request["generationConfig"], maxOutputTokens=RECOVERY_CAP)  # Copy settings for one recovery request.
+    extended = dict(request, generationConfig=config)  # Preserve the caller's default payload.
+    recovery = pair.checkpoint(folder, number, extended, bounds)  # Fingerprint the larger cap separately.
+    return normal, recovery  # Check both variants before any upload.
 
 
 # Verify the entire export and recover all usable transcripts before asking for a key.
@@ -38,7 +48,8 @@ def inspect_run(folder):  # Fail closed on changed windows, corrupted checkpoint
             raise ValueError("Overlap mismatch")  # Never send mismatched media.
         previous, tail = end, raw[-2000 * chunks.STRIDE:]  # Keep just the context for the next check.
         request = pair.request_for(number, data, bounds)  # Match earlier structured transcription settings.
-        path = pair.checkpoint(folder, number, request, bounds)  # Detect audio and configuration changes.
+        normal, recovery = paths(folder, number, request, bounds)  # Match audio, model, bounds and either supported cap.
+        path = normal if normal.exists() or not recovery.exists() else recovery  # Prefer the original checkpoint.
         if path.exists():  # Resume only validated results.
             saved = json.loads(path.read_text(encoding="utf8"))  # Never print raw captions.
             ready[number] = pair.absolute(number, saved["cues"], bounds)  # Recheck offsets and order.
@@ -63,13 +74,20 @@ def inspect_run(folder):  # Fail closed on changed windows, corrupted checkpoint
 def transcribe(folder, number, bounds, path, key):  # Recheck the media after the preview.
     data, _ = pair.read_wav(folder, f"clip-{number:03d}.wav", *bounds[number])  # Load one bounded WAV.
     request = pair.request_for(number, data, bounds)  # Use the shared schema and output cap.
-    if path.exists() or pair.checkpoint(folder, number, request, bounds) != path:  # Guard against concurrent changes.
+    normal, recovery = paths(folder, number, request, bounds)  # Recheck both versions just before sending.
+    if normal.exists() or recovery.exists() or path not in (normal, recovery):  # Guard against concurrent changes.
         return "CHECK: input or checkpoint changed. Run offline inspection again."  # Avoid duplicate requests.
+    if path == recovery:  # Never raise the cap for ordinary jobs.
+        request["generationConfig"]["maxOutputTokens"] = RECOVERY_CAP  # Match the selected recovery identity.
     response = pair.audio.api.send(key, request, lambda data: data)  # Use the single-request transport without retries.
     if isinstance(response, str):  # The transport returns sanitized HTTP errors.
         return response  # Stop on 429 or any other HTTP failure.
     cues = pair.pilot.decode_response(response)  # Check completion and print numeric usage only.
     if isinstance(cues, str):  # A malformed or incomplete answer cannot become a checkpoint.
+        if cues == "CHECK: output token limit reached.":  # Separate truncation from rate limiting.
+            if path == recovery:  # Do not keep sending the same large request.
+                return f"{cues} Stop and review shorter windows for clip {number}."  # Prevent a retry loop.
+            return f"{cues} Check free quota before --live --recover {number}."  # Require a new explicit choice.
         return cues  # Stop at this clip.
     if not cues:  # An empty answer may indicate missing speech.
         return "CHECK: no speech returned. Review this clip before retrying."  # Do not silently skip it.
@@ -108,9 +126,20 @@ def finalize(folder, bounds, ready, joined):  # Never publish partial lecture re
 
 
 # Limit requests, space them out and retain progress through quota stops.
-def run(folder, live, limit, rpm):  # Default invocation is a no-cost status check.
+def run(folder, live, limit, rpm, recover=None):  # Default invocation is a no-cost status check.
     bounds, ready, pending, joined = inspect_run(folder)  # No credentials until all checks pass.
     selected = list(pending)[:limit]  # Cap this run even when many clips remain.
+    if recover is not None:  # Restrict recovery to exactly one pending clip.
+        if recover not in pending:  # Never replay a successful clip or advance to a different one.
+            return f"SKIP: clip {recover} is already saved. No request sent."  # No key prompt.
+        selected = [recover]  # Exclude every other pending item.
+        data, _ = pair.read_wav(folder, f"clip-{recover:03d}.wav", *bounds[recover])  # Rebuild the specified payload.
+        request = pair.request_for(recover, data, bounds)  # Start with the normal settings.
+        normal, recovery = paths(folder, recover, request, bounds)  # Derive the recovery identity.
+        if normal != pending[recover]:  # Verify the source has not changed during inspection.
+            return "CHECK: input changed. Inspect again."  # Stop before any uploads.
+        pending = {**pending, recover: recovery}  # Leave the inspected queue unchanged during preview.
+        print(f"Recovery clip {recover} | maximum output {RECOVERY_CAP} tokens | one request at most")  # Preview the limit.
     print(f"Verified {len(ready)}/{COUNT} checkpoints | {len(pending)} pending | next {selected}")  # Show exactly which clips can be sent.
     if selected:  # Complete runs rebuild the draft without credentials.
         if not live or not sys.stdin.isatty():  # Protect automated and offline use.
@@ -140,7 +169,9 @@ def main():  # Keep live execution opt-in.
     parser = argparse.ArgumentParser(description=__doc__)  # Explain offline operation.
     parser.add_argument("--run", help="Folder name under .local-audio")  # Choose among multiple exports.
     parser.add_argument("--live", action="store_true")  # Require explicit uploads.
-    parser.add_argument("--limit", type=int, choices=range(1, 28), default=3)  # Start with three missing clips.
+    selection = parser.add_mutually_exclusive_group()  # Select a normal batch or a single recovery.
+    selection.add_argument("--recover", type=int, choices=range(1, COUNT + 1), help="One truncated clip only")  # Preview unless live.
+    selection.add_argument("--limit", type=int, choices=range(1, 28), default=3)  # Start with three missing clips.
     parser.add_argument("--rpm", type=int, choices=range(1, 11), default=6)  # Local ceiling for this runner.
     args = parser.parse_args()  # No command-line key parameter.
     folders = [p for p in chunks.ROOT.glob("run-*") if p.is_dir() and (not args.run or p.name == args.run)]  # Restrict to local exports.
@@ -148,14 +179,14 @@ def main():  # Keep live execution opt-in.
         return "CHECK: select one local export with --run run-NAME."  # Do not upload anything.
     folder = folders[0]  # Use one private directory.
     if not args.live:  # Allow status inspection without creating a lock.
-        return run(folder, False, args.limit, args.rpm)  # Never send credentials.
+        return run(folder, False, args.limit, args.rpm, args.recover)  # Never send credentials.
     lock = folder / "batch.lock"  # Block duplicate live commands in this run.
     try:  # Create exclusively before checking the queue.
         lock.touch(exist_ok=False)  # A second process must stop here.
     except FileExistsError:  # Another job may be in progress.
         return "CHECK: batch.lock exists. Confirm the previous worker has stopped."  # Never remove another worker's lock.
     try:  # Keep the lock until all writes have finished.
-        return run(folder, True, args.limit, args.rpm)  # Enforce consent and request limits.
+        return run(folder, True, args.limit, args.rpm, args.recover)  # Enforce consent and request limits.
     finally:  # Release on handled errors and normal cancellation.
         lock.unlink()  # Remove only this process's marker.
 

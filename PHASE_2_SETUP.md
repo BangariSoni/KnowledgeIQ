@@ -463,7 +463,7 @@ From the activated environment in the repository root run `python -m tools.lectu
 
 Use the approved personal project only. Before each live batch check [Free Tier pricing](https://ai.google.dev/gemini-api/docs/pricing) and [active project limits](https://aistudio.google.com/rate-limit) for Gemini 3.1 Flash-Lite. Confirm billing is disabled and there is room for request and token usage. Other clients may share the quota. Cancel if uncertain. The program cannot inspect account billing or remaining quota.
 
-Run `python -m tools.lecture_batch --live --limit 3` in a private terminal. Check the displayed selection, confirm with yes and enter the key privately. The first batch sends at most three individual WAVs and no original video. Default pacing waits 10.1 seconds after each response before the next call in that batch. Use a lower `--rpm` when necessary. Each model response has a 2,048-token output cap. Pacing is local and cannot guarantee provider capacity.
+Run `python -m tools.lecture_batch --live --limit 3` in a private terminal. Check the displayed selection, confirm with yes and enter the key privately. The first batch sends at most three individual WAVs and no original video. Default pacing waits 10.1 seconds after each response before the next call in that batch. Use a lower `--rpm` when necessary. Standard requests use a 2,048-token output cap. Pacing is local and cannot guarantee provider capacity.
 
 ### Step 3 · Checkpoint and resume
 
@@ -478,3 +478,14 @@ Run `python -m tools.lecture_batch --live --limit 3` in a private terminal. Chec
 Once all 29 clips validate, the tool reuses the approved pair, restores absolute timestamps and checks overlapping captions. It writes a local lecture-review.json under the ignored run folder. Earlier drafts and checkpoints remain private plaintext. The offline command can rebuild the draft from complete checkpoints. Load the original MP4 in section 13 of the [HTML guide](PHASE_2_AUDIO.html#batch), then open the full draft in section 15. Review conflicts, omissions, boundary words and previously skipped quiet intervals. A complete checkpoint count alone cannot prove transcript quality.
 
 **Offline evidence** — All 61 tests passed, including [batch tests](tests/test_lecture_batch.py) for cancellation, the three-call cap, pacing, invalid timestamps, quota interruption, resume and full merge. An isolated copy of the export also passed a simulated 3 + 24 run and offline replay with the reviewed pair preserved. Simulated replies do not count toward live completion.
+
+## 18. Recover one truncated clip
+
+The first live batch saved clips 1 and 2 with 7 and 13 cues. Their 1,876 and 2,164 total tokens sum to the 4,040 shown by offline inspection. Clip 3 returned MAX_TOKENS after 3,695 total tokens. The batch therefore reported 7,735 tokens across three attempts. Total usage includes input. The output cap applies to generation only. A truncated result cannot safely be treated as complete.
+
+1. Run `python -m tools.lecture_batch --recover 3` locally. Verify 4/29 saved, 25 pending and next [3]. This preview never sends audio.
+2. Check the unbilled Free Tier project and remaining quota. If eligible, run `python -m tools.lecture_batch --live --recover 3` once. This opt-in experiment doubles the output allowance to 4,096 for one request only. It cannot guarantee completion. Enter the key privately.
+3. Run `python -m tools.lecture_batch` offline. After success expect 5/29 and clips 4, 5 and 8 next. The scanner recognizes both request fingerprints. Repeating recovery for a saved clip skips it. The standard cap and the four valid checkpoints remain unchanged.
+4. Stop on a second truncation and inspect shorter windows before further calls. For HTTP 429 wait for quota. The saved token subtotal excludes unsuccessful attempts.
+
+An isolated simulation verified the five-checkpoint state and a skipped duplicate recovery. The real recovery remains pending.

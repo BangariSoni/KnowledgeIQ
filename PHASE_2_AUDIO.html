@@ -113,6 +113,13 @@ fieldset{min-width:0;border:1px solid #ccd}button{font:inherit;background:#00645
 </ol>
 <p>The review draft covers retained audio only. Quiet exclusions and transcript accuracy still require listening. Keep all local files private.</p>
 </section>
+<section id="recovery">
+<h2>18 · Recover clip 3</h2>
+<p>Clips 1 and 2 saved 20 cues. The batch used 7,735 reported tokens including the truncated third response. Four of 29 transcripts are saved.</p>
+<ol><li>Preview <code>python -m tools.lecture_batch --recover 3</code>. Only clip 3 should appear.</li>
+<li>After confirming free quota and disabled billing, run <code>python -m tools.lecture_batch --live --recover 3</code> once. Its output cap is 4,096 tokens. Standard jobs keep 2,048.</li>
+<li>Check <code>python -m tools.lecture_batch</code> for five saved transcripts. Stop on another truncation and review shorter windows.</li></ol>
+</section>
 <script>
 // Keep the selected file local and enable playback only after checking its duration.
 const file = document.querySelector('#file');
