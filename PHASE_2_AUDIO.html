@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KnowledgeIQ · Phase 2 audio lab</title>
+<style>
+body{margin:auto;max-width:48rem;padding:4vw;font:1.05rem/1.6 system-ui;color:#112e40;background:#fafbf8}
+h1,h2{line-height:1.2}strong,a{color:#00645d}section{padding:1.25rem;margin:1rem 0;background:white;border-left:4px solid #00867a}
+code{overflow-wrap:anywhere;background:#edf4f5;padding:.2rem}small{letter-spacing:.1em}table{width:100%;text-align:left;border-collapse:collapse}td,th{border-bottom:1px solid #ccd;padding:.4rem}
+</style>
+<main>
+<small>KNOWLEDGEIQ / PHASE 2 / AUDIO</small>
+<h1>Can we find the spoken answer?</h1>
+<section>
+<h2>10 · One live cue passed</h2>
+<p>Run <code>python -m tools.gemini_audio</code> to check the eight-second sample offline. The completed live run used 296 total tokens with Gemini 3.1 Flash-Lite. No repeat request is needed.</p>
+<blockquote>“At Northstar, Priya checks 15 renewals.”</blockquote>
+<p>Gemini received the recording without the reference caption. The local checker accepted 15 for fifteen and verified the full sentence.</p>
+<table><tr><th>Point</th><th>Caption</th><th>Gemini</th><th>Error</th></tr>
+<tr><td>Start</td><td>1.100 s</td><td>1.259 s</td><td>159 ms late</td></tr>
+<tr><td>End</td><td>4.000 s</td><td>3.979 s</td><td>21 ms early</td></tr></table>
+<p>Both errors fit the 500 ms pilot tolerance. Test playback with a short lead-in to avoid clipping the first word.</p>
+</section>
+<section>
+<h2>11 · Local capacity</h2>
+<ol><li>Run <code>.\tools\measure_audio.ps1</code> in Windows PowerShell. Supply <code>-FFmpeg</code> with the executable path if needed.</li>
+<li>Count bytes as FFmpeg streams audio. Each second contains 16,000 samples at two bytes each.</li>
+<li>Compare the short clip and an hour of generated tone. Both runs used zero provider requests.</li></ol>
+<table><tr><th>Audio</th><th>Raw bytes</th><th>Elapsed</th></tr>
+<tr><td>8 s clip</td><td>256,000</td><td>99 ms</td></tr>
+<tr><td>1 h tone</td><td>115,200,000</td><td>854 ms</td></tr></table>
+<p><strong>Next</strong> — Use <code>-InputFile</code> with an approved local lecture outside Git. The generated tone only checks audio streaming. Full ingestion, token usage and worker memory remain open.</p>
+</section>
+<a href="PHASE_2_SETUP.md">Setup guide</a> · <a href="CHECKLIST.md">Delivery checklist</a>
+</main></html>

@@ -336,4 +336,31 @@ The [probe](tools/atlas_hybrid.py) prints the original RRF result beside the new
 5. Compare the single returned interval against [the reference](samples/feasibility/northstar.vtt). Expect “At Northstar, Priya checks fifteen renewals.” from 1.100 to 4.000 seconds. The verifier accepts 15, ignores case and punctuation, and rejects fifty. It requires a positive reported token count and both boundaries within 0.5 seconds. This tolerance is a pilot choice for this clip.
 6. Report only the synthetic transcript, model, tokens, boundary errors and final status. For CHECK inspect the failed criterion before spending more quota. For HTTP 429 wait for free quota. Never share keys or enable billing.
 
-**Live result pending.** R1-09 still needs longer and varied media, silent recordings, failure handling and playback verification.
+### Live transcription result
+
+The owner confirmed READY locally and PASS with `gemini-3.1-flash-lite` in one live request using 296 total tokens. The single returned cue read “At Northstar, Priya checks 15 renewals.” Both critical words matched after numeric normalization.
+
+| Boundary | Caption | Gemini | Difference |
+|---|---:|---:|---:|
+| Start | 1.100 s | 1.259 s | 159 ms late |
+| End | 4.000 s | 3.979 s | 21 ms early |
+
+Both errors are within 500 ms. A player seeking exactly to the detected start could clip the first syllable. During R1-09 test a short playback lead-in while preserving the original citation offsets. Longer speech, silent files, mixed accents and failure handling remain open. The total includes the prompt and response, so multiplying 296 by 450 would misrepresent hourly demand.
+
+## 11. Local audio capacity
+
+[HTML walkthrough](PHASE_2_AUDIO.html) · [Windows measurement tool](tools/measure_audio.ps1)
+
+1. Start with an approved local MP4 or MOV. Use the bundled short sample first. If FFmpeg is on PATH, run `.\tools\measure_audio.ps1` from the repository root. Otherwise pass `-FFmpeg` with the installed executable path.
+2. The tool decodes the first audio track to 16 kHz mono signed 16-bit PCM. It reads up to 64 KiB at a time and discards each block. An hour produces 16,000 × 2 × 3,600 = 115,200,000 raw bytes. Streaming avoids holding that entire output in memory.
+3. Read the input size, decoded size, audio duration, elapsed time and observed FFmpeg peak working set. Elapsed time includes process startup and streaming. Windows peak memory is polled at most every 100 ms during reads and may miss the final peak. It excludes PowerShell and any future worker.
+4. Run the same command with `-InputFile 'D:\Approved\lecture.mp4'` after replacing the example with an authorized local path outside Git. Share only the numeric summary. No credentials, network services or cloud storage are required.
+
+| Local input | Input bytes | PCM bytes | Audio seconds | Elapsed | Observed FFmpeg peak bytes |
+|---|---:|---:|---:|---:|---:|
+| Northstar MP4 | 34,705 | 256,000 | 8 | 99 ms | 19,681,280 |
+| Temporary PCM MOV, 440 Hz tone | 115,201,137 | 115,200,000 | 3,600 | 854 ms | 18,960,384 |
+
+Both byte counts matched and the PDF negative test failed as intended. The WAV from step 10 includes 44 extra header bytes. The temporary tone was generated with FFmpeg using `-f lavfi -i "sine=frequency=440:sample_rate=16000:duration=3600" -c:a pcm_s16le` and removed after testing. Both runs used zero provider requests and tokens.
+
+**Remaining evidence** — The tone is already PCM and contains no speech or video. Its speed cannot predict lecture processing. Measure an authorized real file locally next. Once the worker exists, separately measure extraction, transcription, embedding and indexing together, including request counts, tokens, elapsed time and whole-worker memory. Verify free quota and content permission before any hosted processing. The short Gemini probe accepts only the pinned sample.
