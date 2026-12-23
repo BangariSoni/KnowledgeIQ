@@ -397,3 +397,32 @@ The retry used 719 tokens. Three cues passed the structural checks. The two atte
 3. A local FFmpeg scan at −40 dBFS with 0.4 seconds minimum quiet duration found quiet audio from 30:03.528 to 30:05.013. Cue 1 starts at 30:03.793. Listen for a timing mismatch. Amplitude alone cannot identify words.
 4. Play across 30:20. The last cue ends at 30:19.463 with an unfinished phrase. The next detected quiet interval starts at 30:20.518. Determine whether speech crosses the cut. If so, test moving the cut to a nearby pause or using overlap with duplicate removal during R1-09.
 5. Record only timing and quality findings. Playback verification and end-to-end capacity remain open. No new hosted request is needed.
+
+## 14. Silence detection, pause-aware cuts and overlap
+
+The owner confirmed the three pilot cues matched playback with no observed omissions in the excerpt. The final sentence continued beyond 30:20. This motivated checking boundaries against the original recording. No additional hosted requests were made.
+
+1. **Decode once.** The [local tool](tools/lecture_chunks.py) reads the first audio stream, mixes to mono and resamples to 16 kHz. It uses temporary signed 16-bit PCM on disk so the detector and WAV writer share a time base. Allow about 160 MB of free space for this recording during one run. The temporary PCM is removed on exit.
+2. **Measure quiet periods.** FFmpeg detected 326 intervals of at least 400 ms below −50 dBFS. This more conservative threshold than the exploratory −40 dBFS scan helps retain softer sounds. Six intervals lasted at least 10 seconds. Skip only their interiors and preserve 500 ms next to retained sound. Low volume cannot prove absence of speech. Review skipped spans before relying on complete coverage.
+3. **Choose cuts.** Aim for 60 seconds from each previous cut. If more than 70 seconds remain, prefer the nearest pause midpoint within 10 seconds of the target, leaving at least 10 seconds for the tail. Without a suitable pause, mark a forced cut. Region ends can be shorter. Here all 24 internal cuts used pauses across five retained regions.
+4. **Keep context.** Each core is a unique interval. Neighboring WAVs add 1 second per side at internal cuts, sharing 2 seconds. Never extend through a skipped gap. Each clip may reach 72 seconds including context. These are local trial settings. The 20-second hosted probe and its output cap have not been validated for longer windows.
+5. **Restore timestamps.** Add the WAV start in milliseconds to the local cue offset. Use the core containing the absolute midpoint for consistently aligned duplicates. An exact boundary belongs to the later core. The [tests](tests/test_lecture_chunks.py) check both sides of a cut. This rule requires matching timing across windows. If only one window recognizes a word or timestamps drift, reconcile the two transcripts before dropping anything.
+6. **Check results.** The tool verifies skipped ranges, reads back each WAV and compares repeated samples. A separate decode using the same filter order matched all retained cores byte for byte. A different conversion order did not give identical PCM. Use the same settings for waveform comparisons. All 48 offline tests passed.
+
+| Measurement | Result |
+|---|---:|
+| Source duration | 55:38.132 |
+| Unique retained audio | 26:51.257 |
+| Excluded quiet audio | 28:46.875 |
+| Repeated context | 00:48.000 |
+| Total across 29 WAVs | 27:39.257 |
+
+**Check the previous cut.** Clip 6 ends at 30:18.675 and clip 7 starts at 30:16.675. The ownership boundary is 30:17.675. The first two reviewed cues belong to clip 6 and the third to clip 7. The latter continues to 31:17.700, so 30:20 is inside one clip. This protects the audio across that cut. Transcription of the continuation remains unverified.
+
+**Reproduce locally** with the installed decoder on PATH or supply its full path below. Each run creates another private folder containing 29 WAVs for these settings and a manifest with absolute millisecond offsets. Keep the folder local. The original recording stays unchanged.
+
+```powershell
+python -m tools.lecture_chunks --ffmpeg "C:\path\to\ffmpeg.exe" --context-ms 1000
+```
+
+Inspect the printed folder under `.local-audio`. The JSON fields `start_ms` and `end_ms` bound the WAV. The `core_` fields exclude shared context. The manifest appears only after successful export. The [HTML lab](PHASE_2_AUDIO.html#chunks) lets you listen across the new boundary with the original recording. No model key is needed.
