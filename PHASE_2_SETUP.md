@@ -381,3 +381,9 @@ Use this result for local extraction planning only. It excludes video frame anal
 3. Check [project limits](https://aistudio.google.com/rate-limit) and [pricing](https://ai.google.dev/gemini-api/docs/pricing). At [32 tokens per second](https://ai.google.dev/gemini-api/docs/audio) allow about 640 audio input tokens plus instructions. Output is capped at 512 tokens. Use only a confirmed unbilled Free Tier project with quota available. Skip if unsure or if the content cannot be shared under the free service terms.
 4. Add `--live` in a private terminal. Confirm the excerpt and project, type yes and enter the key privately. One request sends only the audio excerpt and instructions. There are no retries. The original eight-second synthetic checker remains separate.
 5. Compare the private terminal transcript with local playback. A cue starting 2 seconds into the clip maps to 1,802 seconds in the video. Check technical words, omissions, invented speech and boundary drift. REVIEW means human comparison is pending. Record only usage, cue count and quality findings. Never commit lecture text or keys.
+
+### First lecture response
+
+The owner received HTTP success and 693 total tokens, followed by a generic CHECK during response processing. The tool retained no raw response. The specific cause and transcript quality remain unknown. Local extraction passed again. All 43 offline tests passed, including simulated missing answers, malformed JSON, invalid intervals, private error handling and successful multipart parsing.
+
+The updated prompt specifies ordered, non-overlapping intervals within the clip. After checking unbilled quota, try one live request. For CHECK, stop and record only the diagnostic and usage. For REVIEW, compare private playback and record only the cue count and quality findings. Never interpret a token count as proof of recognized speech.

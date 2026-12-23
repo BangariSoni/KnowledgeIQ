@@ -1,4 +1,6 @@
 # Test the limited lecture pilot without a private video or network access.
+import io  # Capture simulated terminal messages.
+from contextlib import redirect_stdout  # Check that failed responses remain private.
 import unittest  # Use the standard test runner.
 from unittest.mock import patch  # Replace the decoder and provider.
 
@@ -35,3 +37,32 @@ class LectureTests(unittest.TestCase):  # Exercise the local safeguards.
         send.assert_not_called()  # No early request.
         lab.run("ffmpeg", True)  # Simulate a confirmed live call.
         send.assert_called_once()  # No retries.
+
+    # Reproduce successful HTTP responses that contain no usable answer.
+    def test_missing_output(self):  # Token usage alone does not prove completion.
+        log = self.enterContext(redirect_stdout(io.StringIO()))  # Inspect only simulated output.
+        data = {"usageMetadata": {"totalTokenCount": 693}}  # Reuse the measured count.
+        self.assertIn("no usable candidate", lab.evaluate(data))  # No candidates field.
+        self.assertIn("693", log.getvalue())  # Keep the safe usage summary.
+        self.assertIn("blocked", lab.evaluate(dict(data, promptFeedback={"blockReason": "PRIVATE"})))  # Hide provider feedback.
+        self.assertNotIn("PRIVATE", log.getvalue())  # Never echo raw details.
+        for reason, label in [("MAX_TOKENS", "limit"), ("STOP", "parts"), ("OTHER", "normally")]:  # Distinguish completion states.
+            self.assertIn(label, lab.evaluate({"candidates": [{"finishReason": reason}]}))  # Avoid missing-content exceptions.
+
+    # Verify safe diagnostics for malformed transcripts and a successful multipart result.
+    def test_response_validation(self):  # Exercise the actual grading path.
+        log = self.enterContext(redirect_stdout(io.StringIO()))  # Detect leaks from partially valid responses.
+        parts = []  # Simulate changing provider output.
+        data = {"candidates": [{"finishReason": "STOP", "content": {"parts": parts}}]}  # Keep the envelope constant.
+        cue = {"start": 1, "end": 2, "text": "PRIVATE"}  # Use fictional speech.
+        for raw, label in [("", "no usable transcript"), ("PRIVATE", "JSON"), ("[]", "no speech"),  # Check empty and malformed JSON.
+                           ("[{}]", "needs start"), (lab.json.dumps([cue, cue]), "Cue 2 overlaps"),  # Reject incomplete or overlapping cues.
+                           (lab.json.dumps([dict(cue, end=21)]), "Cue 1 must")]:  # Reject out-of-bounds offsets.
+            parts[:] = [{"text": raw}]  # Replace the simulated answer.
+            status = lab.evaluate(data)  # Parse and validate the whole response.
+            self.assertIn(label, status)  # Require a specific diagnostic.
+            self.assertNotIn("PRIVATE", status + log.getvalue())  # No partial transcript on failure.
+        parts[:] = [{"thought": True, "text": "hidden"}, {"text": "["}, {"text": lab.json.dumps(cue) + "]"}]  # Split a valid array.
+        self.assertIn("REVIEW", lab.evaluate(data))  # Keep manual review mandatory.
+        self.assertIn("1801.000-1802.000", log.getvalue())  # Restore the source clock.
+        self.assertNotIn("hidden", log.getvalue())  # Exclude reasoning.

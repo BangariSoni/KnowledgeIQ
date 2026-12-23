@@ -35,33 +35,64 @@ def as_wav(raw):  # Validate the byte count before encoding.
 
 # Restore absolute video times for human review and reject malformed intervals.
 def timeline(cues):  # Expect an ordered array of local speech intervals.
-    if not isinstance(cues, list):  # Reject invalid JSON shapes.
-        raise ValueError("Invalid transcript")  # Require a list even for silence.
-    result = []  # Validate the entire response before displaying it.
-    previous = 0  # Track the previous end time.
-    for cue in cues:  # Check each interval.
-        start, end, text = cue["start"], cue["end"], cue["text"]  # Read the three required fields.
-        if type(start) not in (int, float) or type(end) not in (int, float) or not previous <= start < end <= SECONDS:  # Check bounds.
-            raise ValueError("Invalid cue")  # Stop on overlap, reversal or drift past the clip.
-        if not isinstance(text, str) or not text.strip():  # Require spoken words.
-            raise ValueError("Empty text")  # Reject blank entries.
-        result.append((START + start, START + end, text))  # Restore source offsets in seconds.
-        previous = end  # Advance to the next allowed time.
-    return result  # Return validated intervals.
+    if not isinstance(cues, list):  # Require a list even for silence.
+        raise ValueError("Expected a JSON array.")  # Report only a fixed diagnostic.
+    result = []  # Check the whole response before showing any transcript.
+    previous = 0  # Track the latest accepted end.
+    for number, cue in enumerate(cues, 1):  # Use one-based positions in diagnostics.
+        if not isinstance(cue, dict) or not {"start", "end", "text"} <= cue.keys():  # Require the complete structure.
+            raise ValueError(f"Cue {number} needs start, end and text.")  # Withhold response content.
+        start, end, text = cue["start"], cue["end"], cue["text"]  # Read the validated keys.
+        if type(start) not in (int, float) or type(end) not in (int, float):  # Exclude strings and booleans.
+            raise ValueError(f"Cue {number} needs numeric seconds.")  # Do not guess time units.
+        if not 0 <= start < end <= SECONDS:  # Reject non-finite, reversed or out-of-range times.
+            raise ValueError(f"Cue {number} must satisfy 0 <= start < end <= {SECONDS}.")  # Never clip invalid times.
+        if start < previous:  # Allow adjacent intervals.
+            raise ValueError(f"Cue {number} overlaps or precedes the prior cue.")  # Never silently reorder.
+        if not isinstance(text, str) or not text.strip():  # Require speech text.
+            raise ValueError(f"Cue {number} has missing or blank text.")  # Reject incomplete entries.
+        result.append((START + start, START + end, text))  # Restore video offsets.
+        previous = end  # Advance the boundary.
+    return result  # Every cue passed structural checks.
 
 
-# Display model output privately for comparison with playback.
-def evaluate(data):  # A valid time range alone cannot verify the words.
-    tokens = (data.get("usageMetadata") or {}).get("totalTokenCount")  # Read measured usage.
-    print("Total tokens", tokens if type(tokens) is int else "unavailable")  # Avoid printing provider details.
-    candidate = data["candidates"][0]  # Inspect one response.
-    if candidate.get("finishReason") != "STOP":  # Avoid incomplete output.
-        return "CHECK: incomplete response."  # No retries.
-    parts = candidate["content"]["parts"]  # Get the returned JSON text.
-    cues = timeline(json.loads("".join(p.get("text", "") for p in parts if not p.get("thought"))))  # Validate offsets.
-    for start, end, text in cues:  # Keep the transcript in the private terminal.
-        print(f"{start:.3f}–{end:.3f}s {ascii(text)}")  # Escape terminal controls.
-    return f"REVIEW: compare {len(cues)} cues with playback." if cues else "CHECK: no speech detected."  # Require manual grading.
+# Extract only completed text parts and keep failure reports free of provider payloads.
+def evaluate(data):  # Separate HTTP success from transcript quality.
+    if not isinstance(data, dict):  # Guard the outer response shape.
+        return "CHECK: invalid response object."  # Avoid dumping unexpected data.
+    usage = data.get("usageMetadata")  # Usage can exist even without a transcript.
+    tokens = usage.get("totalTokenCount") if isinstance(usage, dict) else None  # Accept missing usage.
+    print("Total tokens", tokens if type(tokens) is int else "unavailable")  # Report only numeric metadata.
+    candidates = data.get("candidates")  # Check before selecting the first answer.
+    if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):  # Handle missing answers.
+        feedback = data.get("promptFeedback")  # Inspect only whether a block was reported.
+        if isinstance(feedback, dict) and feedback.get("blockReason"):  # Respect provider restrictions.
+            return "CHECK: prompt blocked. Stop here."  # Never echo feedback.
+        return "CHECK: no usable candidate returned."  # Distinguish missing output from silence.
+    candidate = candidates[0]  # Use one answer only.
+    reason = candidate.get("finishReason")  # Inspect completion before parsing JSON.
+    if reason == "MAX_TOKENS":  # Partial JSON is unsafe to index.
+        return "CHECK: output token limit reached."  # Keep the current cap.
+    if reason != "STOP":  # Withhold any other incomplete response.
+        return "CHECK: generation did not finish normally."  # Do not expose raw messages.
+    content = candidate.get("content")  # A completed response may still have no text.
+    parts = content.get("parts") if isinstance(content, dict) else None  # Avoid indexing missing content.
+    if not isinstance(parts, list) or any(not isinstance(p, dict) for p in parts):  # Validate structure.
+        return "CHECK: missing or invalid response parts."  # Avoid partial parsing.
+    texts = [p["text"] for p in parts if "text" in p and not p.get("thought")]  # Ignore internal reasoning.
+    if not all(isinstance(t, str) for t in texts) or not "".join(texts).strip():  # Handle blank output.
+        return "CHECK: no usable transcript text."  # Distinguish blank output from an empty array.
+    try:  # Decode the complete response across parts.
+        decoded = json.loads("".join(texts))  # Keep transcript text local.
+    except (ValueError, RecursionError):  # Avoid echoing provider content in errors.
+        return "CHECK: transcript JSON could not be decoded."  # Never guess missing data.
+    try:  # Validate every cue before printing the first one.
+        cues = timeline(decoded)  # Restore source timestamps.
+    except ValueError as error:  # Only timeline creates these sanitized messages.
+        return f"CHECK: {error}"  # Identify the failing rule.
+    for start, end, text in cues:  # Display private text only after validation.
+        print(f"{start:.3f}-{end:.3f}s {ascii(text)}")  # Escape control characters.
+    return f"REVIEW: compare {len(cues)} cues with playback." if cues else "CHECK: no speech detected."  # Require human review.
 
 
 # Limit processing to a fixed local segment and gate the one external request.
@@ -73,13 +104,16 @@ def run(ffmpeg, live):  # Default to a local check.
     print(f"{SOURCE.name} 30:00–30:20 | {len(clip)} WAV bytes | {audio.api.MODEL}")  # Identify the exact excerpt.
     if not live or not sys.stdin.isatty():  # Avoid sending from automation.
         return "READY: local only. No request sent."  # Stop before credentials.
-    print(audio.PROMPT)  # Show the instruction sent with the audio.
+    request = audio.payload(clip)  # Keep the shared schema and token cap.
+    prompt = audio.PROMPT + f" Use ordered, non-overlapping intervals with 0 <= start < end <= {SECONDS}."  # Specify local bounds.
+    request["contents"][0]["parts"][0]["text"] = prompt  # Change only the lecture instructions.
+    print(prompt)  # Show the instruction sent with the audio.
     if input("Approved clip, unbilled Free Tier and available project quota verified? Type yes: ").strip() != "yes":  # Require opt-in.
         return "SKIP: no request sent."  # Preserve quota.
     key = getpass("Gemini API key (hidden): ").strip()  # Keep the key in memory.
     if not key:  # Allow cancellation.
         return "SKIP: no key supplied."  # No network call.
-    return audio.api.send(key, audio.payload(clip), evaluate)  # One request with the shared output cap.
+    return audio.api.send(key, request, evaluate)  # One request with the shared output cap.
 
 
 if __name__ == "__main__":  # Avoid prompts on import.
