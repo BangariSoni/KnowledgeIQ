@@ -100,6 +100,20 @@ def atlas(test_data=False, experiment=None):  # Default to ping only.
     return "PASS: authenticated ping. Database permissions and indexes not tested."  # Report ping success without claiming write access.
 
 
+# Turn common PyMongo timeout clues into safe advice without displaying private server details.
+def timeout_hint(error):  # Inspect the driver message locally.
+    detail = str(error).lower()  # Match clues without depending on capitalization.
+    if "certificate_verify_failed" in detail or "certificate verify failed" in detail:  # Check trust failures first.
+        return "CHECK: certificate validation failed. Verify the system clock and trusted CA. Keep TLS enabled."  # Preserve TLS.
+    if any(word in detail for word in ("getaddrinfo", "name resolution", "no such host", "nodename")):  # Host lookup failed.
+        return "CHECK: database DNS lookup failed. Verify the Atlas hostname and active network."  # Omit private hostnames.
+    if "ssl" in detail or "tls" in detail:  # A handshake can fail for several reasons.
+        return "CHECK: TLS handshake failed. Check the Atlas IP list and network policy. Keep TLS enabled."  # Avoid guessing a cause.
+    if "refused" in detail or "10061" in detail:  # A quick refusal differs from a silent timeout.
+        return "CHECK: connection refused. Verify cluster status and outbound MongoDB access."  # Suggest scoped checks.
+    return "CHECK: server selection timed out. Verify current IP entry, cluster status and outbound connectivity."  # General fallback.
+
+
 # Ask for consent and convert service failures into safe status messages.
 def run(label, check):  # Receive a display name and a callable.
     if input(f"{label}: confirmed free, unbilled and ready? Type yes to test, Enter to skip: ").strip().lower() != "yes":  # Proceed only after explicit confirmation.
@@ -112,8 +126,8 @@ def run(label, check):  # Receive a display name and a callable.
             result = "CHECK: verify readWrite on knowledgeiq_dev for this database user."  # Suggest checking database permissions.
         else:  # Handle other server rejections.
             result = "CHECK: verify Atlas credentials and database permissions."  # Avoid printing the raw server response.
-    except ServerSelectionTimeoutError:  # Catch an unavailable Atlas server.
-        result = "CHECK: verify cluster readiness, IP access and connectivity."  # Suggest network and cluster checks.
+    except ServerSelectionTimeoutError as error:  # Inspect the driver timeout locally.
+        result = timeout_hint(error)  # Only display a predefined diagnostic.
     except ConfigurationError:  # Handle invalid driver or DNS settings.
         result = "CHECK: verify Atlas hostname, SRV DNS resolution and driver configuration."  # Guide the user toward SRV configuration.
     except ValueError:  # Handle invalid inputs or parsing failures.
@@ -128,10 +142,14 @@ if __name__ == "__main__":  # Run prompts only when launched directly.
     if not sys.stdin.isatty():  # Reject redirected input.
         sys.exit("Run interactively in a private terminal.")  # Avoid collecting secrets from a pipe.
     parser = argparse.ArgumentParser(description=__doc__)  # Use the module overview as CLI help.
-    parser.add_argument("--atlas-data", action="store_true",  # Expose an optional data check.
+    modes = parser.add_mutually_exclusive_group()  # Prevent a ping-only check from enabling writes.
+    modes.add_argument("--atlas-ping", action="store_true", help="Only ping Atlas.")  # Skip Gemini and data operations.
+    modes.add_argument("--atlas-data", action="store_true",  # Expose an optional data check.
                         help="Test a synthetic insert, read and delete in knowledgeiq_dev.")  # Describe its database side effects.
     args = parser.parse_args()  # Read the selected mode.
-    if args.atlas_data:  # Choose the opt-in data path.
+    if args.atlas_ping:  # Isolate basic database connectivity from vector search.
+        run("Atlas", atlas)  # Use the default read-only ping.
+    elif args.atlas_data:  # Choose the opt-in data path.
         print("This creates knowledgeiq_dev.phase2_probes if absent, writes one test record, "  # Explain where the temporary record goes.
               "reads it and removes only that record.")  # Describe cleanup before consent.
         run("Atlas data", lambda: atlas(test_data=True))  # Enable the write check only for this invocation.

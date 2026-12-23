@@ -204,3 +204,11 @@ Run the same command a second time. Expect six records, zero new inserts, no Gem
 **Offline evidence** — [Five mocked tests](tests/test_atlas_vectors.py) cover resume and reuse, incompatible records, asynchronous index creation, four filtered rankings and withholding unexpected results. Live Atlas verification and production requirements R1-12 through R1-15 remain separate. Next compare Atlas keyword retrieval with these results before deciding whether hybrid ranking helps.
 
 **Teach back** — Why is a query stored separately from searchable passages? Why should permission filtering happen before ranking? What does zero new records on a second run tell us about repeatability?
+
+### Troubleshooting a timeout before vector storage
+
+A server selection timeout means PyMongo could not select a suitable database server within its wait limit. A working Atlas website or an older successful test cannot establish current database connectivity.
+
+1. Confirm the correct Free cluster is available in the KnowledgeIQ project. Check Database & Network Access → IP Access List. If your current public IP is missing or a temporary entry expired, add just the current IP and wait for Active. Never use 0.0.0.0/0.
+2. Run `.\.venv\Scripts\python.exe tools\check_connections.py --atlas-ping` from the repository root. This runs no Gemini calls, inserts or index operations. Enter the original database credentials only at the hidden prompts.
+3. On PASS, rerun `.\.venv\Scripts\python.exe -m tools.atlas_vectors`. On CHECK, keep TLS validation enabled and share only the redacted status line. Review [MongoDB troubleshooting](https://www.mongodb.com/docs/atlas/troubleshoot-connection/) for network or DNS issues.
