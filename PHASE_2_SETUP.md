@@ -363,4 +363,13 @@ Both errors are within 500 ms. A player seeking exactly to the detected start co
 
 Both byte counts matched and the PDF negative test failed as intended. The WAV from step 10 includes 44 extra header bytes. The temporary tone was generated with FFmpeg using `-f lavfi -i "sine=frequency=440:sample_rate=16000:duration=3600" -c:a pcm_s16le` and removed after testing. Both runs used zero provider requests and tokens.
 
-**Remaining evidence** — The tone is already PCM and contains no speech or video. Its speed cannot predict lecture processing. Measure an authorized real file locally next. Once the worker exists, separately measure extraction, transcription, embedding and indexing together, including request counts, tokens, elapsed time and whole-worker memory. Verify free quota and content permission before any hosted processing. The short Gemini probe accepts only the pinned sample.
+**Remaining evidence** — The tone is already PCM and contains no speech or video. Its speed cannot predict lecture processing. The local recording check below covers extraction. Once the worker exists, separately measure extraction, transcription, embedding and indexing together, including request counts, tokens, elapsed time and whole-worker memory. Verify free quota and content permission before any hosted processing. The short Gemini probe accepts only the pinned sample.
+
+### Real recording result
+
+1. FFprobe reported 3,338.132 seconds of 48 kHz stereo AAC in a 363,183,969-byte MP4. We used audio duration because video and audio tracks can end at slightly different times.
+2. FFmpeg converted the entire audio track to 16 kHz mono PCM in 3.623 seconds. The observed peak working set was 35,106,816 bytes (33.48 MiB). The tool discarded each block. No decoded file was saved.
+3. Check completeness by multiplying 3,338.132 seconds by 32,000 bytes per second. The expected 106,820,224 bytes matched the measured output exactly. This verifies duration coverage for this file. It cannot establish speech recognition accuracy.
+4. Provider requests and tokens were both zero. The real recording stays local. Root-level MP4 files are ignored by Git. Keep private media outside the repository when possible.
+
+Use this result for local extraction planning only. It excludes video frame analysis, hosted inference and database operations. For end-to-end testing choose material explicitly cleared for hosted processing and confirm free quota first.

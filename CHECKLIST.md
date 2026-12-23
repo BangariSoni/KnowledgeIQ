@@ -53,7 +53,8 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Live hybrid comparison — the owner confirmed the offline rankings for both roles. Q1 tied and Q2 selected field. Q3 remains a text-only access check.
 - [x] [Release 1 retrieval decision](PHASE_2_SETUP.md#release-1-retrieval-decision) — replay selects review for prose and field for the exact identifier. Broader evaluation remains under R1-15.
 - [x] [Local capacity check](PHASE_2_SETUP.md#11-local-audio-capacity) — streamed the short MP4 and a temporary one-hour synthetic tone, checked byte counts and rejected invalid media. Zero provider requests. [HTML report](PHASE_2_AUDIO.html)
-- [ ] Capacity — measure a real permitted one-hour recording end to end, including tokens, requests, peak memory and elapsed time.
+- [x] [Real recording extraction](PHASE_2_SETUP.md#real-recording-result) — decoded 55 min 38.132 s of stereo AAC in 3.623 s with 35,106,816 bytes observed FFmpeg peak memory. No provider calls.
+- [ ] Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
 - [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
 

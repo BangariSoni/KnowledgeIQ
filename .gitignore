@@ -3,3 +3,6 @@
 !.env.example
 .venv/
 __pycache__/
+
+# Keep local training videos out of commits while retaining sample fixtures.
+/*.mp4
