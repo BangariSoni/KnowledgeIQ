@@ -1,6 +1,6 @@
 # Stage immutable chunk generations and search only the current authorized MongoDB versions.
 import json  # Canonicalize identities for deterministic keys.
-from collections.abc import Sequence  # Require ordered chunk batches.
+from collections.abc import Callable, Sequence  # Require ordered chunk batches.
 from dataclasses import asdict, dataclass  # Persist complete citation metadata.
 from hashlib import sha256  # Separate versions and index profiles.
 from uuid import uuid4  # Generate fresh concurrency revisions.
@@ -10,10 +10,18 @@ from pymongo.database import Database  # Receive the existing pooled database ha
 from pymongo.errors import DuplicateKeyError  # Detect competing document activation.
 
 from knowledgeiq.chunking import Chunk  # Require the original R1-11 chunk manifest.
-from knowledgeiq.embeddings import EmbeddedChunk, Embedding, Reply, Space, validate  # Validate before storage.
+from knowledgeiq.embeddings import (  # Use the existing embedding contracts.
+    EmbeddedChunk,  # Pair evidence with its vector.
+    Embedding,  # A tagged vector.
+    EmbeddingRun,  # Budgeted query adapter.
+    Reply,  # Raw coordinates to validate.
+    Space,  # Compatible embedding profile.
+    validate,  # Check dimensions and values.
+)  # Validate before storage.
 from knowledgeiq.evidence import Origin  # Require trusted document versions.
 from knowledgeiq.storage.catalog import Scope, identifier  # Scope every operation.
 
+from . import keywords  # Independent text ranking and index readiness.
 from .vector_schema import INDEX, check_target, verify_index  # Share the schema contract.
 
 CHUNK = TypeAdapter(Chunk)  # Reconstruct nested tuples from MongoDB arrays.
@@ -162,10 +170,62 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
         query: Embedding,  # Tagged query vector.
         limit: int = 5,  # Small default result set.
     ) -> list[Hit]:  # Use small exact top-k queries for the pilot.
+        vector = self.coordinates(query)  # Refuse incompatible vectors before database work.
+        return self._rank(scope, current, limit, lambda ids: pipeline(vector, scope, ids, limit))  # Existing API.
+
+    # Embed the question once, only after establishing a live grant for the selected run.
+    def semantic(  # Require explicit provider injection and budget through R1-12.
+        self,  # Current repository.
+        scope: Scope,  # Fresh grants.
+        current: Sequence[Origin],  # Approved versions.
+        question: str,  # Natural language input.
+        run: EmbeddingRun,  # Explicit query provider and budget.
+        limit: int = 5,  # Inputs.
+    ) -> list[Hit]:  # Return original cited chunks.
+        if run.space != self.space:  # Never spend a request on an incompatible profile.
+            raise ValueError("Embedding profile mismatch.")  # Fail before provider work.
+
+        # Delay query preparation until the permitted generations have been resolved.
+        def stages(ids: list[str]) -> list[dict]:  # Only called with a live origin.
+            vector = self.coordinates(run.query(question, scope))  # One validated query embedding.
+            return pipeline(vector, scope, ids, limit)  # Use native cosine ranking.
+
+        return self._rank(scope, current, limit, stages, run.current)  # Bind the provider to an active origin.
+
+    # Retrieve words or an ordered phrase without loading an embedding provider.
+    def keyword(  # The caller chooses the matching mode explicitly.
+        self,  # Current repository.
+        scope: Scope,  # Fresh grants.
+        current: Sequence[Origin],  # Approved versions.
+        query: str,  # Plain search text.
+        limit: int = 5,  # Maximum hits.
+        *,  # Require a named mode.
+        phrase: bool = False,  # Text inputs.
+    ) -> list[Hit]:  # Keep text scores separate from cosine scores.
+        if not isinstance(query, str) or not query.strip() or len(query) > 4096 or type(phrase) is not bool:  # Bound.
+            raise ValueError("Invalid keyword request.")  # Do not echo private input.
+
+        # Confirm independent text readiness only for authorized searches.
+        def stages(ids: list[str]) -> list[dict]:  # No vector query or provider call.
+            index = next(iter(self.db.chunks.list_search_indexes(keywords.INDEX)), None)  # Read only.
+            if not keywords.ready(index):  # Avoid treating an outage as missing evidence.
+                raise RuntimeError("Keyword index unavailable.")  # Let the caller report degraded service.
+            return keywords.pipeline(query, scope, ids, limit, phrase)  # Apply filters inside search.
+
+        return self._rank(scope, current, limit, stages)  # Recheck candidates before disclosure.
+
+    # Share permission checks and revision validation across both ranking methods.
+    def _rank(  # Build a pipeline only after authorization.
+        self,  # Current database.
+        scope: Scope,  # Fresh grants.
+        current: Sequence[Origin],  # Trusted versions.
+        limit: int,  # Bounded result count.
+        stages: Callable[[list[str]], list[dict]],  # Turn permitted generations into a query.
+        required: Origin | None = None,  # Optional provider authorization anchor.
+    ) -> list[Hit]:  # Return only unchanged approved evidence.
         if type(limit) is not int or not 1 <= limit <= 50:  # Avoid unbounded reads.
             raise ValueError("Limit must be between 1 and 50.")  # Explicit upper bound.
-        vector = self.coordinates(query)  # Refuse incompatible vectors before database work.
-        allowed = {}  # Resolve current document versions before vector ranking.
+        allowed = {}  # Resolve current document versions before either ranking path.
         for origin in current:  # Skip denied candidates even if a caller accidentally included them.
             if origin.tenant != scope.tenant or origin.source_id not in scope.sources:  # No unauthorized read.
                 continue  # Never widen the filter.
@@ -173,10 +233,12 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
             head = self.db.vector_heads.find_one(key)  # Only an active exact version may contribute.
             if head:  # Withhold a requested new version that is not ready.
                 allowed[head["generation"]] = (origin, head["revision"])  # Record the observed revision.
-        if not allowed:  # Empty or stale scope.
-            return []  # Never issue an unfiltered vector search.
+        if not allowed or (  # Never issue a broad query.
+            required is not None and all(origin != required for origin, _ in allowed.values())  # Require a live origin.
+        ):  # Empty or stale scope.
+            return []  # Never issue an unfiltered search.
         hits = []  # Withhold results until rechecked.
-        for row in self.db.chunks.aggregate(pipeline(vector, scope, list(allowed), limit)):  # Rank permitted rows.
+        for row in self.db.chunks.aggregate(stages(list(allowed))):  # Rank permitted rows.
             generation = row["generation"]  # Identify the candidate document.
             if generation not in allowed:  # Defense in depth.
                 continue  # Never release an unexpected generation.

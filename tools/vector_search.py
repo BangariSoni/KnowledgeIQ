@@ -1,5 +1,6 @@
 # Exercise native MongoDB Vector Search against disposable loopback data, without Gemini or cloud credentials.
 import argparse  # Require a local port instead of accepting an arbitrary connection string.
+from collections.abc import Callable  # Share the loopback runner across local checks.
 from time import monotonic, sleep  # Wait for the asynchronous search index with a deadline.
 from uuid import uuid4  # Keep independent demo runs isolated.
 
@@ -48,7 +49,7 @@ def publish(store: VectorStore, scope: Scope, build: Build) -> None:  # Bound th
 # Fail explicitly when the observed database behavior differs from the expected result.
 def require(ok: bool) -> None:  # Use checks that also run with optimized Python.
     if not ok:  # Never print a false PASS.
-        raise RuntimeError("Unexpected vector search result.")  # Keep fixture content private.
+        raise RuntimeError("Unexpected retrieval result.")  # Keep fixture content private.
 
 
 # Verify ranking, publication, isolation and withdrawal on the real search engine.
@@ -98,7 +99,7 @@ def verify(client: MongoClient) -> None:  # This walkthrough never touches user 
 
 
 # Accept only an explicit local port for the disposable demonstration.
-def main() -> int:  # No Atlas connection string or Gemini key accepted.
+def local_check(check: Callable[[MongoClient], None]) -> int:  # No Atlas connection string or Gemini key accepted.
     parser = argparse.ArgumentParser()  # Document the isolated run.
     parser.add_argument("--port", type=int, required=True)  # Never guess a database port.
     port = parser.parse_args().port  # Use only the selected loopback listener.
@@ -106,7 +107,7 @@ def main() -> int:  # No Atlas connection string or Gemini key accepted.
         parser.error("Choose a valid port.")  # Stop before connecting.
     try:  # Close the test client even when the index is not ready.
         with MongoClient("127.0.0.1", port, directConnection=True, timeoutMS=15000) as client:  # Loopback only.
-            verify(client)  # Run the complete storage lifecycle.
+            check(client)  # Run the complete storage lifecycle.
     except (PyMongoError, ValueError, TimeoutError, RuntimeError) as error:  # No credentials in diagnostics.
         print("CHECK", type(error).__name__, getattr(error, "code", None), "Check local index setup.")  # Hint.
         return 1  # No false success after a failed check.
@@ -114,4 +115,4 @@ def main() -> int:  # No Atlas connection string or Gemini key accepted.
 
 
 if __name__ == "__main__":  # No database operations on import.
-    raise SystemExit(main())  # Propagate the result to PowerShell.
+    raise SystemExit(local_check(verify))  # Propagate the result to PowerShell.
