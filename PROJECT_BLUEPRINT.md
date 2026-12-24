@@ -5,11 +5,11 @@
 
 Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.
 
-**Status** — 11 of 92 milestones verified. 81 remain pending. R1-13 vector storage and search passed locally. R1-12 offline SDK checks passed. Hosted verification remains paused. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [R1-05 MongoDB](R1_05_MONGODB.md) · [R1-06 sources](R1_06_SOURCES.md) · [R1-07 inventory](R1_07_INVENTORY.md) · [R1-08 extraction](R1_08_EXTRACTION.md) · [R1-10 evidence](R1_10_EVIDENCE.md) · [R1-11 chunking](R1_11_CHUNKING.md) · [R1-12 embeddings](R1_12_EMBEDDINGS.md) · [R1-13 vector search](R1_13_VECTORS.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
+**Status** — 11 of 92 milestones verified. 81 remain pending. R1-13 verified locally. R1-14 keyword search and simulated semantic integration passed. Real paraphrase validation is pending. R1-12 offline SDK checks passed. Hosted verification remains paused. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [R1-05 MongoDB](R1_05_MONGODB.md) · [R1-06 sources](R1_06_SOURCES.md) · [R1-07 inventory](R1_07_INVENTORY.md) · [R1-08 extraction](R1_08_EXTRACTION.md) · [R1-10 evidence](R1_10_EVIDENCE.md) · [R1-11 chunking](R1_11_CHUNKING.md) · [R1-12 embeddings](R1_12_EMBEDDINGS.md) · [R1-13 vector search](R1_13_VECTORS.md) · [R1-14 retrieval](R1_14_RETRIEVAL.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
 
 | Delivery checklist | Verified | Pending | Next checkpoint |
 |---|---|---|---|
-| Release 1 | 11 / 27 | 16 | R1-14 retrieval · R1-12 hosted paused · G1 open |
+| Release 1 | 11 / 27 | 16 | R1-14 in progress · R1-12 hosted paused · G1 open |
 | Release 2 | 0 / 65 | 65 | After the Release 1 gate |
 
 **How to maintain this record** — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.
@@ -291,7 +291,7 @@ Return validation errors for malformed inputs, authentication challenges for mis
 |---|---|---|---|
 | R1-12 | In progress | Integrate hosted embeddings for passages and queries | Validate compatible model, dimension, batching, retries and usage accounting |
 | R1-13 | Verified | Persist versioned chunks and establish vector search | Retrieve a known passage and exclude stale or out-of-scope records |
-| R1-14 | Pending | Add independent semantic and keyword search paths | A paraphrase and an exact procedure name each locate the expected passage |
+| R1-14 | In progress | Add independent semantic and keyword search paths | A paraphrase and an exact procedure name each locate the expected passage |
 | R1-15 | Pending | Compare hybrid fusion with both baselines | Save ranked results, recall and latency. Record which configuration wins and why |
 | R1-16 | Pending | Generate concise answers from selected evidence via Gemini | Answer a cross-file question with structured claims and no unverified sources |
 | R1-17 | Pending | Validate evidence and enforce abstention | Reject invented IDs, a missing version number and an unrelated question |
@@ -570,7 +570,7 @@ Provider terms and service limits change. Recheck the primary sources at feasibi
 - [Microsoft Graph change tracking](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0) and [selected SharePoint permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) and [Render free service behavior](https://render.com/docs/free)
 
-**Next action** — Prepare R1-14 retrieval checks offline. R1-09 and R1-12 hosted work remain paused.
+**Next action** — Prepare the R1-15 offline comparison while real R1-14 paraphrase validation remains pending. R1-09 and R1-12 hosted work remain paused.
 
 ## 14 · Phase 1 — Product discovery
 

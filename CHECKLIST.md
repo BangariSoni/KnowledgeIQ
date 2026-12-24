@@ -2,7 +2,7 @@
 
 **11 of 92 requirements verified · 81 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11 and R1-13 verified.** **R1-12 in progress.** The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11 and R1-13 verified.** **R1-12 and R1-14 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -105,6 +105,10 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-13 · [Vector lesson](R1_13_VECTORS.md) · [HTML walkthrough](R1_13_VECTORS.html) · Implementation 3721500 on feature/vector-storage-search. Local MongoDB ranked the approved passage first with its citation. Stale and restricted rows were excluded. Incomplete refresh, restart and withdrawal checks passed. 137 offline tests passed. ₹0 and zero Gemini requests.
 
+- [x] R1-14 keyword · [Retrieval lesson](R1_14_RETRIEVAL.md) · [HTML walkthrough](R1_14_RETRIEVAL.html) · Implementation f4a2d4e on feature/semantic-keyword-retrieval. Local MongoDB found the heading on line 5 and NW_REVIEW_REASON on lines 10–12. Excluded obsolete, restricted and withdrawn evidence.
+- [x] R1-14 semantic integration · Q08 with simulated vectors returned the training cue at 00:04–00:10. Verified zero-budget keyword access and 145 offline tests. ₹0 and no Gemini calls.
+- [ ] R1-14 relevance · Once authorized, validate Q08 using independently generated passage and query embeddings. Keep hosted checks paused.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
@@ -131,7 +135,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 
 - [ ] **R1-12** In progress · Passage and query embedding integration passed simulated SDK checks. Live hosted validation is pending.
 - [x] **R1-13** Verified versioned storage and native vector search locally. Retrieved the expected passage at rank 1 and excluded stale, restricted and other-tenant records.
-- [ ] **R1-14** Add independent semantic and keyword search paths. A paraphrase and an exact procedure name each locate the expected passage.
+- [ ] **R1-14** In progress · Independent retrieval paths implemented. Exact name and identifier verified. Real paraphrase validation pending.
 - [ ] **R1-15** Compare hybrid fusion with both baselines. Save ranked results, recall and latency. Record which configuration wins and why.
 - [ ] **R1-16** Generate concise answers from selected evidence via Gemini. Answer a cross-file question with structured claims and no unverified sources.
 - [ ] **R1-17** Validate evidence and enforce abstention. Reject invented IDs, a missing version number and an unrelated question.

@@ -14,6 +14,7 @@ PAGES = (  # Keep the editable tracker and lessons paired with HTML.
     ROOT / "R1_11_CHUNKING.md",  # Explain structure-aware chunks and citation spans.
     ROOT / "R1_12_EMBEDDINGS.md",  # Explain the offline hosted embedding contract.
     ROOT / "R1_13_VECTORS.md",  # Explain publication and scoped vector search.
+    ROOT / "R1_14_RETRIEVAL.md",  # Explain independent semantic and keyword retrieval.
 )  # Each file uses the same limited Markdown conventions.
 STYLE = (  # Make progress readable without scripts, fonts or network calls.
     "body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}"  # Page.

@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-14 | Semantic and keyword retrieval</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_14_RETRIEVAL.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-14-semantic-and-keyword-retrieval">R1-14 | Semantic and keyword retrieval</h1>
+<p><strong>Local integration passed · Real paraphrase quality pending · ₹0 · Zero Gemini calls</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-14">Blueprint</a> · <a href="R1_13_VECTORS.html">Vector storage</a> · <a href="R1_12_EMBEDDINGS.html">Embeddings</a></p>
+<h2 id="1-start-with-two-kinds-of-questions">1. Start with two kinds of questions</h2>
+<p>A colleague knows the name of a field. Another asks when a customer qualifies, using different words from the trainer. We need two ways to locate evidence. Both should return the original passage, its location and a ranking score. Answer generation comes later.</p>
+<table>
+<tr><th>Input</th><th>Method</th><th>Expected evidence</th></tr>
+<tr><td>NW_REVIEW_REASON</td><td>Keyword</td><td><a href="samples/eligibility/library/shared/manual.md">Manual</a>, lines 10–12</td></tr>
+<tr><td>Eligibility exceptions</td><td>Ordered phrase</td><td>Section heading on line 5</td></tr>
+<tr><td>When does someone check if the customer qualifies?</td><td>Semantic</td><td><a href="samples/eligibility/library/shared/training.vtt">Training caption</a>, 00:04–00:10</td></tr>
+</table>
+<p>The field lookup checks the identifier from Q05. Answering the full question “Where do I log the reason?” remains a separate task. The Q08 paraphrase comes directly from the <a href="samples/eligibility/cases.json">sample cases</a>.</p>
+<h2 id="2-establish-permission-before-ranking">2. Establish permission before ranking</h2>
+<p>The caller supplies fresh grants and current document versions. <a href="knowledgeiq/storage/vectors.py">VectorStore</a> resolves active publications once per search. Both database pipelines restrict tenant, permitted sources and active generations before choosing the best results. A second revision check drops a passage withdrawn during ranking.</p>
+<p>An empty authorized set returns no hits. For semantic search, the document associated with the embedding run must also be active before a query can consume a request. The application must still refresh permissions and publish revocations.</p>
+<h2 id="3-find-exact-terms-without-a-model">3. Find exact terms without a model</h2>
+<p><a href="knowledgeiq/storage/keywords.py">Keyword setup</a> adds a separate MongoDB Search index named <code>passage_text_v1</code> to the existing chunks. Only passage text affects relevance. Access labels are filter fields. Setup is explicit and repeated setup checks the existing mapping.</p>
+<p><code>store.keyword(scope, current, &quot;NW_REVIEW_REASON&quot;)</code></p>
+<p>MongoDB ranks matching terms. The returned text retains the original spelling and its heading trail. For a known procedure name, request adjacent words in the given order.</p>
+<p><code>store.keyword(scope, current, &quot;Eligibility exceptions&quot;, phrase=True)</code></p>
+<p>The analyzer works with tokens. Case and punctuation can be normalized. Phrase matching does not guarantee character-for-character equality. In the demo, “pending cancellation request” matched while “request pending cancellation” did not.</p>
+<h2 id="4-find-a-paraphrased-question-by-vector-similarity">4. Find a paraphrased question by vector similarity</h2>
+<p><code>store.semantic(scope, current, question, run, limit=1)</code></p>
+<p>The R1-12 embedding run formats the question, enforces its budget and provides one compatible query vector. R1-13 performs exact cosine search. Both paths return the same type of cited hit. Their scores have different scales, so comparing the numbers directly would be misleading.</p>
+<p>The <a href="tools/retrieval.py">offline walkthrough</a> extracts the real sample Markdown and VTT files and keeps all six chunks. We assign a known direction to the second cue and supply a fixed query direction through an in-memory provider. Old and restricted controls have stronger similarity. The top allowed passage reads “The renewal reviewer checks eligibility before the offer goes out.”</p>
+<p><strong>What the result proves</strong> · MongoDB returned the expected passage and time range with a fixture score of 0.900. We chose the directions in advance. This cannot measure a hosted model&#x27;s understanding of Q08. Leave that check pending until authorized, then embed the passages and question independently and compare the first result with the expected citation.</p>
+<h2 id="5-reproduce-the-offline-tests">5. Reproduce the offline tests</h2>
+<p>From the repository root in PowerShell with the virtual environment active, run the <a href="tests/test_retrieval.py">eight regression tests</a>. No database or key is required.</p>
+<p><code>python -B -m unittest discover -s tests -p test_retrieval.py</code></p>
+<p><code>python -B -m tools.check_setup</code></p>
+<p>The complete offline suite passed 145 tests. The tests cover invalid input, denied access, withdrawn versions, index setup and drift, missing text search, independent ranking and the zero-request budget.</p>
+<h2 id="6-try-native-search-in-a-disposable-database">6. Try native search in a disposable database</h2>
+<p>Use an authorized Docker installation with Linux containers. The verified local image was already cached. Choose an unused container name. Run each command separately and stop if startup fails.</p>
+<p><code>docker run -d --rm --name kiq-retrieval-demo -p 127.0.0.1::27017 mongodb/mongodb-atlas-local@sha256:db2837cf73c51510939b832edd4a6a78e0fec7c2395a08e10f2b3aa0b90ebab6</code></p>
+<p>Repeat the health check until healthy.</p>
+<p><code>docker inspect kiq-retrieval-demo --format &#x27;{{.State.Health.Status}}&#x27;</code></p>
+<p><code>$port = (docker port kiq-retrieval-demo 27017/tcp).Split(&#x27;:&#x27;)[-1]</code></p>
+<p><code>python -B -m tools.retrieval --port $port</code></p>
+<p>Expect five PASS messages covering the field, heading, phrase order, simulated Q08 and exclusions. The demo uses a new tenant per run in knowledgeiq_vector_fixture. It confirms that older and private matches are actually indexed before checking exclusions. Never use a shared database. Stop only the container you created.</p>
+<p><code>docker stop kiq-retrieval-demo</code></p>
+<h2 id="7-understand-the-limits">7. Understand the limits</h2>
+<p>Keyword queries work with an exhausted model budget on previously published chunks. They still require MongoDB and a ready text index. A missing or building index raises an availability error. Newly published passages can take time to appear in text search because the two indexes refresh independently. The demo waits for positive matches before testing exclusions.</p>
+<p>This is a repository interface. Public endpoints, automatic fallback and answer generation remain separate work. R1-15 will compare independent rankings against hybrid ranking. Keep simulated scores labeled separately from measured relevance and leave hosted checks paused.</p>
+</body></html>
