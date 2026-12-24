@@ -7,7 +7,7 @@ KnowledgeIQ aims to answer questions across authorized videos and documents with
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/evidence-normalization https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/intelligent-chunking https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -28,6 +28,10 @@ Run `python -B -m tools.extract_documents` to inspect the three local fixtures w
 
 Run `python -B -m tools.evidence` to compare eight passages and one image-only review gap across four fictional inputs. The private API exposes `GET /api/v1/sources/{source_id}/documents/{document_id}/evidence` for current authorized documents and supplied captions. This step runs locally without generating audio, embeddings or answers.
 
+## Preview and compare chunks
+
+Run `python -B -m tools.chunks` to view the 11 sample chunks and their source spans. Run `python -B -m tools.chunks --compare` to compare six local settings with fixed-width cuts. The private API exposes `GET /api/v1/sources/{source_id}/documents/{document_id}/chunks` with size and overlap in characters. No embeddings or database writes are required for the CLI.
+
 ## Local API
 
 ```powershell
@@ -36,6 +40,7 @@ Run `python -B -m tools.evidence` to compare eight passages and one image-only r
 
 Open [Swagger](http://127.0.0.1:8000/api/v1/docs) while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.
 
+- [Intelligent chunking lesson](R1_11_CHUNKING.md) · [Local HTML walkthrough](R1_11_CHUNKING.html)
 - [Evidence normalization lesson](R1_10_EVIDENCE.md) · [Local HTML walkthrough](R1_10_EVIDENCE.html)
 - [Document extraction lesson](R1_08_EXTRACTION.md) · [Local HTML walkthrough](R1_08_EXTRACTION.html)
 - [Recursive discovery lesson](R1_07_INVENTORY.md) · [Local HTML walkthrough](R1_07_INVENTORY.html)

@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**9 of 92 requirements verified · 83 pending · Personal spend ₹0**
+**10 of 92 requirements verified · 82 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-05 verified on local MongoDB and free Atlas.** **R1-06 verified locally.** **R1-07 recursive discovery verified locally.** **R1-08 document extraction verified locally.** **R1-10 evidence normalization verified locally.** R1-11 chunking is next. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10 and R1-11 verified.** R1-12 embedding integration is pending. R1-09 audio remains open.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 9 | 18 | Discovery, design, setup, API, MongoDB catalog, local registration, discovery, extraction and normalized evidence verified |
+| Release 1 | 10 | 17 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence and chunking verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -81,7 +81,7 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [ ] R1-09 and R1-22 · Clip 3 — first attempt reported 3,695 total tokens and MAX_TOKENS. No incomplete checkpoint saved. Revisit single-clip recovery with the worker only after authorization.
 - [ ] R1-09 and R1-22 · Remaining live batches — validate clips 4–5 and 8–29. Check measured usage and confirm 29/29 checkpoints.
 - [ ] [Full lecture review](PHASE_2_AUDIO.html#batch) — review the local draft, resolve conflicts and verify timestamps across joins before indexing.
-- [ ] Review quiet exclusions under R1-09. R1-11 semantic text chunking remains separate.
+- [ ] Review quiet exclusions under R1-09. R1-11 verified structure-aware text chunking separately.
 - [ ] R1-23 and R2-54 · Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
 - [ ] R2-13 to R2-19 and R2-33 · SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] R1-26 and R2-59 to R2-60 · Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
@@ -99,10 +99,11 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-07 · [Inventory lesson](R1_07_INVENTORY.md) · [HTML walkthrough](R1_07_INVENTORY.html) · Implementation 97aa658 on feature/recursive-file-discovery. Matched six supported and two unsupported fixture files. Verified stable scoped IDs, skipped links, access failures and local API parity with zero document writes. All 98 offline tests passed.
 - [x] R1-08 · [Extraction lesson](R1_08_EXTRACTION.md) · [HTML walkthrough](R1_08_EXTRACTION.html) · Implementation c79581c on feature/document-extraction. Verified the three-page PDF, line spans, nested headings, private access checks and repeated upload previews on local MongoDB 8. All 106 offline tests passed. No Atlas or Gemini requests.
 - [x] R1-10 · [Evidence lesson](R1_10_EVIDENCE.md) · [HTML walkthrough](R1_10_EVIDENCE.html) · Implementation ef27c16 on feature/evidence-normalization. One reader returned eight passages with source locations and kept the image-only PDF page separate. Verified private API repeatability on disposable MongoDB 8 and 113 offline tests. No Gemini or Atlas calls.
+- [x] R1-11 · [Chunking lesson](R1_11_CHUNKING.md) · [HTML walkthrough](R1_11_CHUNKING.html) · Implementation a6e684f on feature/intelligent-chunking. The 160-character pilot with zero overlap preserved six of six reference quotes in 11 chunks. Verified spans, long inputs, topic boundaries, split cues, private API repeatability and 122 offline tests. No Gemini or Atlas calls.
 
 ## Release 1
 
-**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery and normalized document and caption evidence. Answer generation and the end-user source viewer remain pending.
+**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
 
 ### Foundation and ingestion
 
@@ -118,7 +119,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 - [x] **R1-08** Extracted searchable PDF, TXT and Markdown content with physical pages, original lines and heading ancestry. Flagged empty and image-only pages.
 - [ ] **R1-09** Extract audio and produce time-aligned transcripts. Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift.
 - [x] **R1-10** Unified PDF, TXT, Markdown and supplied caption results with versioned IDs, access scope, original wording and precise page, line, heading or time citations.
-- [ ] **R1-11** Split by meaningful boundaries with configurable overlap. Check long sentences, adjacent topics and a fact spanning two passages.
+- [x] **R1-11** Split at natural boundaries with configurable overlap. Verified long sentences, separate headings and one fact across two caption passages with both original citations.
 
 ### Retrieval and application
 
