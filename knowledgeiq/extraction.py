@@ -27,6 +27,8 @@ class Section:  # Non-text outcomes carry no invented passages.
     line_start: int | None = None  # Inclusive original line number.
     line_end: int | None = None  # Inclusive final line number.
     headings: tuple[str, ...] = ()  # Preserve nested Markdown context.
+    start_ms: int | None = None  # Optional absolute timestamp for supplied captions.
+    end_ms: int | None = None  # Exclusive cue end in milliseconds.
 
 
 # Find ATX and simple Setext headings outside code blocks while retaining physical line numbers.

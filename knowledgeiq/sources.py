@@ -6,6 +6,7 @@ from uuid import uuid4  # Generate storage names independently of client input.
 
 from pymongo.errors import DuplicateKeyError, OperationFailure  # Distinguish confirmed rejection from network loss.
 
+from knowledgeiq.evidence import Evidence, normalize  # Build scoped passage records.
 from knowledgeiq.extraction import MAX_BYTES, Section, extract, read_document  # Bound document previews.
 from knowledgeiq.inventory import KINDS, Inventory, scan_shared  # Discover only approved paths.
 from knowledgeiq.storage.catalog import Catalog, Scope  # Reuse tenant-scoped metadata reads.
@@ -75,8 +76,19 @@ class Registry:  # One private local demonstration workspace.
             raise PermissionError("Unavailable folder")  # Do not reveal whether another tenant owns the source.
         return scan_shared(self.root(alias), self.scope.tenant, alias)  # Revalidate the approved root.
 
+    # Keep the original preview limited to documents.
+    def preview(self, alias: str, external: str) -> list[Section]:  # Preserve the R1-08 response contract.
+        suffix, data = self.snapshot(alias, external)  # Reuse the authorized file read.
+        return extract(suffix, data)  # No captions on this endpoint.
+
+    # Normalize one fresh snapshot under the exact local policy verified by registration.
+    def evidence(self, alias: str, external: str) -> Evidence:  # Include supplied captions as timed evidence.
+        suffix, data = self.snapshot(alias, external, subtitles=True)  # Read the bytes only once.
+        return normalize(self.scope, alias, external, "local-demo", suffix, data)  # Derive version and passages.
+
     # Resolve an opaque document ID under the current source policy before reading any bytes.
-    def preview(self, alias: str, external: str) -> list[Section]:  # Return a read-only document preview.
+    def snapshot(self, alias: str, external: str, *, subtitles: bool = False) -> tuple[str, bytes]:  # Shared read.
+        allowed = KINDS["document"] | (KINDS["subtitle"] if subtitles else set())  # Never read video here.
         fingerprint = None  # Folder files have no saved content version yet.
         if alias == "uploads":  # Check the scoped catalog and the generated storage name.
             self.require_uploads()  # Recheck the destination policy.
@@ -88,15 +100,15 @@ class Registry:  # One private local demonstration workspace.
         else:  # Inventory rechecks registration and excludes restricted siblings.
             rows = self.inventory(alias).entries  # The bounded demo refreshes access on each preview.
             match = next((entry for entry in rows if entry.external_id == external), None)  # No client paths.
-            if not match or match.kind != "document":  # Only visible document candidates are eligible.
+            if not match:  # Only visible entries can be selected.
                 raise PermissionError("Unknown document")  # Hide other sources.
             path = self.root(alias) / match.path  # Use only the freshly enumerated name.
-        if path.suffix.lower() not in KINDS["document"]:  # Do not load media files.
+        if path.suffix.lower() not in allowed:  # Do not load media files.
             raise PermissionError("Unsupported document")  # No fallback to AI.
         data = read_document(path)  # Limit file input and reject links.
         if fingerprint and len(data) <= MAX_BYTES and sha256(data).hexdigest() != fingerprint:  # Check upload version.
             raise OSError("Upload changed")  # Do not associate changed bytes with old metadata.
-        return extract(path.suffix, data)  # Locations are local to this one authorized document.
+        return path.suffix.lower(), data  # Share one checked snapshot.
 
     # Verify the registered upload policy for both preview and storage.
     def require_uploads(self) -> None:  # No implicit destination.

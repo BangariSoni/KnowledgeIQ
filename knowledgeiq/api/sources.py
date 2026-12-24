@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field  # Describe accepted and retur
 from pymongo.errors import PyMongoError  # Translate driver failures without logging private values.
 from starlette.concurrency import run_in_threadpool  # Keep synchronous storage off the event loop.
 
+from knowledgeiq.evidence import Evidence  # Return typed passage and gap records.
 from knowledgeiq.extraction import Section  # Describe the document preview.
 from knowledgeiq.inventory import Inventory  # Describe the read-only folder preview.
 from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
@@ -158,3 +159,28 @@ def preview(  # Execute synchronous file and PDF work in the worker thread pool.
         request_id=request.state.request_id,  # Correlate with the HTTP response.
         sections=parts,  # Preserve reading order and locations.
     )  # No generated answers.
+
+
+class EvidenceResponse(TracedResponse):  # Include the same correlation ID as other private routes.
+    evidence: Evidence  # Separate usable passages from coverage gaps.
+
+
+# Inspect a fresh normalized version of a registered document without writing chunks or calling a model.
+@router.get("/sources/{source_id}/documents/{document_id}/evidence")  # Resolve IDs only.
+def evidence(  # Keep synchronous parsing in FastAPI's worker thread pool.
+    source_id: str,  # Registered alias.
+    document_id: str,  # Inventory or upload identity.
+    request: Request,  # Read the request ID.
+    response: Response,  # Protect private excerpts from caching.
+    registry: Registry = Depends(authorized),  # Reuse the existing operator gate.
+) -> EvidenceResponse:  # Return a single scoped batch.
+    try:  # Keep failed authorization and storage errors private.
+        batch = registry.evidence(source_id, document_id)  # Recheck source policy and file identity.
+    except PermissionError as error:  # No disclosure of hidden sources.
+        raise HTTPException(403) from error  # Same outcome for unknown IDs.
+    except OverflowError as error:  # Never hash a truncated file.
+        raise HTTPException(413) from error  # Reject oversized inputs.
+    except (OSError, RuntimeError, PyMongoError) as error:  # Missing file or unavailable metadata.
+        raise HTTPException(503) from error  # Require a fresh read.
+    response.headers["Cache-Control"] = "no-store"  # Keep responses private.
+    return EvidenceResponse(request_id=request.state.request_id, evidence=batch)  # Include original locations.

@@ -21,7 +21,7 @@ ERRORS = {  # Keep messages independent of user input, exception details and pri
     400: ("bad_request", "Check the request format."),  # Handle unreadable bodies.
     401: ("unauthorized", "Supply a valid access token."),  # Require the private operator.
     403: ("forbidden", "Source unavailable."),  # Do not reveal filesystem details.
-    413: ("too_large", "Upload exceeds 16 MiB."),  # Report the local demo limit.
+    413: ("too_large", "Content exceeds this operation's size limit."),  # Report the local demo limit.
     415: ("unsupported_media", "Send application/octet-stream."),  # Explain the binary format.
     404: ("not_found", "Resource not found."),  # Avoid exposing paths.
     405: ("method_not_allowed", "Use a supported HTTP method."),  # Preserve the Allow header separately.
