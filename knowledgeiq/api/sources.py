@@ -1,0 +1,111 @@
+# Expose private local source registration and bounded binary uploads under the versioned API.
+from hmac import compare_digest  # Compare credentials without ordinary string equality.
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request  # Define the HTTP contract.
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer  # Read the standard Authorization header.
+from pydantic import BaseModel, ConfigDict, Field  # Describe accepted and returned data.
+from pymongo.errors import PyMongoError  # Translate driver failures without logging private values.
+from starlette.concurrency import run_in_threadpool  # Keep synchronous storage off the event loop.
+
+from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
+from knowledgeiq.storage.catalog import DATABASE  # Use the development catalog.
+from knowledgeiq.storage.client import available  # Require prior database setup.
+
+from .contracts import TracedResponse  # Keep response correlation consistent.
+from .routes import PREFIX  # Reuse the versioned prefix.
+
+router = APIRouter(prefix=PREFIX, tags=["Local sources"])  # Group the three demo operations.
+bearer = HTTPBearer(auto_error=False)  # Return the standard error envelope.
+
+
+FILE = {"schema": {"type": "string", "format": "binary"}}  # Describe raw bytes.
+BINARY = {"required": True, "content": {"application/octet-stream": FILE}}  # Require the binary wire format.
+
+
+class Selection(BaseModel):  # Only accept the source reference.
+    model_config = ConfigDict(extra="forbid", strict=True)  # Reject tenant, policy and path fields.
+    source_id: str = Field(min_length=1, max_length=64, examples=["eligibility"])  # Select an approved alias.
+
+
+class Source(BaseModel):  # No physical paths in the public contract.
+    source_id: str  # Return an opaque ID.
+    kind: str  # Distinguish read-only folders from upload storage.
+
+
+class Listing(TracedResponse):  # List visible registrations.
+    sources: list[Source]  # Keep the result scoped.
+
+
+class Registration(TracedResponse):  # Confirm the accepted reference.
+    source: Source  # Expose only the public projection.
+
+
+class Receipt(TracedResponse):  # A receipt is not an indexing job.
+    document_id: str  # Return the same ID for identical retries.
+
+
+# Require an explicit local MongoDB connection and private bearer token for every operation.
+def authorized(request: Request, auth: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Registry:  # Gate.
+    token = request.app.state.source_token  # Never embed a real token in code.
+    client = request.app.state.mongo  # Use the application-owned pool.
+    if client is None or len(token) < 32:  # Disabled by default.
+        raise HTTPException(503)  # No anonymous fallback or Atlas writes.
+    if not auth or not compare_digest(auth.credentials.encode(), token.encode()):  # Verify the operator.
+        raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})  # Do not echo credentials.
+    if not available(client):  # Do not let an upsert create unvalidated collections.
+        raise HTTPException(503)  # Run explicit setup before accepting registrations.
+    return Registry(client[DATABASE])  # Resolve permissions on the server.
+
+
+# List only visible IDs and kinds.
+@router.get("/sources")  # No host directory enumeration.
+def sources(request: Request, registry: Registry = Depends(authorized)) -> Listing:  # Use the thread pool.
+    try:  # Handle outages without leaking database errors.
+        rows = registry.catalog.sources()  # Filter by trusted scope.
+    except PyMongoError as error:  # The database may be unavailable.
+        raise HTTPException(503) from error  # Keep the process alive.
+    return Listing(request_id=request.state.request_id, sources=rows)  # Omit storage details.
+
+
+# Register an approved folder or upload destination.
+@router.post("/sources")  # Repeating a registration returns the same source.
+def register(request: Request, body: Selection, registry: Registry = Depends(authorized)) -> Registration:  # Gate.
+    try:  # Distinguish rejected aliases from storage failures.
+        kind = registry.register(body.source_id)  # The caller cannot configure a path.
+    except PermissionError as error:  # Deny unapproved roots.
+        raise HTTPException(403) from error  # Keep the host private.
+    except (OSError, PyMongoError) as error:  # Stop on missing directories or database failures.
+        raise HTTPException(503) from error  # Permit later retry.
+    source = Source(source_id=body.source_id, kind=kind)  # Build the public projection.
+    return Registration(request_id=request.state.request_id, source=source)  # Include the request ID.
+
+
+# Stream a single file with a hard limit even when Content-Length is absent.
+@router.post(  # Accept raw bytes without installing a multipart parser.
+    "/documents",  # Register only until durable jobs arrive in R1-22.
+    openapi_extra={"requestBody": BINARY},  # Advertise the file picker in Swagger.
+)  # No caller-provided filesystem destination.
+async def upload(  # Stream before dispatching blocking work.
+    request: Request,  # Access the incoming body incrementally.
+    source_id: str,  # Explicit destination alias.
+    x_filename: str = Header(max_length=101),  # Use a restricted display name.
+    registry: Registry = Depends(authorized),  # Authenticate before reading the file.
+) -> Receipt:  # Return registration evidence only.
+    if source_id != "uploads":  # Reject a read-only destination before reading bytes.
+        raise HTTPException(403)  # Never write into a sample folder.
+    if request.headers.get("content-type") != "application/octet-stream":  # Accept one explicit wire format.
+        raise HTTPException(415)  # Avoid interpreting form data as a document.
+    data = bytearray()  # Buffer a bounded local sample.
+    async for chunk in request.stream():  # Count actual bytes independently of client headers.
+        if len(data) + len(chunk) > LIMIT:  # Stop before growing the buffer further.
+            raise HTTPException(413)  # Report the upload limit.
+        data.extend(chunk)  # Keep accepted bytes in order.
+    try:  # Translate service failures without exposing file paths.
+        identity = await run_in_threadpool(registry.save, source_id, x_filename, bytes(data))  # Store once.
+    except ValueError as error:  # Invalid filename, encoding or signature.
+        raise HTTPException(422) from error  # Return the existing validation envelope.
+    except PermissionError as error:  # Require a registered destination.
+        raise HTTPException(403) from error  # No implicit write access.
+    except (OSError, PyMongoError) as error:  # Handle storage outages.
+        raise HTTPException(503) from error  # Caller can retry the same bytes.
+    return Receipt(request_id=request.state.request_id, document_id=identity)  # Keep metadata private.

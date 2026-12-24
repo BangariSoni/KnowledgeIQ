@@ -34,8 +34,13 @@ def configured_client() -> MongoClient | None:  # Default startup remains fully 
     mode = os.getenv("KIQ_STORAGE", "disabled")  # Ignore incidental credentials when storage is off.
     if mode == "disabled":  # Preserve the existing local API experience.
         return None  # No network activity.
+    if mode == "local":  # Allow only an explicit loopback server for registration practice.
+        port = int(os.environ.get("KIQ_LOCAL_PORT", "0"))  # Never guess a database port.
+        if not 1 <= port <= 65535:  # Reject missing or invalid settings.
+            raise ValueError("Set KIQ_LOCAL_PORT to a valid port.")  # Keep configuration private.
+        return MongoClient("127.0.0.1", port, directConnection=True, timeoutMS=5000)  # No remote discovery.
     if mode != "atlas":  # Never interpret an unknown mode as permission to connect.
-        raise ValueError("Use disabled or atlas for KIQ_STORAGE.")  # Do not echo the supplied setting.
+        raise ValueError("Use disabled, local or atlas for KIQ_STORAGE.")  # Do not echo the supplied setting.
     keys = ("KIQ_ATLAS_HOST", "KIQ_ATLAS_USER", "KIQ_ATLAS_PASSWORD")  # Reference environment variable names only.
     return atlas_client(*(os.getenv(key, "") for key in keys))  # Validate the complete configuration.
 

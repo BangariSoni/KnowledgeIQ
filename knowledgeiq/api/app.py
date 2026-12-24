@@ -1,4 +1,5 @@
 # Assemble the offline FastAPI application, safe error handlers and local interactive docs.
+import os  # Enable private registration only for the local database.
 from collections.abc import AsyncIterator, Awaitable, Callable  # Describe lifecycle and middleware signatures.
 from contextlib import asynccontextmanager  # Pair startup with shutdown.
 from uuid import uuid4  # Create independent server-side request identifiers.
@@ -14,9 +15,14 @@ from knowledgeiq.storage.client import configured_client  # Share one optional d
 
 from .contracts import ApiError  # Share the documented error format.
 from .routes import PREFIX, router  # Register only the agreed versioned operations.
+from .sources import router as source_router  # Register source routes separately.
 
 ERRORS = {  # Keep messages independent of user input, exception details and private data.
     400: ("bad_request", "Check the request format."),  # Handle unreadable bodies.
+    401: ("unauthorized", "Supply a valid access token."),  # Require the private operator.
+    403: ("forbidden", "Source unavailable."),  # Do not reveal filesystem details.
+    413: ("too_large", "Upload exceeds 16 MiB."),  # Report the local demo limit.
+    415: ("unsupported_media", "Send application/octet-stream."),  # Explain the binary format.
     404: ("not_found", "Resource not found."),  # Avoid exposing paths.
     405: ("method_not_allowed", "Use a supported HTTP method."),  # Preserve the Allow header separately.
     422: ("invalid_request", "Check the required fields and limits."),  # Hide input.
@@ -30,10 +36,13 @@ ERRORS = {  # Keep messages independent of user input, exception details and pri
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # Manage one app instance at a time.
     offline_mode()  # Reject unsupported configuration before announcing readiness.
     app.state.mongo = configured_client()  # Require explicit storage configuration.
+    local = os.getenv("KIQ_STORAGE") == "local"  # Never enable uploads on Atlas in the demo.
+    app.state.source_token = os.getenv("KIQ_SOURCE_TOKEN", "") if local else ""  # Freeze settings at startup.
     app.state.ready = True  # The local HTTP boundary is initialized.
     try:  # Guarantee cleanup if application shutdown is interrupted.
         yield  # Serve requests until the ASGI server shuts down.
     finally:  # Do not leave the instance marked ready.
+        app.state.source_token = ""  # Disable private routes on shutdown.
         app.state.ready = False  # Clear readiness during shutdown.
         if app.state.mongo is not None:  # Offline startup allocated no pool.
             app.state.mongo.close()  # Release all driver resources.
@@ -88,5 +97,6 @@ def create_app() -> FastAPI:  # Use an application factory to avoid startup work
                 response.headers[name] = value  # Copy the selected header.
         return response  # The outer middleware adds the request ID.
 
+    app.include_router(source_router)  # Gate source operations behind the local token.
     app.include_router(router)  # Attach the versioned API to this instance.
     return app  # Uvicorn and the test client both use this factory.
