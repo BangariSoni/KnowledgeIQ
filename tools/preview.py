@@ -9,6 +9,7 @@ PAGES = (  # Keep the editable tracker and lessons paired with HTML.
     ROOT / "R1_05_MONGODB.md",  # Explain catalog setup.
     ROOT / "R1_06_SOURCES.md",  # Explain source registration.
     ROOT / "R1_07_INVENTORY.md",  # Explain recursive discovery.
+    ROOT / "R1_08_EXTRACTION.md",  # Explain physical pages, lines and headings.
 )  # Each file uses the same limited Markdown conventions.
 STYLE = (  # Make progress readable without scripts, fonts or network calls.
     "body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}"  # Page.
@@ -19,7 +20,7 @@ STYLE = (  # Make progress readable without scripts, fonts or network calls.
 )  # Keep print output legible too.
 
 
-# Convert only the inline formatting used by the two source files.
+# Convert only the inline formatting used by the tracker and lessons.
 def inline(line: str) -> str:  # Escape HTML before inserting safe formatting tags.
     line = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escape(line))  # Emphasize milestone IDs.
     line = re.sub(r"`([^`]+)`", r"<code>\1</code>", line)  # Highlight commands.

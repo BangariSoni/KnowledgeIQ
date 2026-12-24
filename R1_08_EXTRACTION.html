@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-08 | Document extraction with source locations</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_08_EXTRACTION.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-08-document-extraction-with-source-locations">R1-08 | Document extraction with source locations</h1>
+<p><strong>Verified locally · ₹0 · No Gemini or Atlas requests · Implementation c79581c</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-08">Blueprint</a> · <a href="R1_07_INVENTORY.html">Discovery lesson</a> · <a href="#1-run-the-example">Run</a> · <a href="#5-try-the-private-api">API</a> · <a href="#7-repeat-the-checks">Tests</a></p>
+<h2 id="1-run-the-example">1. Run the example</h2>
+<p>In PowerShell, open D:\KnowledgeIQ and activate the existing virtual environment. This walkthrough needs no database, Docker, account or API key.</p>
+<p><code>python -B -m tools.extract_documents</code></p>
+<p>The <a href="tools/extract_documents.py">walkthrough</a> reads three fixed fictional inputs. Find the following entries in the JSON output and compare them with their source documents.</p>
+<table>
+<tr><th>Source</th><th>Expected location</th><th>What to check</th></tr>
+<tr><td><a href="samples/feasibility/review.pdf">Training PDF</a></td><td>Physical page 1</td><td>The intake column comes before the decision column</td></tr>
+<tr><td>Training PDF</td><td>Physical page 2</td><td>Identity mismatch, Review and NR-15 stay together</td></tr>
+<tr><td>Training PDF</td><td>Physical page 3</td><td>Status needs_ocr and no extracted text</td></tr>
+<tr><td><a href="samples/feasibility/notes.txt">Notes</a></td><td>Lines 1–4</td><td>The blank second line still counts</td></tr>
+<tr><td><a href="samples/eligibility/library/shared/manual.md">Manual</a></td><td>Lines 5–12</td><td>Northstar renewal manual → Eligibility exceptions includes NW_REVIEW_REASON</td></tr>
+</table>
+<h2 id="2-start-from-a-permitted-source">2. Start from a permitted source</h2>
+<p>R1-07 identified candidate files. R1-08 reads one document at a time. <a href="knowledgeiq/sources.py">Registry.preview</a> checks the operator scope and current registration. A folder preview requires a fresh inventory match inside shared. An upload requires a scoped catalog record, a generated storage name and a matching fingerprint for bytes being extracted. A changed upload returns 503. No caller supplies an operating system path.</p>
+<p><a href="knowledgeiq/extraction.py">The file reader</a> rejects redirected paths, hard links and nonregular files. It checks the opened handle against the inspected file and checks size and modification time again after reading. Use only operator-controlled local fixtures. These checks cannot make concurrent modifications atomic.</p>
+<h2 id="3-preserve-citations-during-parsing">3. Preserve citations during parsing</h2>
+<p><strong>PDF</strong> · The already pinned pypdf package reads the embedded text one physical page at a time. The optional label field holds an explicit PDF page label when available. Page numbers start at 1. We rendered the three sample pages with Poppler and checked the columns, table and image against the output. No new runtime dependency was needed.</p>
+<p><strong>TXT</strong> · Decode UTF-8 with an optional byte-order mark. Normalize Windows or Unix line endings, retain internal blank lines and trim blank boundaries while adjusting the one-based inclusive range. A four-line file can have three nonblank lines and still end on line 4.</p>
+<p><strong>Markdown</strong> · Retain the original Markdown text. Start a section at each recognized heading and carry ancestor titles into its headings list. Preserve introductory text and ignore heading syntax inside ordinary backtick and tilde fences. The lightweight parser handles hash headings and simple underlined headings. Complex nesting, lists, HTML and full CommonMark behavior are outside this parser.</p>
+<h2 id="4-read-quality-flags-before-using-a-section">4. Read quality flags before using a section</h2>
+<table>
+<tr><th>Status</th><th>Interpretation</th><th>Next action</th></tr>
+<tr><td>text</td><td>Embedded or decoded text is available</td><td>Verify the citation before downstream processing</td></tr>
+<tr><td>needs_ocr</td><td>No readable text and an image was detected</td><td>Review the page or use approved OCR later</td></tr>
+<tr><td>empty</td><td>No text and no detected page image, or blank text input</td><td>Inspect the source before assuming it has no useful information</td></tr>
+<tr><td>invalid</td><td>Malformed document, unreadable page, binary text or invalid UTF-8</td><td>Correct the input or inspect the page</td></tr>
+<tr><td>encrypted</td><td>Protected PDF</td><td>Obtain an authorized readable copy</td></tr>
+<tr><td>too_large</td><td>The synchronous preview limit was exceeded</td><td>Defer processing to a bounded worker</td></tr>
+<tr><td>unsupported</td><td>No document parser for this type</td><td>Use the appropriate later pipeline</td></tr>
+</table>
+<p>Page 3 visibly contains a reference code. The parser returns an empty text field and needs_ocr because the code is inside an image. Inferring the code from the picture would require OCR. This check is a heuristic. A scanned page with only an embedded header may still produce text, and image presence alone does not prove a page is a scan. Complex tables and columns may require further review.</p>
+<h2 id="5-try-the-private-api">5. Try the private API</h2>
+<p>Use the local-only setup in the <a href="R1_06_SOURCES.html">R1-06 guide</a> with a disposable MongoDB 8 instance. Authorize in local Swagger and register eligibility and uploads. Use the <a href="R1_07_INVENTORY.html">R1-07 inventory</a> operation to obtain the external_id of shared/manual.md.</p>
+<p>In Swagger, open <code>GET /api/v1/sources/{source_id}/documents/{document_id}/preview</code>. Use eligibility for source_id and the inventory external_id for document_id. Check the second section for line_start 5 and line_end 12.</p>
+<p>Next, use POST /api/v1/documents with the uploads source, application/octet-stream and X-Filename set to review.pdf. Select samples/feasibility/review.pdf. Use uploads and the returned document_id in the preview endpoint. Repeat with notes.txt from the same sample folder.</p>
+<p>The response includes the source ID, document ID, request ID and ordered sections. Cache-Control is no-store. Without a bearer token the enabled demo returns 401. An unregistered source or an unknown, restricted or non-document ID returns 403. A successful HTTP response may still include review flags. Follow the R1-06 cleanup instructions after the demo.</p>
+<h2 id="6-understand-the-operating-limits">6. Understand the operating limits</h2>
+<p>The private synchronous preview accepts at most 4 MiB of input, 100 PDF pages, 10,000 text lines and 200,000 characters of extracted text and location labels. The upload admission limit remains 16 MiB. An accepted upload can exceed the smaller preview budget. These checks bound ordinary inputs and output, but cannot guarantee parser memory or time limits for hostile compressed PDFs. Keep the feature local and use synthetic files only.</p>
+<p>The preview is read-only. It does not persist extracted passages, start indexing, issue model calls or provide search and answer generation. OCR belongs to R2-03. R1-10 is the next text-path milestone under the blueprint execution order. R1-09 remains open for later audio processing.</p>
+<h2 id="7-repeat-the-checks">7. Repeat the checks</h2>
+<p><code>python -B -m unittest discover -s tests -p test_extraction.py</code></p>
+<p>The <a href="tests/test_extraction.py">eight extraction tests</a> cover real PDF reading order, a table and image page, blank and encrypted PDFs, page labels, original line positions, heading ancestry, fenced examples, malformed data, limits and authorization. Check the complete project with the following command.</p>
+<p><code>python -B -m tools.check_setup</code></p>
+<p><strong>Verification record · 2026-12-25</strong> · All 106 offline tests passed. A separate in-process FastAPI run used real disposable local MongoDB 8. The inventory manual and both uploaded samples produced repeatable locations and flags. Four upload requests left two files and two metadata records. A retry against missing storage returned 503. Keep the upload directory and database together for the lifetime of the demo. The extraction path used no external services.</p>
+</body></html>

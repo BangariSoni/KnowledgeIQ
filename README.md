@@ -7,7 +7,7 @@ KnowledgeIQ aims to answer questions across authorized videos and documents with
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/recursive-file-discovery https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/document-extraction https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -20,6 +20,10 @@ Existing R1-03 environment? Install the updated lock, then run the setup check. 
 
 Run `python -m tools.inventory` in the active environment to list the fictional shared manual and captions without Docker, Atlas or Gemini. The registered local demo also exposes `GET /api/v1/sources/eligibility/inventory`. Discovery returns metadata only.
 
+## Extract sample documents
+
+Run `python -B -m tools.extract_documents` to inspect the three local fixtures with page, line and heading references. Page 3 of review.pdf should show `needs_ocr`. No database, OCR service or model key is needed. The private API also supports read-only document previews using the registered source and document IDs.
+
 ## Local API
 
 ```powershell
@@ -28,6 +32,7 @@ Run `python -m tools.inventory` in the active environment to list the fictional 
 
 Open [Swagger](http://127.0.0.1:8000/api/v1/docs) while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.
 
+- [Document extraction lesson](R1_08_EXTRACTION.md) · [Local HTML walkthrough](R1_08_EXTRACTION.html)
 - [Recursive discovery lesson](R1_07_INVENTORY.md) · [Local HTML walkthrough](R1_07_INVENTORY.html)
 - [Folder registration and upload lesson](R1_06_SOURCES.md) · [Local HTML walkthrough](R1_06_SOURCES.html)
 - [MongoDB lesson](R1_05_MONGODB.md) · [Local HTML walkthrough](R1_05_MONGODB.html) · [Browser checklist](CHECKLIST.html)
