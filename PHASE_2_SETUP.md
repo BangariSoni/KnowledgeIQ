@@ -1,5 +1,7 @@
 # KnowledgeIQ | Phase 2 personal setup
 
+> **Experiments paused.** This guide records prior work. Leave Gemini calls, quota tests, Clip 3 recovery and further batches on hold. Four checkpoints are saved. Phase 3 has not started. Read the [final Phase 2 review](PHASE_2_REVIEW.md) or its [HTML edition](PHASE_2_REVIEW.html) for current decisions.
+
 Use this guide with [CHECKLIST.md](CHECKLIST.md). The personal budget is ₹0. Use personal accounts and fictional data. Stop if a flow requires a card, billing link, credits purchase, paid plan or upgrade. Do not send credentials in chat, screenshots, source files, browser code or terminal commands.
 
 ## 1. Gemini API

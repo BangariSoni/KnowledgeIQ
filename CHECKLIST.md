@@ -2,7 +2,9 @@
 
 **2 of 92 requirements verified · 90 pending · Personal spend ₹0**
 
-[Setup guide](PHASE_2_SETUP.md) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.md)
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. Phase 3 has not started. The next planned milestone is R1-03, offline setup.
+
+[Architecture review](PHASE_2_REVIEW.md) · [HTML review](PHASE_2_REVIEW.html) · [Setup guide](PHASE_2_SETUP.md) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.md)
 
 This file tracks progress independently. The blueprint is the design baseline. A checked requirement means its acceptance check passed. An unchecked row describes the intended outcome and evidence still needed. A successful feasibility probe by itself does not complete the corresponding product feature.
 
@@ -17,7 +19,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 ## Phase 2 checks
 
-**Design verified, live feasibility open.** This list tracks prerequisites separately from the 92 release rows. [Local probes](tests/test_feasibility.py) · Design commit 439a808
+**Design walkthrough verified. Live experiments paused.** This list tracks prerequisites separately from the 92 release rows. [Local probes](tests/test_feasibility.py) · Design commit 439a808
 
 ### Verified locally
 
@@ -27,6 +29,12 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Measure local audio decoding on a short clip and 450 repetitions. Full ingestion remains unmeasured.
 - [x] Start Docker Desktop and verify desktop-linux, WSL 2, engine and client 29.10.2, Compose v5.8.1.
 - [x] Run the official hello-world container. It printed the success message and exited. The application stack is still pending.
+
+### Architecture and progress review
+
+- [x] Reconciled all 92 release IDs and statuses against the original blueprint. The 64 offline tests passed with Python network connections blocked.
+- [x] Confirmed the single Angular client, FastAPI, shared worker modules, Atlas and hosted-only AI design. Recorded trade-offs, reuse decisions, release order and the R1-03 acceptance criteria.
+- [x] Recorded the pause with four valid lecture checkpoints and 25 pending clips. No new live requests are scheduled.
 
 ### Account setup and live verification
 
@@ -64,13 +72,17 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] [Batch preparation](PHASE_2_SETUP.md#17-step-through-the-remaining-27-clips) — 29 WAVs checked. Two reviewed checkpoints reused. The 61-test suite and isolated simulation verified request caps, stop on 429, resume and draft generation.
 - [x] First batch progress — clips 1 and 2 saved 7 and 13 cues using 4,040 tokens. Together with clips 6 and 7, 4/29 checkpoints verified.
 - [x] [Recovery preparation](PHASE_2_SETUP.md#18-recover-one-truncated-clip) — tested isolated recovery, resume and repeat protection. All 64 offline tests passed.
-- [ ] Clip 3 — first attempt reported 3,695 total tokens and MAX_TOKENS. No incomplete checkpoint saved. Recover only clip 3 and verify 5/29.
-- [ ] Remaining live batches — validate clips 4–5 and 8–29. Check measured usage and confirm 29/29 checkpoints.
+### Deferred experiments
+
+Keep all items below open. The following are future acceptance checks. Do not run historical live commands during this pause.
+
+- [ ] R1-09 and R1-22 · Clip 3 — first attempt reported 3,695 total tokens and MAX_TOKENS. No incomplete checkpoint saved. Revisit single-clip recovery with the worker only after authorization.
+- [ ] R1-09 and R1-22 · Remaining live batches — validate clips 4–5 and 8–29. Check measured usage and confirm 29/29 checkpoints.
 - [ ] [Full lecture review](PHASE_2_AUDIO.html#batch) — review the local draft, resolve conflicts and verify timestamps across joins before indexing.
 - [ ] Review quiet exclusions under R1-09. R1-11 semantic text chunking remains separate.
-- [ ] Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
-- [ ] SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
-- [ ] Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
+- [ ] R1-23 and R2-54 · Capacity — measure a permitted one-hour recording through transcription, embedding and indexing, including tokens, requests, whole-worker peak memory and elapsed time.
+- [ ] R2-13 to R2-19 and R2-33 · SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
+- [ ] R1-26 and R2-59 to R2-60 · Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
 
 ## Release 1
 
