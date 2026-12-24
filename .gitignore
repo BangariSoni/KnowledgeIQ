@@ -7,3 +7,5 @@ __pycache__/
 # Keep local training videos out of commits while retaining sample fixtures.
 /*.mp4
 /.local-audio/
+.ruff_cache/
+*.py[cod]

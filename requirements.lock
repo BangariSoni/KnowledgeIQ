@@ -1,0 +1,9 @@
+# KnowledgeIQ development and offline checks | CPython 3.11, Windows x64
+--only-binary=:all:
+--require-hashes
+dnspython==2.9.2 --hash=sha256:af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8
+imageio-ffmpeg==0.8.2 --hash=sha256:c5d528e1daa9c17c71d7a600c31e1a0983ca739a20dd014159b2b7431b0b1ea7
+pillow==13.0.0 --hash=sha256:d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3
+pymongo==4.20.3 --hash=sha256:cb27a642762a9e0da84140dcf209869084e699e31c3d8c149b8bc6f83d118a8b
+pypdf==6.21.4 --hash=sha256:33e4fb41ca352810eb4e9838aa0d82d6888a5f8bf682f43e99cce5faa666255c
+ruff==0.17.8 --hash=sha256:8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2

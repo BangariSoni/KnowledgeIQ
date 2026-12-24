@@ -2,10 +2,13 @@
 """Offline Phase 2 probes. No credentials, network or paid services needed."""
 
 import re  # Match timestamps and release IDs.
-import shutil  # Locate FFmpeg on the executable search path.
 import subprocess  # Launch the media analyzer.
 import unittest  # Run the local checks.
 from pathlib import Path  # Build paths relative to this file.
+
+from knowledgeiq.config import find_ffmpeg  # Resolve the bundled decoder or an explicitly configured binary.
+
+FFMPEG = find_ffmpeg()  # Use the same executable for discovery and playback checks.
 
 try:  # Try the optional PDF dependency.
     from pypdf import PdfReader  # Load the PDF text reader.
@@ -31,14 +34,14 @@ class FeasibilityTests(unittest.TestCase):  # Group local feasibility checks.
         self.assertFalse(scan.strip())  # Expect no searchable text on the scanned page.
         self.assertTrue(list(pages[2].images))  # Confirm the apparently empty page contains an image.
 
-    @unittest.skipUnless(shutil.which("ffmpeg"), "Add FFmpeg to PATH for the audio probe")  # Require an accessible FFmpeg binary.
+    @unittest.skipUnless(FFMPEG, "Install the media dependencies or configure KIQ_FFMPEG")  # Require an accessible FFmpeg binary.
     # Compare the caption’s time range with detected speech boundaries.
     def test_caption_boundaries_against_silence(self):  # Check timing on the eight-second sample.
         caption = (SAMPLES / "northstar.vtt").read_text(encoding="utf-8")  # Read the reference captions.
         times = re.findall(r"00:00:(\d{2}\.\d{3})", caption)  # Extract seconds with millisecond precision.
         self.assertEqual(len(times), 2)  # Require one start and one end time.
         process = subprocess.run(  # Run FFmpeg and capture its diagnostics.
-            ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(SAMPLES / "northstar.mp4"),  # Read the clip without waiting for terminal input.
+            [FFMPEG, "-hide_banner", "-nostdin", "-i", str(SAMPLES / "northstar.mp4"),  # Read the clip without waiting for terminal input.
              "-vn", "-af", "silencedetect=n=-40dB:d=0.6", "-f", "null", "-"],  # Ignore video and detect quiet periods without saving audio.
             capture_output=True, text=True, timeout=20, check=True,  # Capture output, enforce a deadline and reject nonzero exits.
         )  # Wait for the analyzer to finish.
