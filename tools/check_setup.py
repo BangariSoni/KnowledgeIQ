@@ -1,7 +1,7 @@
 # Verify a clean KnowledgeIQ checkout locally, without credentials or hosted services.
 import io  # Capture printed mock prompts during the tests.
 import re  # Read pinned package versions and dependency hashes.
-import socket  # Block network access from Python tests.
+import socket  # Restrict test connections to numeric loopback addresses.
 import subprocess  # Run local Git, dependency and formatting checks.
 import sys  # Reuse the interpreter selected by the developer.
 import unittest  # Discover the repository's existing tests.
@@ -13,7 +13,7 @@ from unittest.mock import patch  # Limit the network guard to the test process.
 from knowledgeiq.config import find_ffmpeg, offline_mode  # Check the application boundary before running tests.
 
 ROOT = Path(__file__).resolve().parents[1]  # Locate the project root.
-FORMATTED = ["knowledgeiq", "tools/check_setup.py", "tests/test_setup.py"]  # Scope formatting to the new foundation.
+FORMATTED = ["knowledgeiq", "tools/check_setup.py", "tests/test_setup.py", "tests/test_api.py"]  # Foundation checks.
 
 
 # Verify the complete developer environment before importing test modules.
@@ -45,6 +45,17 @@ def verify_git() -> None:  # Check representative private paths without reading 
             raise ValueError("A root-level video is tracked.")  # Never upload the local lecture.
 
 
+# Windows asyncio creates a local socket pair to wake its event loop.
+def local_only(connect):  # Wrap each standard socket connection method during the test run.
+    # Permit only the two numeric loopback hosts used by the local event loop.
+    def guarded(sock, address):  # Never resolve a hostname or contact a remote server here.
+        if not isinstance(address, tuple) or address[0] not in ("127.0.0.1", "::1"):  # Reject remote targets.
+            raise AssertionError("Offline tests only")  # Do not echo a potentially private address.
+        return connect(sock, address)  # Let the original method create a local socket pair.
+
+    return guarded  # Supply a normal function so socket method binding stays intact.
+
+
 # Run the same checks in a clean clone and the normal working directory.
 def main() -> int:  # A nonzero exit status signals that setup is incomplete.
     mode = offline_mode()  # Fail before starting any checks in an unknown mode.
@@ -58,8 +69,10 @@ def main() -> int:  # A nonzero exit status signals that setup is incomplete.
         ["ruff", "format", "--no-cache", "--check", *FORMATTED],  # Check new code without rewriting legacy probes.
     ):  # Stop at the first failed command.
         subprocess.run([sys.executable, "-m", *command], cwd=ROOT, check=True)  # Avoid relying on PATH.
-    blocked = AssertionError("Offline tests only")  # Fail on a Python network connection.
-    with patch.object(socket.socket, "connect", side_effect=blocked):  # Guard test imports and execution.
+    with (  # Protect imports as well as test execution.
+        patch.object(socket.socket, "connect", local_only(socket.socket.connect)),  # Allow loopback wakeups.
+        patch.object(socket.socket, "connect_ex", local_only(socket.socket.connect_ex)),  # Guard nonblocking clients.
+    ):  # Restore both socket methods when the suite exits.
         suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))  # Guard test imports too.
         with redirect_stdout(io.StringIO()):  # Keep test progress and failures on standard error.
             outcome = unittest.TextTestRunner().run(suite)  # Execute synthetic and mocked tests.

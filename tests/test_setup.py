@@ -3,9 +3,10 @@ import os  # Isolate the process environment for each scenario.
 import tempfile  # Use disposable directories for override checks.
 import unittest  # Use the same test runner as the feasibility checks.
 from pathlib import Path  # Create a portable test path.
-from unittest.mock import patch  # Replace environment values temporarily.
+from unittest.mock import Mock, patch  # Replace environment values temporarily.
 
 from knowledgeiq.config import find_ffmpeg, offline_mode  # Exercise the real configuration code.
+from tools.check_setup import local_only  # Verify the offline runner without making real connections.
 
 
 class SetupTests(unittest.TestCase):  # Verify success, boundary and failure cases.
@@ -33,3 +34,14 @@ class SetupTests(unittest.TestCase):  # Verify success, boundary and failure cas
         with patch.dict(os.environ, KIQ_FFMPEG="missing.exe"):  # Simulate an invalid setting.
             with self.assertRaisesRegex(ValueError, "KIQ_FFMPEG"):  # Give the setting name.
                 find_ffmpeg()  # Stop before launching a process.
+
+    # The test runner must block remote connections while allowing the Windows event loop to start.
+    def test_socket_guard(self):  # Use a mock instead of a real socket connection.
+        connect = Mock()  # Observe permitted calls without network traffic.
+        guarded = local_only(connect)  # Use the exact guard from the setup runner.
+        for address in ("example.invalid", "192.0.2.10", "::2"):  # Reject DNS names and nonlocal addresses.
+            with self.assertRaises(AssertionError):  # Block before contacting the original client.
+                guarded(None, (address, 443))  # Simulate a connection attempt.
+        connect.assert_not_called()  # No external attempt passed the guard.
+        guarded(None, ("127.0.0.1", 1234))  # Simulate the asyncio wakeup.
+        connect.assert_called_once()  # A local socket can still work.

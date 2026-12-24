@@ -1,0 +1,86 @@
+# Assemble the offline FastAPI application, safe error handlers and local interactive docs.
+from collections.abc import AsyncIterator, Awaitable, Callable  # Describe lifecycle and middleware signatures.
+from contextlib import asynccontextmanager  # Pair startup with shutdown.
+from uuid import uuid4  # Create independent server-side request identifiers.
+
+from fastapi import FastAPI, Request, Response  # Bind HTTP behavior to an application instance.
+from fastapi.exceptions import RequestValidationError  # Intercept invalid inputs before returning details.
+from fastapi.responses import JSONResponse  # Serialize safe response bodies.
+from fastapi_offline import FastAPIOffline  # Serve Swagger assets from the installed wheel.
+from starlette.exceptions import HTTPException  # Include framework-generated 404 and 405 errors.
+
+from knowledgeiq.config import offline_mode  # Keep the current release offline.
+
+from .contracts import ApiError  # Share the documented error format.
+from .routes import PREFIX, router  # Register only the agreed versioned operations.
+
+ERRORS = {  # Keep messages independent of user input, exception details and private data.
+    400: ("bad_request", "Check the request format."),  # Handle unreadable bodies.
+    404: ("not_found", "Resource not found."),  # Avoid exposing paths.
+    405: ("method_not_allowed", "Use a supported HTTP method."),  # Preserve the Allow header separately.
+    422: ("invalid_request", "Check the required fields and limits."),  # Hide input.
+    500: ("internal_error", "An unexpected error occurred. Refer to the request ID."),  # Hide stack traces.
+    503: ("not_ready", "Service is not ready. Retry later."),  # Provide a retry interval on the readiness probe.
+}  # Additional business errors belong with the features that introduce them.
+
+
+# Manage the offline process state without connecting to any service.
+@asynccontextmanager  # Run startup before serving requests and reset state on exit.
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # Manage one app instance at a time.
+    offline_mode()  # Reject unsupported configuration before announcing readiness.
+    app.state.ready = True  # The local HTTP boundary is initialized.
+    try:  # Guarantee cleanup if application shutdown is interrupted.
+        yield  # Serve requests until the ASGI server shuts down.
+    finally:  # Do not leave the instance marked ready.
+        app.state.ready = False  # Clear readiness during shutdown.
+
+
+# Build a typed public error from a status alone.
+def error_response(request: Request, status: int) -> JSONResponse:  # Never serialize an exception or the request body.
+    code, message = ERRORS.get(status, ("http_error", "Request failed."))  # Unknown details stay private.
+    body = ApiError(code=code, message=message, request_id=request.state.request_id)  # Include the correlation ID.
+    return JSONResponse(body.model_dump(mode="json"), status_code=status)  # Encode the UUID as a string.
+
+
+# Construct an independent application for each server or test lifecycle.
+def create_app() -> FastAPI:  # Use an application factory to avoid startup work during import.
+    app = FastAPIOffline(  # Bundle interactive documentation with this process.
+        title="KnowledgeIQ",  # Identify the contract in Swagger.
+        version="0.1.0",  # Version the application independently from the route prefix.
+        lifespan=lifespan,  # Register startup and shutdown.
+        docs_url=f"{PREFIX}/docs",  # Serve interactive documentation locally.
+        openapi_url=f"{PREFIX}/openapi.json",  # Publish the machine-readable contract.
+        static_url=f"{PREFIX}/assets",  # Load scripts and styles locally.
+        swagger_ui_oauth2_redirect_url=f"{PREFIX}/docs/oauth2-redirect",  # Keep the helper under the same prefix.
+        swagger_ui_parameters={"validatorUrl": None},  # Disable remote schema validation.
+        redoc_url=None,  # Keep one documentation interface.
+    )  # This factory needs no credentials.
+    app.state.ready = False  # Remain unready until the lifespan starts.
+
+    # Assign a fresh ID even when the caller supplies a conflicting header.
+    @app.middleware("http")  # Cover successful, rejected and unexpected requests.
+    async def trace(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:  # Wrap routing.
+        request.state.request_id = uuid4()  # Only this request owns the identifier.
+        try:  # Convert unhandled failures to a safe response.
+            response = await call_next(request)  # Run validation and the selected endpoint.
+        except Exception:  # Do not expose private exception messages or raw inputs.
+            response = error_response(request, 500)  # Keep failures traceable to the same ID.
+        response.headers["X-Request-ID"] = str(request.state.request_id)  # Match the JSON identifier.
+        return response  # Preserve the original status and permitted headers.
+
+    # Hide the default validation report because it may contain the submitted question.
+    @app.exception_handler(RequestValidationError)  # Cover invalid JSON and field errors.
+    async def invalid(request: Request, exc: RequestValidationError) -> Response:  # Ignore private validation details.
+        return error_response(request, 422)  # Return the documented validation envelope.
+
+    # Keep the HTTP status and selected protocol headers without reflecting arbitrary details.
+    @app.exception_handler(HTTPException)  # Handle routing errors as well as explicit failures.
+    async def http_error(request: Request, exc: HTTPException) -> Response:  # Use the underlying status.
+        response = error_response(request, exc.status_code)  # Build a safe documented body.
+        for name, value in (exc.headers or {}).items():  # Allow only useful protocol hints.
+            if name.lower() in {"allow", "retry-after", "www-authenticate"}:  # Keep method and retry guidance.
+                response.headers[name] = value  # Copy the selected header.
+        return response  # The outer middleware adds the request ID.
+
+    app.include_router(router)  # Attach the versioned API to this instance.
+    return app  # Uvicorn and the test client both use this factory.
