@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**6 of 92 requirements verified · 86 pending · Personal spend ₹0**
+**7 of 92 requirements verified · 85 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-05 verified on local MongoDB and free Atlas.** **R1-06 verified locally.** R1-07 recursive discovery is next.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-05 verified on local MongoDB and free Atlas.** **R1-06 verified locally.** **R1-07 recursive discovery verified locally.** R1-08 document extraction is next.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 6 | 21 | Discovery, design, setup, API, MongoDB catalog and local source registration verified |
+| Release 1 | 7 | 20 | Discovery, design, setup, API, MongoDB catalog, local registration and recursive discovery verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -96,10 +96,11 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-05 local · [MongoDB lesson](R1_05_MONGODB.md) · [HTML walkthrough](R1_05_MONGODB.html) · Implementation 91d9746 on feature/mongodb-foundation. All 82 offline tests passed. MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.
 - [x] R1-05 Atlas · After adding the current IP to the project access list, the user confirmed authenticated ping and the full free Atlas check with 55b6604. Repeat setup, validators, duplicate rejection, scoped reads and cleanup all passed.
 - [x] R1-06 · [Registration lesson](R1_06_SOURCES.md) · [HTML walkthrough](R1_06_SOURCES.html) · Implementation 19d923d on feature/source-registration. All 92 offline tests passed. FastAPI and disposable MongoDB 8 accepted approved registrations and rejected an arbitrary host path. Two identical uploads produced one file and one record. No Atlas or Gemini requests.
+- [x] R1-07 · [Inventory lesson](R1_07_INVENTORY.md) · [HTML walkthrough](R1_07_INVENTORY.html) · Implementation 97aa658 on feature/recursive-file-discovery. Matched six supported and two unsupported fixture files. Verified stable scoped IDs, skipped links, access failures and local API parity with zero document writes. All 98 offline tests passed.
 
 ## Release 1
 
-**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports opt-in source registration. Answer generation and source viewing remain pending.
+**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration and read-only folder discovery. Answer generation and source viewing remain pending.
 
 ### Foundation and ingestion
 
@@ -111,7 +112,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 - [x] **R1-04** Create the FastAPI boundary, typed requests, request IDs and health routes. Valid request succeeds, invalid input returns a safe error and API docs match.
 - [x] **R1-05** Verified the PyMongo catalog on free Atlas, including schema enforcement, unique indexes, scoped reads and cleanup. Tested an outage locally.
 - [x] **R1-06** Registered the approved fictional library and private upload destination. Verified an individual upload, retry and rejection of unapproved paths.
-- [ ] **R1-07** Discover nested files and preserve hierarchy and stable identity. Compare actual inventory with a fixture containing nested and unsupported files.
+- [x] **R1-07** Matched the nested inventory fixture, preserving relative paths and stable location IDs across repeat scans and edits. Reported unsupported and inaccessible entries.
 - [ ] **R1-08** Extract searchable PDF, TXT and Markdown content. Verify page, line and heading locations. Flag empty and scanned pages.
 - [ ] **R1-09** Extract audio and produce time-aligned transcripts. Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift.
 - [ ] **R1-10** Normalize all extraction results into common evidence records. The same downstream reader handles all formats without losing original location.

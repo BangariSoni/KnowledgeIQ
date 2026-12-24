@@ -4,7 +4,12 @@ from html import escape  # Treat document text as text.
 from pathlib import Path  # Resolve pages relative to the repository.
 
 ROOT = Path(__file__).resolve().parents[1]  # Allow execution from any directory.
-PAGES = (ROOT / "CHECKLIST.md", ROOT / "R1_05_MONGODB.md", ROOT / "R1_06_SOURCES.md")  # Render each lesson.
+PAGES = (  # Keep the editable tracker and lessons paired with HTML.
+    ROOT / "CHECKLIST.md",  # Render overall progress.
+    ROOT / "R1_05_MONGODB.md",  # Explain catalog setup.
+    ROOT / "R1_06_SOURCES.md",  # Explain source registration.
+    ROOT / "R1_07_INVENTORY.md",  # Explain recursive discovery.
+)  # Each file uses the same limited Markdown conventions.
 STYLE = (  # Make progress readable without scripts, fonts or network calls.
     "body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}"  # Page.
     "h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}"  # Navigation.

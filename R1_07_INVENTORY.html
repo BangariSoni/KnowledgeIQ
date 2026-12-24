@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-07 | Recursive file discovery</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_07_INVENTORY.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-07-recursive-file-discovery">R1-07 | Recursive file discovery</h1>
+<p><strong>Verified locally · ₹0 · No Atlas or Gemini calls · Implementation 97aa658</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-07">Blueprint</a> · <a href="R1_06_SOURCES.html">Source registration</a></p>
+<h2 id="1-run-the-smallest-example">1. Run the smallest example</h2>
+<p>In PowerShell, open D:\KnowledgeIQ with the virtual environment active. Run the following command. No Docker, credentials, internet connection or training video is required.</p>
+<p><code>python -m tools.inventory</code></p>
+<p>The <a href="tools/inventory.py">local walkthrough</a> reads the fixed fictional fixture only. It accepts no folder path from the caller. On the unchanged checkout, look for these two entries, a discovered count of 2 and truncated set to false.</p>
+<table>
+<tr><th>Relative path</th><th>Kind</th><th>Meaning</th></tr>
+<tr><td>shared/manual.md</td><td>document</td><td>Candidate for Markdown extraction</td></tr>
+<tr><td>shared/training.vtt</td><td>subtitle</td><td>Caption candidate for later validation</td></tr>
+</table>
+<p>A discovered file passed a name and read-access check. It may still contain corrupt or unexpected bytes. No text extraction, video decoding, database writes or indexing occur during the scan.</p>
+<h2 id="2-start-from-the-permitted-folder">2. Start from the permitted folder</h2>
+<p>R1-06 registered eligibility as a server-owned alias. The <a href="knowledgeiq/sources.py">registry</a> checks tenant, source ID, kind, root reference and policy on each HTTP request. This demo has no reviewer identity. The <a href="knowledgeiq/inventory.py">scanner</a> therefore starts inside shared, without listing the parent or reporting restricted siblings. Upload storage is separate. The CLI is a fixture walkthrough, independent of HTTP registration.</p>
+<h2 id="3-follow-the-traversal">3. Follow the traversal</h2>
+<p>Imagine shared contains a/manual.md and b/deep/lesson.MP4. The scanner starts with shared on a list of folders to visit. It takes one folder off the list, checks it, and visits each child. Folders go onto the list for later. Files receive a status. The current folder handle closes before the next folder opens. This explicit stack avoids the Python recursion limit. Output is sorted by relative path using forward slashes.</p>
+<table>
+<tr><th>Status</th><th>Meaning</th><th>What to do</th></tr>
+<tr><td>discovered</td><td>Readable regular file with a recognized extension</td><td>Validate and extract later</td></tr>
+<tr><td>unsupported</td><td>Unknown or missing extension</td><td>Review support before adding a parser</td></tr>
+<tr><td>inaccessible</td><td>Nested folder or file disappeared or could not be read</td><td>Check access and scan again</td></tr>
+<tr><td>skipped</td><td>Redirect, hard link, changed file or special entry</td><td>Check the source without following the link</td></tr>
+</table>
+<p>Recognized document suffixes are PDF, TXT and MD. Video suffixes are MP4, MOV and WebM. VTT and SRT are subtitle candidates. Matching ignores extension case. The scanner opens supported files to check access and metadata without loading their contents.</p>
+<h2 id="4-understand-file-ids">4. Understand file IDs</h2>
+<p>A SHA-256 digest of the tenant, source alias and relative path forms external_id. Separators keep these three inputs distinct. Repeating a scan or editing a file in place keeps its identity. The same filename in a second folder gets a different identity. Two independent checkouts agree because the drive prefix is excluded.</p>
+<p>This ID identifies a location. It cannot detect a change of content. Renames or moves create new IDs, and replacing a file at the same path reuses its ID. Future version checks need a content fingerprint or a provider version. A connector with a durable provider ID can preserve identity across renames.</p>
+<h2 id="5-interpret-partial-scans">5. Interpret partial scans</h2>
+<p>The local synchronous scan stops after 1,000 child entries, including directories. A further entry sets truncated to true. A folder may also be inaccessible even when truncated is false. Inspect both the flag and status counts. Missing counts mean zero. A missing shared root fails the request. A successful empty inventory means an accessible empty tree. Never infer deletions from this preview.</p>
+<p>The demo assumes an operator-owned local folder. It skips symbolic links, Windows junctions and other reparse points, hard-linked files and special files. It cannot guarantee a consistent snapshot while another process is changing the tree. Background jobs, permission-aware synchronization and persistent version state remain separate work.</p>
+<h2 id="6-repeat-the-http-check">6. Repeat the HTTP check</h2>
+<p>Follow sections 3–5 of the <a href="R1_06_SOURCES.html">R1-06 guide</a> to start a disposable local database, create its schema, start the local API, authorize in Swagger and register eligibility. No upload is necessary. Keep the database and the API on loopback. Leave Atlas disabled.</p>
+<p>Open the GET operation at <code>/api/v1/sources/{source_id}/inventory</code> and enter <code>eligibility</code>. Select Execute twice. Compare inventory.entries and their external_id values. Each HTTP response has its own request_id. Use the cleanup steps from R1-06 when finished.</p>
+<table>
+<tr><th>Check with local demo enabled</th><th>Expected HTTP result</th></tr>
+<tr><td>Missing bearer token</td><td>401</td></tr>
+<tr><td>Unregistered folder or uploads alias</td><td>403</td></tr>
+<tr><td>Registered eligibility</td><td>200 with the two shared entries</td></tr>
+<tr><td>Missing shared directory</td><td>503 without a host path</td></tr>
+</table>
+<p>The <a href="knowledgeiq/api/sources.py">API</a> is read-only for discovery. It does not create jobs or mark files ready.</p>
+<h2 id="7-verify-the-acceptance-fixture">7. Verify the acceptance fixture</h2>
+<p><code>python -B -m unittest discover -s tests -p test_inventory.py</code></p>
+<p>The <a href="tests/test_inventory.py">six tests</a> create temporary folders. The baseline tree has four document candidates, a video candidate, a subtitle candidate, an archive and an extensionless file. The exact expected result is six discovered and two unsupported. An excluded sibling never contributes to the count. The tests also cover repeated names, edits, access failures, links, a work limit, missing roots and API permissions. The sample bytes are intentionally synthetic and do not test parsers.</p>
+<p><code>python -B -m tools.check_setup</code></p>
+<p>All 98 offline tests passed. A separate in-process FastAPI run against a disposable MongoDB 8 server confirmed access denials, two matching scans, agreement with the local scanner and zero writes to documents. The container was removed. R1-08 will extract PDF, TXT and Markdown content with source locations.</p>
+</body></html>

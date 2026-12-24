@@ -7,7 +7,7 @@ KnowledgeIQ aims to answer questions across authorized videos and documents with
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/source-registration https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/recursive-file-discovery https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -15,6 +15,10 @@ py -3.11 -m venv .venv
 ```
 
 Existing R1-03 environment? Install the updated lock, then run the setup check. Expect **PASS: KnowledgeIQ offline setup verified.** The check runs synthetic fixtures with no credentials. Leave historical live experiments paused.
+
+## Preview recursive discovery
+
+Run `python -m tools.inventory` in the active environment to list the fictional shared manual and captions without Docker, Atlas or Gemini. The registered local demo also exposes `GET /api/v1/sources/eligibility/inventory`. Discovery returns metadata only.
 
 ## Local API
 
@@ -24,6 +28,7 @@ Existing R1-03 environment? Install the updated lock, then run the setup check. 
 
 Open [Swagger](http://127.0.0.1:8000/api/v1/docs) while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.
 
+- [Recursive discovery lesson](R1_07_INVENTORY.md) · [Local HTML walkthrough](R1_07_INVENTORY.html)
 - [Folder registration and upload lesson](R1_06_SOURCES.md) · [Local HTML walkthrough](R1_06_SOURCES.html)
 - [MongoDB lesson](R1_05_MONGODB.md) · [Local HTML walkthrough](R1_05_MONGODB.html) · [Browser checklist](CHECKLIST.html)
 - [FastAPI lesson](R1_04_API.md) · [Local HTML walkthrough](R1_04_API.html)
