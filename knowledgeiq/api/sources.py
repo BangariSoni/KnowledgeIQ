@@ -1,12 +1,13 @@
 # Expose private local source registration and bounded binary uploads under the versioned API.
 from hmac import compare_digest  # Compare credentials without ordinary string equality.
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request  # Define the HTTP contract.
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response  # HTTP contract.
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer  # Read the standard Authorization header.
 from pydantic import BaseModel, ConfigDict, Field  # Describe accepted and returned data.
 from pymongo.errors import PyMongoError  # Translate driver failures without logging private values.
 from starlette.concurrency import run_in_threadpool  # Keep synchronous storage off the event loop.
 
+from knowledgeiq.extraction import Section  # Describe the document preview.
 from knowledgeiq.inventory import Inventory  # Describe the read-only folder preview.
 from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
 from knowledgeiq.storage.catalog import DATABASE  # Use the development catalog.
@@ -127,3 +128,33 @@ def inventory(source_id: str, request: Request, registry: Registry = Depends(aut
     except (OSError, RuntimeError, PyMongoError) as error:  # An offline root is not an empty folder.
         raise HTTPException(503) from error  # Keep the process alive.
     return InventoryResponse(request_id=request.state.request_id, source_id=source_id, inventory=result)  # Trace.
+
+
+class Preview(TracedResponse):  # Preserve the document identity alongside every location.
+    source_id: str  # Registered source.
+    document_id: str  # Inventory ID or upload receipt ID.
+    sections: list[Section]  # Include quality flags even when text is unavailable.
+
+
+# Extract a small authorized document without persisting or indexing its text.
+@router.get("/sources/{source_id}/documents/{document_id}/preview")  # Accept only source and document IDs.
+def preview(  # Execute synchronous file and PDF work in the worker thread pool.
+    source_id: str,  # Resolve a registered alias.
+    document_id: str,  # Never interpret this identifier as a filesystem path.
+    request: Request,  # Access the server-generated trace ID.
+    response: Response,  # Prevent caching a private excerpt.
+    registry: Registry = Depends(authorized),  # Reuse the local operator gate.
+) -> Preview:  # Tell the caller which portions could be read.
+    try:  # Translate access and storage failures without reflecting private data.
+        parts = registry.preview(source_id, document_id)  # Delegate policy checks and parsing.
+    except PermissionError as error:  # Missing and denied documents look alike.
+        raise HTTPException(403) from error  # Do not reveal physical paths.
+    except (OSError, RuntimeError, PyMongoError) as error:  # File changed or storage unavailable.
+        raise HTTPException(503) from error  # Require a clean read.
+    response.headers["Cache-Control"] = "no-store"  # Keep the private preview out of caches.
+    return Preview(  # Return only the requested document.
+        source_id=source_id,  # Preserve the approved alias.
+        document_id=document_id,  # Preserve the scoped ID.
+        request_id=request.state.request_id,  # Correlate with the HTTP response.
+        sections=parts,  # Preserve reading order and locations.
+    )  # No generated answers.

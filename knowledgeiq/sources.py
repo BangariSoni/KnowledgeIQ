@@ -6,7 +6,8 @@ from uuid import uuid4  # Generate storage names independently of client input.
 
 from pymongo.errors import DuplicateKeyError, OperationFailure  # Distinguish confirmed rejection from network loss.
 
-from knowledgeiq.inventory import Inventory, scan_shared  # Discover only approved paths.
+from knowledgeiq.extraction import MAX_BYTES, Section, extract, read_document  # Bound document previews.
+from knowledgeiq.inventory import KINDS, Inventory, scan_shared  # Discover only approved paths.
 from knowledgeiq.storage.catalog import Catalog, Scope  # Reuse tenant-scoped metadata reads.
 
 BASE = Path(__file__).resolve().parents[1]  # Anchor the demo in this checkout.
@@ -74,15 +75,43 @@ class Registry:  # One private local demonstration workspace.
             raise PermissionError("Unavailable folder")  # Do not reveal whether another tenant owns the source.
         return scan_shared(self.root(alias), self.scope.tenant, alias)  # Revalidate the approved root.
 
+    # Resolve an opaque document ID under the current source policy before reading any bytes.
+    def preview(self, alias: str, external: str) -> list[Section]:  # Return a read-only document preview.
+        fingerprint = None  # Folder files have no saved content version yet.
+        if alias == "uploads":  # Check the scoped catalog and the generated storage name.
+            self.require_uploads()  # Recheck the destination policy.
+            row = self.catalog.document(alias, external)  # Filter by tenant, source and document.
+            if not row or not re.fullmatch(r"[0-9a-f]{32}\.[a-z0-9]{2,4}", row["path"]):  # No relative traversal.
+                raise PermissionError("Unknown document")  # Deny malformed metadata.
+            path = self.root(alias) / row["path"]  # Use the generated server-side name only.
+            fingerprint = row["fingerprint"]  # Require the original registered bytes.
+        else:  # Inventory rechecks registration and excludes restricted siblings.
+            rows = self.inventory(alias).entries  # The bounded demo refreshes access on each preview.
+            match = next((entry for entry in rows if entry.external_id == external), None)  # No client paths.
+            if not match or match.kind != "document":  # Only visible document candidates are eligible.
+                raise PermissionError("Unknown document")  # Hide other sources.
+            path = self.root(alias) / match.path  # Use only the freshly enumerated name.
+        if path.suffix.lower() not in KINDS["document"]:  # Do not load media files.
+            raise PermissionError("Unsupported document")  # No fallback to AI.
+        data = read_document(path)  # Limit file input and reject links.
+        if fingerprint and len(data) <= MAX_BYTES and sha256(data).hexdigest() != fingerprint:  # Check upload version.
+            raise OSError("Upload changed")  # Do not associate changed bytes with old metadata.
+        return extract(path.suffix, data)  # Locations are local to this one authorized document.
+
+    # Verify the registered upload policy for both preview and storage.
+    def require_uploads(self) -> None:  # No implicit destination.
+        key = {"tenant": self.scope.tenant, "source_id": "uploads"}  # Bind to this operator.
+        target = dict(key, kind="upload", root_ref="uploads", policy_id="local-demo")  # Require the expected policy.
+        if "uploads" not in self.scope.sources or not self.db.sources.find_one(target, {"_id": 1}):  # Check scope.
+            raise PermissionError("Register uploads first")  # Require deliberate setup.
+
     # Store one file under a generated name and publish metadata after the write completes.
     def save(self, alias: str, name: str, data: bytes) -> str:  # Return a stable ID for this name and content.
         if alias != "uploads":  # Never write to approved read-only folders.
             raise PermissionError("Read-only source")  # Deny before storage.
         suffix = validate_file(name, data)  # Reject mismatches and path syntax.
         key = {"tenant": self.scope.tenant, "source_id": alias}  # Require the exact registered target.
-        target = dict(key, kind="upload", root_ref=alias, policy_id="local-demo")  # Require the expected policy.
-        if not self.db.sources.find_one(target, {"_id": 1}):  # No implicit registration.
-            raise PermissionError("Register uploads first")  # Require deliberate setup.
+        self.require_uploads()  # Share the same authorization check as previews.
         root = self.root(alias)  # Recheck the upload location.
         digest = sha256(data).hexdigest()  # Record the actual bytes for later processing.
         external = sha256(f"{name}:{digest}".encode()).hexdigest()  # Deduplicate retries within this source.
