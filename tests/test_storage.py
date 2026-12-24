@@ -1,0 +1,90 @@
+# Exercise the MongoDB boundary and documentation freshness without any external connection.
+import os  # Simulate application configuration.
+import re  # Compare saved release rows.
+import unittest  # Run with the existing offline suite.
+from unittest.mock import MagicMock, patch  # Stand in for a server and its client pool.
+
+from fastapi.testclient import TestClient  # Exercise real HTTP routes in memory.
+from pymongo.errors import ServerSelectionTimeoutError  # Simulate a database outage.
+
+from knowledgeiq.api.app import create_app  # Start and stop the real application.
+from knowledgeiq.storage.catalog import Catalog, Scope, provision  # Check scope and schema safety.
+from knowledgeiq.storage.client import atlas_client, configured_client  # Verify connection controls.
+from tools.preview import PAGES, render  # Compare generated pages with source Markdown.
+
+
+class StorageTests(unittest.TestCase):  # Do not require Docker or Atlas for routine checks.
+    # Reject invalid configuration before making a connection.
+    def test_settings(self):  # Keep startup offline by default.
+        with patch.dict(os.environ, {}, clear=True):  # Remove inherited credentials.
+            self.assertIsNone(configured_client())  # No client unless explicitly enabled.
+            for mode in ("unknown", "atlas"):  # Reject unknown mode and incomplete credentials.
+                os.environ["KIQ_STORAGE"] = mode  # Simulate a deployment mistake.
+                self.assertRaises(ValueError, configured_client)  # Never silently continue.
+        for host in ("localhost", "x.mongodb.net/?tls=false", "x.mongodb.net.other"):  # Reject unsafe hosts.
+            self.assertRaises(ValueError, atlas_client, host, "user", "fake")  # Validate before DNS.
+
+    # Keep credentials outside the SRV address and verify connection bounds.
+    def test_client(self):  # Mock the constructor before any DNS request.
+        with patch("knowledgeiq.storage.client.MongoClient") as pool:  # Capture configuration.
+            atlas_client("demo.mongodb.net", "reader", "demo@password")  # Exercise special characters.
+            self.assertEqual(pool.call_args.args, ("mongodb+srv://demo.mongodb.net/",))  # Bare host only.
+            self.assertTrue(pool.call_args.kwargs["tls"])  # Require encrypted transport.
+            self.assertEqual(pool.call_args.kwargs["timeoutMS"], 5000)  # Limit operation time.
+
+    # Prevent untrusted selections from broadening a trusted scope.
+    def test_scope(self):  # No server needed for denied requests.
+        db = MagicMock()  # Track every attempted read.
+        closed = Catalog(db, Scope("a", frozenset()))  # No sources granted.
+        self.assertEqual(closed.sources(), [])  # Deny listing.
+        self.assertIsNone(closed.document("s", "id"))  # Deny document lookup.
+        catalog = Catalog(db, Scope("a", frozenset({"s"})))  # Allow one source.
+        self.assertRaises(ValueError, catalog.document, "s", {"$ne": None})  # Reject query operators.
+        self.assertRaises(ValueError, Scope, " ", frozenset())  # Reject missing tenants.
+        self.assertRaises(ValueError, Scope, "a", "source")  # Reject string membership.
+        self.assertFalse(db.mock_calls)  # Never query before validating.
+        catalog.document("s", "id")  # Make one authorized lookup.
+        query = {"tenant": "a", "source_id": "s", "external_id": "id"}  # Require all identity fields.
+        db.documents.find_one.assert_called_once_with(query, {"_id": 0})  # Check the server filter.
+
+    # Leave a mismatched collection alone until a migration is reviewed.
+    def test_drift(self):  # Simulate an existing unvalidated collection.
+        db = MagicMock()  # No real database changes.
+        db.list_collection_names.return_value = ["sources"]  # Already present.
+        db["sources"].options.return_value = {}  # Missing validator.
+        self.assertRaises(ValueError, provision, db)  # Refuse schema drift.
+        db["sources"].create_index.assert_not_called()  # Avoid modifying this collection.
+
+    # Confirm temporary failures affect readiness alone and the pool closes once.
+    def test_outage(self):  # Simulate provisioning, an outage and recovery.
+        client = MagicMock()  # Replace the database only.
+        probe = client["knowledgeiq_dev"].list_collection_names  # Check metadata without reading documents.
+        probe.side_effect = [[], ServerSelectionTimeoutError("private"), ["sources", "documents"]]  # Recover.
+        with patch("knowledgeiq.api.app.configured_client", return_value=client):  # Bypass real credentials.
+            with TestClient(create_app()) as api:  # Start one application lifespan.
+                url = "/api/v1/health/ready"  # Use the actual readiness endpoint.
+                self.assertEqual(api.get(url).status_code, 503)  # Missing schema.
+                failure = api.get(url)  # Trigger the simulated outage.
+                self.assertEqual(failure.status_code, 503)  # Tell callers to wait.
+                self.assertEqual(failure.headers["Retry-After"], "5")  # Keep the retry hint.
+                self.assertNotIn("private", failure.text)  # Hide driver details.
+                self.assertEqual(api.get("/api/v1/health/live").status_code, 200)  # Process remains alive.
+                self.assertEqual(api.get(url).status_code, 200)  # Recover with the same client.
+        client.close.assert_called_once()  # Avoid leaking resources.
+
+    # Catch stale generated documentation before publishing a branch.
+    def test_previews(self):  # Compare both pages after normalizing line endings.
+        for page in PAGES:  # Include the progress tracker.
+            actual = page.with_suffix(".html").read_text(encoding="utf8")  # Read the saved preview.
+            self.assertEqual(actual, render(page), "Run python -m tools.preview")  # Require a current copy.
+
+    # Confirm all release checkboxes agree with the blueprint in the same order.
+    def test_release_progress(self):  # Ignore the separate detailed evidence list.
+        tracker = PAGES[0].read_text(encoding="utf8")  # Read the authoritative checklist.
+        plan = PAGES[0].with_name("PROJECT_BLUEPRINT.md").read_text(encoding="utf8")  # Read the release plan.
+        rows = re.findall(r"^- \[([ x])\] \*\*(R\d-\d\d)\*\*", tracker, re.M)  # Identify release tasks only.
+        states = re.findall(r"^\| (R\d-\d\d) \| ([^|]+) \|", plan, re.M)  # Read statuses by ID.
+        expected = [("x" if state == "Verified" else " ", key) for key, state in states]  # Map to checkboxes.
+        self.assertEqual(rows, expected)  # Detect missing, reordered or prematurely checked rows.
+        done = sum(mark == "x" for mark, _ in rows)  # Count only verified milestones.
+        self.assertIn(f"{done} of {len(rows)} requirements verified", tracker)  # Check the headline.

@@ -2,7 +2,9 @@
 
 **4 of 92 requirements verified · 88 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. R1-04 is verified. R1-05, the storage boundary, is next.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. R1-04 is verified. **R1-05 is in progress.** Local MongoDB checks passed. Atlas confirmation remains open.
+
+[Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
 [Architecture review](PHASE_2_REVIEW.md) · [HTML review](PHASE_2_REVIEW.html) · [Setup guide](PHASE_2_SETUP.md) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.md)
 
@@ -91,7 +93,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-03 · Implementation b94a5ca on feature/reproducible-project-setup. A separate Windows x64 checkout installed six hash-locked wheels into an empty CPython 3.11.9 environment without the previous tutor path.
 - [x] Verified offline configuration, Git exclusions, package consistency, Ruff checks and 68 tests with no skips. Invalid mode and invalid decoder settings both failed safely. No Gemini requests.
 - [x] R1-04 · [API lesson](R1_04_API.md) · [HTML walkthrough](R1_04_API.html) · Implementation c12939e. Checked live and ready endpoints, safe typed validation, UUID correlation and local OpenAPI documentation. Working and clean checkouts passed 75 offline tests. Uvicorn returned the expected 200 and 422 responses without hosted calls.
-- [ ] R1-05 is next. Scoped storage, schema validation, indexes and outage handling remain pending.
+- [x] R1-05 local · [MongoDB lesson](R1_05_MONGODB.md) · [HTML walkthrough](R1_05_MONGODB.html) · MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.
+- [ ] R1-05 Atlas · Verify the same catalog on an authorized free cluster with `python -m tools.mongo_check --atlas`. Earlier Atlas vector tests used a different collection.
 
 ## Release 1
 
@@ -105,7 +108,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 - [x] **R1-02** Traced upload, question and denial through the API, storage and worker design in section 15.
 - [x] **R1-03** Establish a fresh repository, locked dependencies, configuration example and checks. A beginner follows clean setup without secrets or the old tutor folder.
 - [x] **R1-04** Create the FastAPI boundary, typed requests, request IDs and health routes. Valid request succeeds, invalid input returns a safe error and API docs match.
-- [ ] **R1-05** Connect PyMongo to Atlas and establish schema validation and indexes. Test scoped reads, duplicate rejection and controlled database outage.
+- [ ] **R1-05** In progress · Connect PyMongo to Atlas and establish schema validation and indexes. Test scoped reads, duplicate rejection and controlled database outage.
 - [ ] **R1-06** Register allowlisted folder roots and individual uploads. A permitted sample is accepted and an arbitrary host path is rejected.
 - [ ] **R1-07** Discover nested files and preserve hierarchy and stable identity. Compare actual inventory with a fixture containing nested and unsupported files.
 - [ ] **R1-08** Extract searchable PDF, TXT and Markdown content. Verify page, line and heading locations. Flag empty and scanned pages.
@@ -239,5 +242,7 @@ Prove release quality and provide a verifiable public demonstration.
 - [ ] **R2-65** Review every release item and unresolved dependency. Sign off verified scope, list blockers and document the final release decision.
 
 ## Maintenance
+
+After saving Markdown, run `python -m tools.preview` and refresh the browser. Run `python -B -m tools.check_setup` before pushing.
 
 At each phase end, tick only verified items. Replace the intended outcome with a short result, link evidence, record blockers and the commit, and update release counts. Keep all IDs in blueprint order. Never include credentials or personal identifiers. Keep this tracker current without rewriting the baseline blueprint for routine progress.

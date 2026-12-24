@@ -1,5 +1,6 @@
 # Verify a clean KnowledgeIQ checkout locally, without credentials or hosted services.
 import io  # Capture printed mock prompts during the tests.
+import os  # Isolate tests from any Atlas opt-in.
 import re  # Read pinned package versions and dependency hashes.
 import socket  # Restrict test connections to numeric loopback addresses.
 import subprocess  # Run local Git, dependency and formatting checks.
@@ -14,6 +15,7 @@ from knowledgeiq.config import find_ffmpeg, offline_mode  # Check the applicatio
 
 ROOT = Path(__file__).resolve().parents[1]  # Locate the project root.
 FORMATTED = ["knowledgeiq", "tools/check_setup.py", "tests/test_setup.py", "tests/test_api.py"]  # Foundation checks.
+FORMATTED += ["tools/mongo_check.py", "tests/test_storage.py", "tools/preview.py"]  # Check storage and docs.
 
 
 # Verify the complete developer environment before importing test modules.
@@ -70,6 +72,7 @@ def main() -> int:  # A nonzero exit status signals that setup is incomplete.
     ):  # Stop at the first failed command.
         subprocess.run([sys.executable, "-m", *command], cwd=ROOT, check=True)  # Avoid relying on PATH.
     with (  # Protect imports as well as test execution.
+        patch.dict(os.environ, KIQ_STORAGE="disabled"),  # Prevent remote configuration during tests.
         patch.object(socket.socket, "connect", local_only(socket.socket.connect)),  # Allow loopback wakeups.
         patch.object(socket.socket, "connect_ex", local_only(socket.socket.connect_ex)),  # Guard nonblocking clients.
     ):  # Restore both socket methods when the suite exits.

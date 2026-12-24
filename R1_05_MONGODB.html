@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-05 | MongoDB foundation</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_05_MONGODB.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-05-mongodb-foundation">R1-05 | MongoDB foundation</h1>
+<p><strong>Local MongoDB passed · Free Atlas verification pending · ₹0 · No Gemini calls</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-05">Blueprint</a> · <a href="R1_04_API.html">API lesson</a></p>
+<h2 id="1-understand-what-we-store">1. Understand what we store</h2>
+<p>Imagine two teams both have a file called lesson.pdf. A tenant identifies an organization. A source identifies an approved location inside that organization. The same file ID can occur in another source without overwriting the first file.</p>
+<table>
+<tr><th>Collection</th><th>Unique identity</th><th>Other required strings</th></tr>
+<tr><td>sources</td><td>tenant + source_id</td><td>kind, root_ref, policy_id</td></tr>
+<tr><td>documents</td><td>tenant + source_id + external_id</td><td>path, fingerprint, status</td></tr>
+</table>
+<p><a href="knowledgeiq/storage/catalog.py">Catalog code</a> installs strict MongoDB validators. Each named field must contain nonblank text. MongoDB supplies an ObjectId. Unknown fields are rejected. Never store credentials in a reference. These rules check shape and uniqueness. They cannot verify a source exists, a fingerprint is correct or a policy grants access.</p>
+<h2 id="2-separate-setup-from-requests">2. Separate setup from requests</h2>
+<p>Provisioning creates missing collections and a unique compound index on each. Running it twice checks that setup can be repeated safely. On a schema mismatch stop and review a migration. Do not drop a collection to fix a failed check. A partial setup can leave earlier successful operations in place.</p>
+<p>The Catalog receives a trusted tenant and a frozen set of allowed source IDs. It filters inside the database. Empty access returns nothing. A denied document and a missing document both return no result. The initial source list returns up to 100 IDs and kinds. Authentication, policy resolution and ingestion are separate work. No public catalog endpoint accepts a scope.</p>
+<h2 id="3-repeat-the-offline-tests">3. Repeat the offline tests</h2>
+<p>In PowerShell from D:\KnowledgeIQ with the virtual environment active, run <code>python -B -m tools.check_setup</code>. The suite forces storage off and mocks driver failures. No keys, paid resources or hosted calls are needed.</p>
+<h2 id="4-reproduce-the-real-local-check">4. Reproduce the real local check</h2>
+<p>With Docker Desktop running, start a disposable instance using <code>docker run -d --rm --name kiq-r105-demo -p 127.0.0.1::27017 mongo:8.0</code>. The first use may download the image. Only continue if the new container started.</p>
+<p>Run <code>docker port kiq-r105-demo 27017/tcp</code>. Substitute the number after the colon for PORT in <code>python -m tools.mongo_check --port PORT</code>. Repeat once. The <a href="tools/mongo_check.py">verification tool</a> checks both validators, duplicate rejection, allowed and denied reads, then deletes and counts only its random probe tenant&#x27;s rows. On interruption, inspect any leftover probe records before cleanup.</p>
+<p>Run <code>docker stop kiq-r105-demo</code> to remove that temporary instance. No production or Atlas outage is needed.</p>
+<h2 id="5-understand-the-outage-test">5. Understand the outage test</h2>
+<p><a href="knowledgeiq/api/app.py">FastAPI</a> owns one optional pool per lifespan. <a href="knowledgeiq/api/routes.py">Readiness</a> uses a worker thread so a slow database call does not block the event loop. The controlled test used an injected local client and the real HTTP handlers. Both probes returned 200 before shutdown. After stopping MongoDB, ready returned 503 with Retry-After 5 and live returned 200. <a href="tests/test_storage.py">Offline tests</a> also simulate recovery to 200.</p>
+<p>With KIQ_STORAGE disabled, ready only reports local startup. With storage enabled, ready checks that both collections are listed. Provisioning separately verifies validators and indexes. Readiness alone cannot prove write or search permissions.</p>
+<h2 id="6-verify-free-atlas-privately">6. Verify free Atlas privately</h2>
+<p>Only on the authorized unbilled Free cluster, run <code>python -m tools.mongo_check --atlas</code>. Confirm the target, type yes and enter the bare hostname ending in .mongodb.net, database username and original password in hidden prompts. Do not paste a URI, screenshot or credentials into chat. The tool creates persistent schema and ordinary unique indexes in knowledgeiq_dev.sources and knowledgeiq_dev.documents. Existing Phase 2 search collections are untouched.</p>
+<p>Expect three PASS lines followed by <strong>MongoDB PASS including cleanup</strong>. If CHECK appears, stop and inspect the last successful stage, cluster availability, current IP access, development database permissions, schema and cleanup. Do not enable billing. Share only the status lines. Keep R1-05 open until this passes.</p>
+<h2 id="7-connect-the-api-only-when-needed">7. Connect the API only when needed</h2>
+<p>The <a href="knowledgeiq/storage/client.py">client</a> defaults to KIQ_STORAGE=disabled. For an approved Atlas run supply KIQ_STORAGE=atlas and KIQ_ATLAS_HOST, KIQ_ATLAS_USER and KIQ_ATLAS_PASSWORD through private process settings before starting the API per README. Use a runtime account with only required access. The hidden verification prompts do not persist these values. Keep KIQ_MODE=offline. Never commit secrets.</p>
+<h2 id="8-keep-the-preview-current">8. Keep the preview current</h2>
+<p>Save CHECKLIST.md, run <code>python -m tools.preview</code>, then refresh CHECKLIST.html. In VS Code reopen the saved Markdown with Ctrl+Shift+V. On GitHub select the branch containing your changes. Check only the release row when its full acceptance criteria pass.</p>
+</body></html>

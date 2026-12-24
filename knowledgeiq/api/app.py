@@ -9,7 +9,8 @@ from fastapi.responses import JSONResponse  # Serialize safe response bodies.
 from fastapi_offline import FastAPIOffline  # Serve Swagger assets from the installed wheel.
 from starlette.exceptions import HTTPException  # Include framework-generated 404 and 405 errors.
 
-from knowledgeiq.config import offline_mode  # Keep the current release offline.
+from knowledgeiq.config import offline_mode  # Keep AI offline.
+from knowledgeiq.storage.client import configured_client  # Share one optional database pool.
 
 from .contracts import ApiError  # Share the documented error format.
 from .routes import PREFIX, router  # Register only the agreed versioned operations.
@@ -24,15 +25,19 @@ ERRORS = {  # Keep messages independent of user input, exception details and pri
 }  # Additional business errors belong with the features that introduce them.
 
 
-# Manage the offline process state without connecting to any service.
+# Own one optional MongoDB client per process.
 @asynccontextmanager  # Run startup before serving requests and reset state on exit.
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # Manage one app instance at a time.
     offline_mode()  # Reject unsupported configuration before announcing readiness.
+    app.state.mongo = configured_client()  # Require explicit storage configuration.
     app.state.ready = True  # The local HTTP boundary is initialized.
     try:  # Guarantee cleanup if application shutdown is interrupted.
         yield  # Serve requests until the ASGI server shuts down.
     finally:  # Do not leave the instance marked ready.
         app.state.ready = False  # Clear readiness during shutdown.
+        if app.state.mongo is not None:  # Offline startup allocated no pool.
+            app.state.mongo.close()  # Release all driver resources.
+            app.state.mongo = None  # Discard the closed client.
 
 
 # Build a typed public error from a status alone.
@@ -55,6 +60,7 @@ def create_app() -> FastAPI:  # Use an application factory to avoid startup work
         swagger_ui_parameters={"validatorUrl": None},  # Disable remote schema validation.
         redoc_url=None,  # Keep one documentation interface.
     )  # This factory needs no credentials.
+    app.state.mongo = None  # No connections at import.
     app.state.ready = False  # Remain unready until the lifespan starts.
 
     # Assign a fresh ID even when the caller supplies a conflicting header.

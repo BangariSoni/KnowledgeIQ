@@ -1,6 +1,8 @@
 # Expose versioned health probes and a validation-only question endpoint.
 from fastapi import APIRouter, HTTPException, Request  # Route requests and signal temporary unavailability.
 
+from knowledgeiq.storage.client import available  # Check the optional database separately from liveness.
+
 from .contracts import ApiError, Health, QuestionRequest, Validated  # Keep JSON contracts in one place.
 
 PREFIX = "/api/v1"  # Keep product routes versioned from the start.
@@ -23,9 +25,10 @@ async def live(request: Request) -> Health:  # Report process availability.
     "/health/ready",  # Use a separate readiness endpoint.
     tags=["Health"],  # Group the two probes in Swagger.
     responses={503: {"model": ApiError, "headers": RETRY}},  # Document the retry hint.
-)  # No hosted dependencies are configured for this milestone.
-async def ready(request: Request) -> Health:  # Inspect application state only.
-    if not request.app.state.ready:  # Protect the startup and shutdown windows.
+)  # Only probe storage when explicitly configured.
+def ready(request: Request) -> Health:  # Run blocking driver work in the thread pool.
+    client = request.app.state.mongo  # Reuse the application pool.
+    if not request.app.state.ready or (client is not None and not available(client)):  # Respect outages.
         raise HTTPException(status_code=503, headers={"Retry-After": "5"})  # Signal retry.
     return Health(status="ready", request_id=request.state.request_id)  # The offline routes can accept work.
 

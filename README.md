@@ -1,13 +1,13 @@
 # KnowledgeIQ
 
-KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. Retrieval, answer generation, storage and the Angular frontend are pending.
+KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. Local MongoDB catalog checks passed. Free Atlas confirmation is pending. Retrieval, answer generation and the Angular frontend are pending.
 
 ## Quick start on Windows
 
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/fastapi-foundation https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/mongodb-foundation https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -24,6 +24,7 @@ Existing R1-03 environment? Install the updated lock, then run the setup check. 
 
 Open [Swagger](http://127.0.0.1:8000/api/v1/docs) while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.
 
+- [MongoDB lesson](R1_05_MONGODB.md) · [Local HTML walkthrough](R1_05_MONGODB.html) · [Browser checklist](CHECKLIST.html)
 - [FastAPI lesson](R1_04_API.md) · [Local HTML walkthrough](R1_04_API.html)
 - [Phase 3 lesson and recovery instructions](PHASE_3_SETUP.md) · [Local HTML edition](PHASE_3_SETUP.html)
 - [Delivery checklist](CHECKLIST.md) · [Project blueprint](PROJECT_BLUEPRINT.md)
