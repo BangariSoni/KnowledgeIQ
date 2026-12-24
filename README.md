@@ -7,7 +7,7 @@ KnowledgeIQ aims to answer questions across authorized videos and documents with
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/document-extraction https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/evidence-normalization https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -24,6 +24,10 @@ Run `python -m tools.inventory` in the active environment to list the fictional 
 
 Run `python -B -m tools.extract_documents` to inspect the three local fixtures with page, line and heading references. Page 3 of review.pdf should show `needs_ocr`. No database, OCR service or model key is needed. The private API also supports read-only document previews using the registered source and document IDs.
 
+## Read normalized evidence
+
+Run `python -B -m tools.evidence` to compare eight passages and one image-only review gap across four fictional inputs. The private API exposes `GET /api/v1/sources/{source_id}/documents/{document_id}/evidence` for current authorized documents and supplied captions. This step runs locally without generating audio, embeddings or answers.
+
 ## Local API
 
 ```powershell
@@ -32,6 +36,7 @@ Run `python -B -m tools.extract_documents` to inspect the three local fixtures w
 
 Open [Swagger](http://127.0.0.1:8000/api/v1/docs) while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.
 
+- [Evidence normalization lesson](R1_10_EVIDENCE.md) · [Local HTML walkthrough](R1_10_EVIDENCE.html)
 - [Document extraction lesson](R1_08_EXTRACTION.md) · [Local HTML walkthrough](R1_08_EXTRACTION.html)
 - [Recursive discovery lesson](R1_07_INVENTORY.md) · [Local HTML walkthrough](R1_07_INVENTORY.html)
 - [Folder registration and upload lesson](R1_06_SOURCES.md) · [Local HTML walkthrough](R1_06_SOURCES.html)

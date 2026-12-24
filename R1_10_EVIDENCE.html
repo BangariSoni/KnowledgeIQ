@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-10 | Evidence normalization</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_10_EVIDENCE.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-10-evidence-normalization">R1-10 | Evidence normalization</h1>
+<p><strong>Verified locally · ₹0 · No Gemini or Atlas calls · Implementation ef27c16</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-10">Blueprint</a> · <a href="R1_08_EXTRACTION.html">Extraction</a> · <a href="#1-run-the-walkthrough">Run</a> · <a href="#7-repeat-the-checks">Tests</a></p>
+<h2 id="1-run-the-walkthrough">1. Run the walkthrough</h2>
+<p>Open D:\KnowledgeIQ in PowerShell with the virtual environment active. Run this command twice.</p>
+<p><code>python -B -m tools.evidence</code></p>
+<p>The <a href="tools/evidence.py">walkthrough</a> uses four fixed fictional files. It needs no Docker, credentials or external service. Compare the passage ID prefixes across both runs. The command shortens IDs and excerpts for display. The underlying records retain their full values.</p>
+<table>
+<tr><th>Input</th><th>Usable passages</th><th>Original locations</th></tr>
+<tr><td><a href="samples/feasibility/review.pdf">Review PDF</a></td><td>2</td><td>Physical pages 1 and 2. Page 3 is a separate needs_ocr gap</td></tr>
+<tr><td><a href="samples/feasibility/notes.txt">Review notes</a></td><td>1</td><td>Lines 1–4, including the blank second line</td></tr>
+<tr><td><a href="samples/eligibility/library/shared/manual.md">Manual</a></td><td>2</td><td>Lines 1–3 and 5–12 with heading ancestry</td></tr>
+<tr><td><a href="samples/eligibility/library/shared/training.vtt">Existing captions</a></td><td>3</td><td>0–4, 4–10 and 10–15 seconds</td></tr>
+</table>
+<p>Expect <strong>8 passages and 1 gap</strong>. The review gap represents the image-only PDF page. Nothing in this exercise transcribes a video or performs OCR.</p>
+<h2 id="2-follow-a-single-passage">2. Follow a single passage</h2>
+<p>Find the reviewer sentence in the captions. It starts at 4,000 ms and ends at 10,000 ms. The <a href="knowledgeiq/captions.py">caption adapter</a> preserves these absolute positions as integers. The <a href="knowledgeiq/evidence.py">normalizer</a> adds the source version, access context and passage ID. A reader can now consume this sentence through exactly the same interface as the Markdown rule on lines 5–12.</p>
+<p>The document adapter preserves page numbers, declared page labels, line ranges and headings. Supplied WebVTT and SubRip tracks use simple timestamp blocks with optional numeric cue IDs. The supported subset excludes rich styling, cue settings and complex metadata. Malformed timing rejects the whole track. These are caption coordinates, not proof the supplied track matches a particular video. R1-09 transcription and later media validation remain open.</p>
+<h2 id="3-read-the-record">3. Read the record</h2>
+<table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>origin.tenant and origin.policy_id</td><td>Access boundary from the trusted demo registration</td></tr>
+<tr><td>origin.source_id and origin.document_id</td><td>Registered source and specific document</td></tr>
+<tr><td>origin.version</td><td>SHA-256 digest of the exact input bytes</td></tr>
+<tr><td>origin.method</td><td>pypdf, utf8, markdown, webvtt or subrip</td></tr>
+<tr><td>passage_id</td><td>Stable digest of the evidence schema version, origin, section position, location and wording</td></tr>
+<tr><td>location</td><td>Physical page and optional label, inclusive line range and heading trail, or start_ms and exclusive end_ms</td></tr>
+<tr><td>text</td><td>Whitespace-normalized wording for downstream processing</td></tr>
+<tr><td>original</td><td>Extractor output before whitespace cleanup</td></tr>
+<tr><td>gaps</td><td>Separate non-text outcomes, each with its reason and any known coordinates</td></tr>
+</table>
+<p>R1-07 identifies a file by its location. R1-10 identifies a particular version by its bytes. An edit at the same path can keep the document ID while changing its version and passage IDs. This conservative rule invalidates every passage of an edited document, even if one paragraph remains unchanged. The walkthrough uses a synthetic source scope, so its IDs will differ from the registered API IDs.</p>
+<h2 id="4-trace-a-match-back-to-its-source">4. Trace a match back to its source</h2>
+<p>Consider the two words Identity and mismatch separated by a tab and several spaces. The normalized passage uses one space. Case, punctuation, Unicode and field names such as NW_REVIEW_REASON stay intact. The original text is retained separately.</p>
+<p>Call <code>passage.original_span(start, stop)</code> with a nonempty range in normalized text. The returned pair indexes the original extracted string. Both use zero-based Python character offsets with an exclusive end. The mapping walks whitespace runs on demand, avoiding a stored array for every character. This costs a scan of the original text for each lookup. It does not recover PDF drawing coordinates, exact original file bytes or word-level speech timing.</p>
+<h2 id="5-keep-access-and-quality-checks-separate">5. Keep access and quality checks separate</h2>
+<p><a href="knowledgeiq/sources.py">Registry.snapshot</a> rechecks registration, permitted folders and uploaded file fingerprints before normalization. Files over the 4 MiB snapshot limit return HTTP 413 so a clipped prefix cannot become a version. Section-level issues such as needs_ocr, invalid, encrypted and empty remain review gaps.</p>
+<p>The common reader takes a batch, a current scope and a trusted current origin. It rejects mismatched tenants, revoked sources, changed policies, old versions and mismatched passage origins. A future stored reader must resolve grants and the active version independently at read time. For this walkthrough the freshly extracted snapshot is current. No persistent evidence index or live enterprise identity provider is involved.</p>
+<h2 id="6-inspect-the-private-api">6. Inspect the private API</h2>
+<p>Follow the <a href="R1_06_SOURCES.html">R1-06 local setup</a> and authorize in local Swagger. Register eligibility, then use the <a href="R1_07_INVENTORY.html">inventory route</a> to copy the external_id for shared/manual.md or shared/training.vtt.</p>
+<p>Open <code>GET /api/v1/sources/{source_id}/documents/{document_id}/evidence</code>. Enter eligibility and the inventory ID. Check evidence.origin, evidence.passages and evidence.gaps. For the caption track, inspect the second passage for the 4,000–10,000 ms interval. The older preview route remains document-only.</p>
+<p>To inspect the PDF gap, register uploads, upload review.pdf using the <a href="R1_08_EXTRACTION.html">R1-08 instructions</a> and use uploads plus the returned document_id. The response has two passages and a page 3 gap. Repeat the request to compare stable passage IDs. Request IDs change on each call. Follow R1-06 cleanup after practice.</p>
+<h2 id="7-repeat-the-checks">7. Repeat the checks</h2>
+<p><code>python -B -m unittest discover -s tests -p test_evidence.py</code></p>
+<p>The <a href="tests/test_evidence.py">seven tests</a> exercise the shared reader, exact locations, every nonempty substring of a short whitespace example, repeated IDs, edits, changed permissions, invalid timing, SubRip milliseconds, coverage gaps and private HTTP access.</p>
+<p><code>python -B -m tools.check_setup</code></p>
+<p><strong>Verification record · 2026-12-25</strong> · All 113 offline tests passed. FastAPI with disposable local MongoDB 8 returned repeatable evidence for the four sample inputs and retained only upload metadata. The test container was removed. No new dependencies were installed.</p>
+<h2 id="8-next-milestone">8. Next milestone</h2>
+<p>R1-11 will split usable passages into smaller chunks while preserving the passage ID and source coordinates. Gaps must remain outside the chunk stream. Embeddings, retrieval, generation and indexing are separate requirements. Gemini remains paused.</p>
+</body></html>

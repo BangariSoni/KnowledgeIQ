@@ -3,14 +3,14 @@
 <title>KnowledgeIQ | Delivery checklist</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
 <a href="CHECKLIST.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
 <h1 id="knowledgeiq-delivery-checklist">KnowledgeIQ | Delivery checklist</h1>
-<p><strong>8 of 92 requirements verified · 84 pending · Personal spend ₹0</strong></p>
-<p><strong>Current decision · Phase 2 experiments paused.</strong> No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. <strong>R1-05 verified on local MongoDB and free Atlas.</strong> <strong>R1-06 verified locally.</strong> <strong>R1-07 recursive discovery verified locally.</strong> <strong>R1-08 document extraction verified locally.</strong> Next is R1-10 text evidence per the blueprint. R1-09 audio remains open.</p>
+<p><strong>9 of 92 requirements verified · 83 pending · Personal spend ₹0</strong></p>
+<p><strong>Current decision · Phase 2 experiments paused.</strong> No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. <strong>R1-05 verified on local MongoDB and free Atlas.</strong> <strong>R1-06 verified locally.</strong> <strong>R1-07 recursive discovery verified locally.</strong> <strong>R1-08 document extraction verified locally.</strong> <strong>R1-10 evidence normalization verified locally.</strong> R1-11 chunking is next. R1-09 audio remains open.</p>
 <p><a href="CHECKLIST.html">Browser checklist</a> · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.</p>
 <p><a href="PHASE_2_REVIEW.md">Architecture review</a> · <a href="PHASE_2_REVIEW.html">HTML review</a> · <a href="PHASE_2_SETUP.md">Setup guide</a> · <a href="#phase-2-checks">Phase 2 checks</a> · <a href="#release-1">Release 1</a> · <a href="#release-2">Release 2</a> · <a href="PROJECT_BLUEPRINT.md">Original plan</a></p>
 <p>This file tracks progress independently. The blueprint is the design baseline. A checked requirement means its acceptance check passed. An unchecked row describes the intended outcome and evidence still needed. A successful feasibility probe by itself does not complete the corresponding product feature.</p>
 <table>
 <tr><th>Stage</th><th>Done</th><th>Remaining</th><th>Achievement so far</th></tr>
-<tr><td>Release 1</td><td>8</td><td>19</td><td>Discovery, design, setup, API, MongoDB catalog, local registration, recursive discovery and document extraction verified</td></tr>
+<tr><td>Release 1</td><td>9</td><td>18</td><td>Discovery, design, setup, API, MongoDB catalog, local registration, discovery, extraction and normalized evidence verified</td></tr>
 <tr><td>Release 2</td><td>0</td><td>65</td><td>Scope agreed. Enterprise and public release work remains pending</td></tr>
 </table>
 <h2 id="phase-1-evidence">Phase 1 evidence</h2>
@@ -82,8 +82,9 @@
 <article class="done"><b>✓ Done</b>R1-06 · <a href="R1_06_SOURCES.md">Registration lesson</a> · <a href="R1_06_SOURCES.html">HTML walkthrough</a> · Implementation 19d923d on feature/source-registration. All 92 offline tests passed. FastAPI and disposable MongoDB 8 accepted approved registrations and rejected an arbitrary host path. Two identical uploads produced one file and one record. No Atlas or Gemini requests.</article>
 <article class="done"><b>✓ Done</b>R1-07 · <a href="R1_07_INVENTORY.md">Inventory lesson</a> · <a href="R1_07_INVENTORY.html">HTML walkthrough</a> · Implementation 97aa658 on feature/recursive-file-discovery. Matched six supported and two unsupported fixture files. Verified stable scoped IDs, skipped links, access failures and local API parity with zero document writes. All 98 offline tests passed.</article>
 <article class="done"><b>✓ Done</b>R1-08 · <a href="R1_08_EXTRACTION.md">Extraction lesson</a> · <a href="R1_08_EXTRACTION.html">HTML walkthrough</a> · Implementation c79581c on feature/document-extraction. Verified the three-page PDF, line spans, nested headings, private access checks and repeated upload previews on local MongoDB 8. All 106 offline tests passed. No Atlas or Gemini requests.</article>
+<article class="done"><b>✓ Done</b>R1-10 · <a href="R1_10_EVIDENCE.md">Evidence lesson</a> · <a href="R1_10_EVIDENCE.html">HTML walkthrough</a> · Implementation ef27c16 on feature/evidence-normalization. One reader returned eight passages with source locations and kept the image-only PDF page separate. Verified private API repeatability on disposable MongoDB 8 and 113 offline tests. No Gemini or Atlas calls.</article>
 <h2 id="release-1">Release 1</h2>
-<p><strong>Outcome sought</strong> — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery and document previews. Answer generation and the end-user source viewer remain pending.</p>
+<p><strong>Outcome sought</strong> — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery and normalized document and caption evidence. Answer generation and the end-user source viewer remain pending.</p>
 <h3 id="foundation-and-ingestion">Foundation and ingestion</h3>
 <p>Define what a correct answer looks like and make every passage traceable to the original file.</p>
 <article class="done"><b>✓ Done</b><strong>R1-01</strong> Defined users, scope, data rights and the baseline task. Mapped eight cases to evidence in section 14.</article>
@@ -95,7 +96,7 @@
 <article class="done"><b>✓ Done</b><strong>R1-07</strong> Matched the nested inventory fixture, preserving relative paths and stable location IDs across repeat scans and edits. Reported unsupported and inaccessible entries.</article>
 <article class="done"><b>✓ Done</b><strong>R1-08</strong> Extracted searchable PDF, TXT and Markdown content with physical pages, original lines and heading ancestry. Flagged empty and image-only pages.</article>
 <article class="open"><b>□ Open</b><strong>R1-09</strong> Extract audio and produce time-aligned transcripts. Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift.</article>
-<article class="open"><b>□ Open</b><strong>R1-10</strong> Normalize all extraction results into common evidence records. The same downstream reader handles all formats without losing original location.</article>
+<article class="done"><b>✓ Done</b><strong>R1-10</strong> Unified PDF, TXT, Markdown and supplied caption results with versioned IDs, access scope, original wording and precise page, line, heading or time citations.</article>
 <article class="open"><b>□ Open</b><strong>R1-11</strong> Split by meaningful boundaries with configurable overlap. Check long sentences, adjacent topics and a fact spanning two passages.</article>
 <h3 id="retrieval-and-application">Retrieval and application</h3>
 <p>Find evidence, answer only what it supports and let a user inspect each source.</p>

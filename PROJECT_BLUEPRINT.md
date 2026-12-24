@@ -5,11 +5,11 @@
 
 Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.
 
-**Status** — 8 of 92 milestones verified. 84 remain pending. Local document extraction and citation locations verified. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [R1-05 MongoDB](R1_05_MONGODB.md) · [R1-06 sources](R1_06_SOURCES.md) · [R1-07 inventory](R1_07_INVENTORY.md) · [R1-08 extraction](R1_08_EXTRACTION.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
+**Status** — 9 of 92 milestones verified. 83 remain pending. Common evidence records and original citations verified locally. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [R1-05 MongoDB](R1_05_MONGODB.md) · [R1-06 sources](R1_06_SOURCES.md) · [R1-07 inventory](R1_07_INVENTORY.md) · [R1-08 extraction](R1_08_EXTRACTION.md) · [R1-10 evidence](R1_10_EVIDENCE.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
 
 | Delivery checklist | Verified | Pending | Next checkpoint |
 |---|---|---|---|
-| Release 1 | 8 / 27 | 19 | R1-10 text evidence · G1 open |
+| Release 1 | 9 / 27 | 18 | R1-11 chunking · G1 open |
 | Release 2 | 0 / 65 | 65 | After the Release 1 gate |
 
 **How to maintain this record** — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.
@@ -282,7 +282,7 @@ Return validation errors for malformed inputs, authentication challenges for mis
 | R1-07 | Verified | Discover nested files and preserve hierarchy and stable identity | Compare actual inventory with a fixture containing nested and unsupported files |
 | R1-08 | Verified | Extract searchable PDF, TXT and Markdown content | Verify page, line and heading locations. Flag empty and scanned pages |
 | R1-09 | Pending | Extract audio and produce time-aligned transcripts | Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift |
-| R1-10 | Pending | Normalize all extraction results into common evidence records | The same downstream reader handles all formats without losing original location |
+| R1-10 | Verified | Normalize all extraction results into common evidence records | The same downstream reader handles all formats without losing original location |
 | R1-11 | Pending | Split by meaningful boundaries with configurable overlap | Check long sentences, adjacent topics and a fact spanning two passages |
 
 ### Retrieval and application
@@ -570,7 +570,7 @@ Provider terms and service limits change. Recheck the primary sources at feasibi
 - [Microsoft Graph change tracking](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0) and [selected SharePoint permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) and [Render free service behavior](https://render.com/docs/free)
 
-**Next action** — Normalize text evidence for R1-10. Defer R1-09 audio per the execution order. Gemini remains paused.
+**Next action** — Split normalized passages at meaningful boundaries for R1-11. R1-09 audio remains open. Gemini remains paused.
 
 ## 14 · Phase 1 — Product discovery
 

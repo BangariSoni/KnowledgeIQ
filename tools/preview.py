@@ -10,6 +10,7 @@ PAGES = (  # Keep the editable tracker and lessons paired with HTML.
     ROOT / "R1_06_SOURCES.md",  # Explain source registration.
     ROOT / "R1_07_INVENTORY.md",  # Explain recursive discovery.
     ROOT / "R1_08_EXTRACTION.md",  # Explain physical pages, lines and headings.
+    ROOT / "R1_10_EVIDENCE.md",  # Explain common passage records and review gaps.
 )  # Each file uses the same limited Markdown conventions.
 STYLE = (  # Make progress readable without scripts, fonts or network calls.
     "body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}"  # Page.
