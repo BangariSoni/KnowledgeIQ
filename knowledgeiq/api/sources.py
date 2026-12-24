@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field  # Describe accepted and retur
 from pymongo.errors import PyMongoError  # Translate driver failures without logging private values.
 from starlette.concurrency import run_in_threadpool  # Keep synchronous storage off the event loop.
 
+from knowledgeiq.inventory import Inventory  # Describe the read-only folder preview.
 from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
 from knowledgeiq.storage.catalog import DATABASE  # Use the development catalog.
 from knowledgeiq.storage.client import available  # Require prior database setup.
@@ -14,7 +15,7 @@ from knowledgeiq.storage.client import available  # Require prior database setup
 from .contracts import TracedResponse  # Keep response correlation consistent.
 from .routes import PREFIX  # Reuse the versioned prefix.
 
-router = APIRouter(prefix=PREFIX, tags=["Local sources"])  # Group the three demo operations.
+router = APIRouter(prefix=PREFIX, tags=["Local sources"])  # Group the local source operations.
 bearer = HTTPBearer(auto_error=False)  # Return the standard error envelope.
 
 
@@ -109,3 +110,20 @@ async def upload(  # Stream before dispatching blocking work.
     except (OSError, PyMongoError) as error:  # Handle storage outages.
         raise HTTPException(503) from error  # Caller can retry the same bytes.
     return Receipt(request_id=request.state.request_id, document_id=identity)  # Keep metadata private.
+
+
+class InventoryResponse(TracedResponse):  # Keep the trace ID alongside the scoped result.
+    source_id: str  # Identify the registered source.
+    inventory: Inventory  # Return relative paths and status counts only.
+
+
+# Preview registered folder contents without starting a sync or publishing searchable documents.
+@router.get("/sources/{source_id}/inventory")  # Use the existing local operator gate.
+def inventory(source_id: str, request: Request, registry: Registry = Depends(authorized)) -> InventoryResponse:  # Read.
+    try:  # Translate missing permissions and unavailable storage separately.
+        result = registry.inventory(source_id)  # Resolve the source exclusively on the server.
+    except PermissionError as error:  # Deny unregistered sources and redirected roots.
+        raise HTTPException(403) from error  # Hide physical paths and policy details.
+    except (OSError, RuntimeError, PyMongoError) as error:  # An offline root is not an empty folder.
+        raise HTTPException(503) from error  # Keep the process alive.
+    return InventoryResponse(request_id=request.state.request_id, source_id=source_id, inventory=result)  # Trace.

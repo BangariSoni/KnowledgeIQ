@@ -6,6 +6,7 @@ from uuid import uuid4  # Generate storage names independently of client input.
 
 from pymongo.errors import DuplicateKeyError, OperationFailure  # Distinguish confirmed rejection from network loss.
 
+from knowledgeiq.inventory import Inventory, scan_shared  # Discover only approved paths.
 from knowledgeiq.storage.catalog import Catalog, Scope  # Reuse tenant-scoped metadata reads.
 
 BASE = Path(__file__).resolve().parents[1]  # Anchor the demo in this checkout.
@@ -62,6 +63,16 @@ class Registry:  # One private local demonstration workspace.
         row.update(root_ref=alias, policy_id="local-demo")  # Store no physical path or credentials.
         self.db.sources.update_one(row, {"$setOnInsert": row}, upsert=True)  # Never overwrite another policy.
         return kind  # Both initial and repeated registrations succeed.
+
+    # Require a registered, permitted library before enumerating its shared subtree.
+    def inventory(self, alias: str) -> Inventory:  # Upload storage remains a separate catalog.
+        if alias != "eligibility" or alias not in self.scope.sources:  # Never accept a physical path.
+            raise PermissionError("Unknown folder")  # Refuse before opening a directory.
+        key = {"tenant": self.scope.tenant, "source_id": alias, "kind": "folder"}  # Select one scoped folder.
+        key.update(root_ref=alias, policy_id="local-demo")  # Require the policy used at registration.
+        if not self.db.sources.find_one(key, {"_id": 1}):  # Verify registration on every request.
+            raise PermissionError("Unavailable folder")  # Do not reveal whether another tenant owns the source.
+        return scan_shared(self.root(alias), self.scope.tenant, alias)  # Revalidate the approved root.
 
     # Store one file under a generated name and publish metadata after the write completes.
     def save(self, alias: str, name: str, data: bytes) -> str:  # Return a stable ID for this name and content.

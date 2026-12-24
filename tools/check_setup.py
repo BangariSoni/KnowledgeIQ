@@ -15,7 +15,7 @@ from knowledgeiq.config import find_ffmpeg, offline_mode  # Check the applicatio
 
 ROOT = Path(__file__).resolve().parents[1]  # Locate the project root.
 FORMATTED = ["knowledgeiq", "tools/check_setup.py", "tests/test_setup.py", "tests/test_api.py"]  # Foundation checks.
-FORMATTED += ["tests/test_sources.py"]  # Check registration tests.
+FORMATTED += ["tests/test_sources.py", "tests/test_inventory.py", "tools/inventory.py"]  # Check local sources.
 FORMATTED += ["tools/mongo_check.py", "tests/test_storage.py", "tools/preview.py"]  # Check storage and docs.
 
 
