@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KnowledgeIQ · FastAPI foundation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#173448;font:16px/1.6 "Segoe UI",sans-serif}main{max-width:1030px;margin:auto;padding:2rem 4%}section,header{padding:clamp(18px,3vw,38px);background:white;border:1px solid #dce4e7;border-radius:14px;margin:0 0 20px}header{background:#112f46;color:white;border-top:6px solid #48d5bd}header a,header strong{color:#a6f7e1}h1,h2,h3{line-height:1.2;margin:0 0 .8em}h1{font-size:clamp(1.7rem,3vw,2.4rem)}h3{color:#08655a;margin-top:1.5em}nav{display:flex;gap:12px;flex-wrap:wrap;margin:1rem 0}nav a{color:#005951;background:#dcf1ec;border-radius:6px;padding:5px 12px;text-decoration:none;font-weight:600}pre{padding:1rem;background:#102c40;color:#ddfbf8;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace}table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{padding:12px;border-bottom:1px solid #dce4e7;vertical-align:top;text-align:left;overflow-wrap:anywhere}th{color:white;background:#176358}td:first-child{width:31%;font-weight:600}tr:nth-child(even){background:#f0f8f6}li{padding:.2rem}a{color:#075f63}p,li{overflow-wrap:anywhere}section>:last-child,header>:last-child{margin-bottom:0}@media(max-width:580px){main{padding:8px}td,th{padding:6px;font-size:14px}pre{font-size:13px}}@media print{nav{display:none}main{padding:0}section,header,pre,header strong,header a,th{background:white;color:black;padding:8px}tr,pre{break-inside:avoid}h2,h3{break-after:avoid}}
+</style></head><body><main><header>
+<h1>KnowledgeIQ · FastAPI foundation</h1>
+<p><strong>R1-04 verified · 75 offline tests passed · ₹0 · Zero Gemini calls</strong></p>
+<p>The backend now accepts local HTTP requests. You can check whether the process is alive, whether startup finished and whether a question has the correct shape. This milestone includes no database access, authentication, retrieval or generated answers.</p>
+<p><a href="README.md">Quick start</a> · <a href="CHECKLIST.md">Checklist</a> · <a href="PROJECT_BLUEPRINT.md">Blueprint</a> · <a href="tests/test_api.py">API tests</a></p>
+</header><nav><a href="#s1">Start</a><a href="#s2">Request</a><a href="#s3">Health</a><a href="#s4">Code</a><a href="#s5">Evidence</a></nav><section id="s1"><h2>1. Start the server</h2>
+<p>Use the feature/fastapi-foundation branch, Windows x64 and CPython 3.11. From the repository root, create the environment with py -3.11 -m venv .venv only if it is missing. Install the updated lock once in a new checkout. The package installation may use the internet. Verification and the server run locally without credentials.</p>
+<pre>.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -B -m tools.check_setup</pre>
+<p>Run the following command in PowerShell. Uvicorn calls the factory, binds to this computer only and keeps the terminal busy until Ctrl+C. The access log is disabled so request paths stay out of the console.</p>
+<pre>.\.venv\Scripts\python.exe -B -m uvicorn knowledgeiq.api.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log</pre>
+<p>Open <a href="http://127.0.0.1:8000/api/v1/docs">interactive Swagger docs</a> or the <a href="http://127.0.0.1:8000/api/v1/openapi.json">OpenAPI JSON</a>. Both require the server to be running. Swagger scripts and styles are local. Leave the historical Gemini experiments paused.</p>
+</section><section id="s2"><h2>2. Trace one request</h2>
+<p><strong>Decision D05.</strong> Use a versioned router and a dedicated validation action while the answer pipeline is pending. A successful request proves the JSON is well formed. It grants no access to the selected sources. The future answer endpoint must check identity, permissions and evidence before answering.</p>
+<ol><li>Open POST /api/v1/answers/validate in Swagger. Choose Try it out and use the synthetic example below.</li><li>The middleware assigns a fresh UUID. The server ignores any incoming request ID so a caller cannot reuse another trace.</li><li>FastAPI invokes Pydantic to check the input. Extra fields such as role are rejected. Invalid requests stop before the route executes.</li><li>The route returns the submitted source count and a status. Compare request_id in the JSON with X-Request-ID in the response headers. Both refer to this one request.</li></ol>
+<pre>{"question":"Which queue handles cancellation?","source_ids":["sample-manual"]}</pre>
+<p>For a valid request expect HTTP 200, status valid and source_count 1. Replace the question with spaces and execute again. Expect HTTP 422 with code invalid_request, a safe message and a different request ID. The response omits submitted values and parser internals.</p>
+<h3>Input limits</h3>
+<p>These are initial local contract choices for R1-04. Adjust them with tests before expanding the product. They are independent of provider token limits.</p>
+<table><tr><th>Field</th><th>Rule</th><th>Reason</th></tr>
+<tr><td>question</td><td>A string of 1–2,000 characters containing at least one non-whitespace character</td><td>Reject empty questions and keep the exercise bounded.</td></tr>
+<tr><td>source_ids</td><td>A list of 1–20 IDs, each 1–128 characters without whitespace</td><td>Make the requested scope explicit. IDs are opaque and unverified.</td></tr>
+<tr><td>Other fields</td><td>Rejected</td><td>A caller cannot supply a role or tenant in this body.</td></tr></table>
+</section><section id="s3"><h2>3. Inspect health and errors</h2>
+<table><tr><th>Operation</th><th>Successful response</th><th>Failure scenario</th></tr>
+<tr><td>GET /api/v1/health/live</td><td>200 alive</td><td>A stopped process cannot answer a probe.</td></tr>
+<tr><td>GET /api/v1/health/ready</td><td>200 ready after offline startup</td><td>A reachable unready app returns 503 not_ready and Retry-After 5 in seconds.</td></tr>
+<tr><td>POST /api/v1/answers/validate</td><td>200 valid with the selection count</td><td>422 invalid_request for rejected input.</td></tr></table>
+<p>Liveness asks whether the process can respond. Readiness asks whether it has finished initializing the current offline service. A successful readiness check makes no claim about Atlas or Gemini. Missing routes return 404, unsupported methods return 405 with Allow, and unexpected application errors return a generic 500. Error responses contain code, message and request_id. The ID supports correlation. Durable request logging is still pending.</p>
+<p>To check both probes in a second PowerShell window, run the following while the server is active.</p>
+<pre>Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/live
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/ready</pre>
+</section><section id="s4"><h2>4. Read the code</h2>
+<table><tr><th>File</th><th>What to follow</th></tr>
+<tr><td><a href="knowledgeiq/api/app.py">Application factory</a></td><td>create_app assembles the app. lifespan checks offline configuration and manages readiness. trace sets the ID. invalid, http_error and error_response keep public errors consistent.</td></tr>
+<tr><td><a href="knowledgeiq/api/contracts.py">Contracts</a></td><td>QuestionRequest is the input DTO. TracedResponse gives Health, Validated and ApiError a common identifier.</td></tr>
+<tr><td><a href="knowledgeiq/api/routes.py">Versioned routes</a></td><td>live, ready and validate_question are thin HTTP handlers, similar to controller actions in ASP.NET. They contain no data access or model calls.</td></tr>
+<tr><td><a href="tests/test_api.py">API tests</a></td><td>TestClient exercises the app in memory. Check boundary values, malformed input, status codes, startup, shutdown and documented schemas.</td></tr>
+<tr><td><a href="tools/check_setup.py">Setup runner</a></td><td>local_only wraps Python socket connections during test discovery and execution. It permits numeric loopback addresses for Windows asyncio and rejects remote hosts. This guard applies to the test process only.</td></tr></table>
+<p>FastAPI defines routes, Pydantic describes their data and Uvicorn hosts the service. fastapi-offline supplies local Swagger files. HTTPX2 supports the installed Starlette test client. The Windows lock now contains 24 distributions including transitive dependencies. Docker, frontend and persistence remain separate milestones.</p>
+</section><section id="s5"><h2>5. Evidence and recovery</h2>
+<p><strong>Acceptance record · c12939e.</strong> The working directory and a clean Git clone both passed 75 tests with zero skips. The six API tests and one network-guard test extend the earlier 68 checks. A separate Uvicorn run on loopback returned 200 for both probes and valid input, and 422 for invalid input. All four header IDs matched their JSON bodies. Chrome displayed the three operations and local schemas. No API key, external AI call or Atlas session was required.</p>
+<p>The original test guard blocked the internal socket pair Windows uses for asynchronous events. The revised guard allows 127.0.0.1 and ::1 and rejects remote destinations. A mock test verifies both behaviors without connecting externally.</p>
+<table><tr><th>Symptom</th><th>Recovery</th></tr>
+<tr><td>Missing dependency</td><td>Install the current requirements.lock with the same environment interpreter used to launch Uvicorn.</td></tr>
+<tr><td>Address already in use</td><td>Choose another loopback port and change the port in the browser URL.</td></tr>
+<tr><td>Startup rejects KIQ_MODE</td><td>Clear the override or set it to offline. Live mode remains unsupported.</td></tr>
+<tr><td>422 when validating a question</td><td>Check the required fields, lengths and JSON syntax. Do not paste private data into the example.</td></tr></table>
+<p><strong>Teach back.</strong> Why might an application be alive yet unready? How can support trace a request without including the question in an error?</p>
+<p><strong>Interview answer.</strong> I separated the HTTP contract from business logic and tested it with local inputs. I generate a request ID for both successful and rejected requests and verify that OpenAPI documents the response clients receive. This lets the frontend integrate against a stable contract while the storage and retrieval layers are developed separately.</p>
+<p><strong>Next milestone · R1-05.</strong> Introduce scoped persistence, schema validation and index checks with controlled outage tests. G1 remains open. No cloud work is part of R1-04.</p>
+</section></main></body></html>

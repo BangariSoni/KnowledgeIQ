@@ -5,11 +5,11 @@
 
 Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.
 
-**Status** — 3 of 92 milestones verified. The 89 pending milestones include all application delivery. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
+**Status** — 4 of 92 milestones verified. 88 remain pending. Local HTTP validation is available. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
 
 | Delivery checklist | Verified | Pending | Next checkpoint |
 |---|---|---|---|
-| Release 1 | 3 / 27 | 24 | R1-04 API boundary · G1 open |
+| Release 1 | 4 / 27 | 23 | R1-05 storage boundary · G1 open |
 | Release 2 | 0 / 65 | 65 | After the Release 1 gate |
 
 **How to maintain this record** — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.
@@ -276,7 +276,7 @@ Return validation errors for malformed inputs, authentication challenges for mis
 | R1-01 | Verified | Confirm personas, scope, constraints, data rights and baseline task | Trace the acceptance story to requirements and record unresolved assumptions |
 | R1-02 | Verified | Draw the system and component designs. Specify routes, states and storage | Trace an upload, a question and a denied request through the design |
 | R1-03 | Verified | Establish a fresh repository, locked dependencies, configuration example and checks | A beginner follows clean setup without secrets or the old tutor folder |
-| R1-04 | Pending | Create the FastAPI boundary, typed requests, request IDs and health routes | Valid request succeeds, invalid input returns a safe error and API docs match |
+| R1-04 | Verified | Create the FastAPI boundary, typed requests, request IDs and health routes | Valid request succeeds, invalid input returns a safe error and API docs match |
 | R1-05 | Pending | Connect PyMongo to Atlas and establish schema validation and indexes | Test scoped reads, duplicate rejection and controlled database outage |
 | R1-06 | Pending | Register allowlisted folder roots and individual uploads | A permitted sample is accepted and an arbitrary host path is rejected |
 | R1-07 | Pending | Discover nested files and preserve hierarchy and stable identity | Compare actual inventory with a fixture containing nested and unsupported files |
@@ -570,7 +570,7 @@ Provider terms and service limits change. Recheck the primary sources at feasibi
 - [Microsoft Graph change tracking](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0) and [selected SharePoint permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) and [Render free service behavior](https://render.com/docs/free)
 
-**Next action** — Review the offline setup evidence before R1-04. Hosted experiments remain paused.
+**Next action** — Review the R1-04 API contract before starting R1-05. Hosted experiments remain paused.
 
 ## 14 · Phase 1 — Product discovery
 
