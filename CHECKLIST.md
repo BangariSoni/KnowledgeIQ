@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**2 of 92 requirements verified · 90 pending · Personal spend ₹0**
+**3 of 92 requirements verified · 89 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. Phase 3 has not started. The next planned milestone is R1-03, offline setup.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. Phase 3 R1-03 is verified. R1-04, the typed API boundary, is next.
 
 [Architecture review](PHASE_2_REVIEW.md) · [HTML review](PHASE_2_REVIEW.html) · [Setup guide](PHASE_2_SETUP.md) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.md)
 
@@ -10,7 +10,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 2 | 25 | Defined expected answers and traced upload, answer and access-denial paths |
+| Release 1 | 3 | 24 | Defined expected answers, traced access decisions and verified a clean offline setup |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -84,9 +84,17 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [ ] R2-13 to R2-19 and R2-33 · SharePoint — obtain authorized test access. Verify listing, change tracking and permission revocation.
 - [ ] R1-26 and R2-59 to R2-60 · Public preview — after UI and API exist, verify cold start, timed playback and a deep link on another device.
 
+## Phase 3 evidence
+
+[Offline setup lesson](PHASE_3_SETUP.md) · [HTML edition](PHASE_3_SETUP.html) · [Quick start](README.md)
+
+- [x] R1-03 · Implementation b94a5ca on feature/reproducible-project-setup. A separate Windows x64 checkout installed six hash-locked wheels into an empty CPython 3.11.9 environment without the previous tutor path.
+- [x] Verified offline configuration, Git exclusions, package consistency, Ruff checks and 68 tests with no skips. Invalid mode and invalid decoder settings both failed safely. No Gemini requests.
+- [ ] R1-04 remains the next milestone. FastAPI, Angular and database integration are outside this setup step.
+
 ## Release 1
 
-**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. Only the discovery and design steps have passed.
+**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. Discovery, design and clean offline setup are verified. Application delivery remains open.
 
 ### Foundation and ingestion
 
@@ -94,7 +102,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 
 - [x] **R1-01** Defined users, scope, data rights and the baseline task. Mapped eight cases to evidence in section 14.
 - [x] **R1-02** Traced upload, question and denial through the API, storage and worker design in section 15.
-- [ ] **R1-03** Establish a fresh repository, locked dependencies, configuration example and checks. A beginner follows clean setup without secrets or the old tutor folder.
+- [x] **R1-03** Establish a fresh repository, locked dependencies, configuration example and checks. A beginner follows clean setup without secrets or the old tutor folder.
 - [ ] **R1-04** Create the FastAPI boundary, typed requests, request IDs and health routes. Valid request succeeds, invalid input returns a safe error and API docs match.
 - [ ] **R1-05** Connect PyMongo to Atlas and establish schema validation and indexes. Test scoped reads, duplicate rejection and controlled database outage.
 - [ ] **R1-06** Register allowlisted folder roots and individual uploads. A permitted sample is accepted and an arbitrary host path is rejected.

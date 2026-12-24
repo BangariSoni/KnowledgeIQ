@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KnowledgeIQ · Phase 3 · Offline project setup</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#173448;font:16px/1.6 "Segoe UI",sans-serif}main{max-width:1030px;margin:auto;padding:2rem 4%}section,header{padding:clamp(18px,3vw,38px);background:white;border:1px solid #dce4e7;border-radius:14px;margin:0 0 20px}header{background:#112f46;color:white;border-top:6px solid #48d5bd}header a,header strong{color:#a6f7e1}h1,h2,h3{line-height:1.2;margin:0 0 .8em}h1{font-size:clamp(1.7rem,3vw,2.4rem)}h3{color:#08655a;margin-top:1.5em}nav{display:flex;gap:12px;flex-wrap:wrap;margin:1rem 0}nav a{color:#005951;background:#dcf1ec;border-radius:6px;padding:5px 12px;text-decoration:none;font-weight:600}pre{padding:1rem;background:#102c40;color:#ddfbf8;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace}table{border-collapse:collapse;width:100%;font-size:.94rem}td,th{padding:12px;border-bottom:1px solid #dce4e7;vertical-align:top;text-align:left;overflow-wrap:anywhere}th{color:white;background:#176358}td:first-child{width:31%;font-weight:600}tr:nth-child(even){background:#f0f8f6}li{padding:.2rem}a{color:#075f63}p,li{overflow-wrap:anywhere}section>:last-child,header>:last-child{margin-bottom:0}@media(max-width:580px){main{padding:8px}td,th{padding:6px;font-size:14px}pre{font-size:13px}}@media print{nav{display:none}main{padding:0}section,header,pre,header strong,header a,th{background:white;color:black;padding:8px}tr,pre{break-inside:avoid}h2,h3{break-after:avoid}}
+</style></head><body><main><header>
+<h1>KnowledgeIQ · Phase 3 · Offline project setup</h1>
+<p><strong>R1-03 verified · Windows x64 · CPython 3.11 · ₹0</strong></p>
+<p>A new developer can clone the project, install six pinned distributions and run the complete offline suite without the previous tutor folder, private recordings, a database connection or an AI key. This is the foundation for a later API. Hosted experiments remain paused.</p>
+<p><a href="README.md">Quick start</a> · <a href="CHECKLIST.md">Delivery checklist</a> · <a href="PROJECT_BLUEPRINT.md">Blueprint</a> · <a href="PHASE_2_REVIEW.md">Architecture review</a></p>
+</header><nav><a href="#s1">Setup</a><a href="#s2">Files</a><a href="#s3">Verification</a><a href="#s4">Recovery</a><a href="#s5">Teach back</a></nav><section id="s1"><h2>1. Start from a clean checkout</h2>
+<p>Use PowerShell, Git and 64-bit Python 3.11 with the Windows launcher. Access to the private GitHub repository is required for cloning. The first installation downloads free packages. After installation the checks run locally. If you already have this branch, open its project root and skip cloning.</p>
+<pre>git clone --branch feature/reproducible-project-setup https://github.com/BangariSoni/KnowledgeIQ.git
+Set-Location KnowledgeIQ</pre>
+<h3>Create, install, verify</h3>
+<pre>py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -B -m tools.check_setup</pre>
+<ol><li>The virtual environment gives this checkout its own Python packages. Use the explicit interpreter path so activation scripts and global packages cannot select the wrong interpreter.</li><li>Pip reads the exact versions and SHA-256 hashes in requirements.lock. It accepts only matching wheels. A changed download fails the integrity check. Never remove the hash to get past an error.</li><li>The verification command reads the offline configuration, checks packages and Git exclusions, runs Ruff and executes the local suite. The -B option prevents Python bytecode writes.</li></ol>
+<p>For an existing, prepared checkout, repeat only the verification command. No Gemini, Atlas, Docker, Node or Angular setup is required at this milestone.</p>
+</section><section id="s2"><h2>2. Understand the project boundary</h2>
+<p><strong>Decision D04.</strong> Begin with one small Python package. Importing knowledgeiq opens no connections. The configuration functions play the role of typed configuration in a .NET application. Keep the experimental scripts in tools and the fictional inputs in samples. Introduce FastAPI at R1-04 when a request contract needs it.</p>
+<table><tr><th>File</th><th>Responsibility</th></tr>
+<tr><td>knowledgeiq/__init__.py</td><td>Identify the application package without startup work.</td></tr>
+<tr><td>knowledgeiq/config.py</td><td>offline_mode accepts only offline. find_ffmpeg locates a local executable, including paths with spaces.</td></tr>
+<tr><td>.env.example</td><td>Documents the two optional shell variables. It contains no credentials. The application reads the process environment directly and does not load dotenv files.</td></tr>
+<tr><td>requirements.lock</td><td>Pin PyMongo and dnspython for existing Atlas test imports, pypdf and Pillow for the PDF fixture, imageio-ffmpeg for local media and Ruff for code checks.</td></tr>
+<tr><td>pyproject.toml</td><td>Define Ruff's Python target, line width and syntax and name checks.</td></tr>
+<tr><td>tools/check_setup.py</td><td>verify_lock checks versions. verify_git checks exclusions and tracked paths. main runs pip check, lint, formatting and the guarded test suite.</td></tr>
+<tr><td>tests/test_setup.py and tests/test_feasibility.py</td><td>Cover defaults, invalid settings, explicit paths, local audio decoding, PDF extraction and blueprint consistency.</td></tr></table>
+<h3>Safe defaults</h3>
+<p>KIQ_MODE defaults to offline. KIQ_FFMPEG is optional. An explicit override must be an absolute path to an existing file. Otherwise the resolver prefers the bundled Windows executable and then looks on PATH. The locked wheel is larger than a system-only dependency, but a new developer needs no separate FFmpeg installation. Only override it with a trusted local executable.</p>
+<p>The historical live probes still exist. Do not run them during this pause. The setup runner blocks Python socket connections during test discovery and execution. It is a regression guard, not a machine-wide firewall. The Git check covers designated private paths and cannot detect every secret embedded in source code.</p>
+</section><section id="s3"><h2>3. Read the verification result</h2>
+<pre>Mode: offline | FFmpeg: available
+No broken requirements found.
+All checks passed!
+4 files already formatted
+Ran 68 tests
+OK
+PASS: KnowledgeIQ offline setup verified.</pre>
+<p>Ruff checks syntax and undefined or unused names across the application, tools and tests. Formatting checks cover the new foundation code. Direct fixture tests may skip missing optional tools. The full setup command requires the complete locked environment and treats skips as incomplete.</p>
+<table><tr><th>Acceptance case</th><th>Observed evidence</th></tr>
+<tr><td>Clean installation</td><td>At implementation commit b94a5ca a separate local Git clone with a space in its path used Python 3.11.9 x64, a new .venv and all six locked wheels. The previous tutor folder and working environment were absent from PATH.</td></tr>
+<tr><td>Offline verification</td><td>The clean clone installed with the local wheel cache and passed all 68 tests with zero skips. The working checkout passed too. No model requests or database calls were needed.</td></tr>
+<tr><td>Boundary</td><td>The test suite accepted a decoder path containing spaces. The bundled decoder ran the eight-second synthetic media check without PATH configuration.</td></tr>
+<tr><td>Failure</td><td>Unsupported mode and relative decoder path both stopped with exit code 1. No private values were printed.</td></tr>
+<tr><td>Repository</td><td>Git excluded private environment files, root MP4s, virtual environments and generated audio. The sanitized configuration example remained tracked.</td></tr></table>
+<p>The first Git check misread Windows line endings. Passing null-separated paths fixed the comparison. Formatting checks also caught two files that needed reflow. Both issues were corrected before the clean-clone pass.</p>
+</section><section id="s4"><h2>4. Recover from setup errors</h2>
+<table><tr><th>Symptom</th><th>Action</th></tr>
+<tr><td>Python launcher cannot select 3.11</td><td>Check py -0p and install the 64-bit 3.11 interpreter. This lock targets Windows x64. Other platforms require separately verified hashes.</td></tr>
+<tr><td>Missing distribution or version drift</td><td>Run the installation command inside a fresh virtual environment. Check the interpreter path before changing any global package.</td></tr>
+<tr><td>Hash mismatch or missing wheel</td><td>Stop. Verify the platform, package source and reviewed lock. Do not disable hash checking.</td></tr>
+<tr><td>Unsupported mode or decoder override</td><td>Clear the optional settings in this shell and verify again.</td></tr>
+<tr><td>Git check fails</td><td>Run from a Git clone. Inspect git status and .gitignore. Keep keys, private recordings and generated captions out of commits.</td></tr>
+<tr><td>A test fails or skips</td><td>Read the first failing test. Check the installed packages and FFmpeg setting. Do not use a live provider to repair an offline test.</td></tr></table>
+<pre>$env:KIQ_MODE = $null
+$env:KIQ_FFMPEG = $null
+.\.venv\Scripts\python.exe -B -m tools.check_setup</pre>
+<p>For an isolated workstation with a trusted matching wheel cache, replace the normal installation line with the command below. Substitute the actual cache folder. This is the installation path used for clean verification.</p>
+<pre>.\.venv\Scripts\python.exe -m pip install --no-index --find-links "C:\path\to\wheels" -r requirements.lock</pre>
+</section><section id="s5"><h2>5. Teach back</h2>
+<p><strong>Why do we need a lock and an isolated environment?</strong> The environment separates projects. The lock identifies which package versions and files are acceptable. A fresh clone tests whether the instructions work without hidden local state.</p>
+<p><strong>Interview answer.</strong> I made the project reproducible on Windows by pinning dependencies and testing a clean clone against synthetic fixtures. A local decoder removed a dependency on a previous project. I blocked Python network connections in the test runner so development checks do not consume model quota.</p>
+<p><strong>Next milestone · R1-04.</strong> Add typed FastAPI requests, request IDs, health routes and safe validation errors. Keep the first text-to-citation journey and deployment as later acceptance checks. G1 remains open.</p>
+</section></main></body></html>

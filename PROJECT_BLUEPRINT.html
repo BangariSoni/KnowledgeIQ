@@ -2,11 +2,11 @@
 *{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;background:#f6f8fa;color:#203245;font:16px/1.62 "Segoe UI",Arial,sans-serif}a{color:#006766;text-underline-offset:3px}a:focus-visible,div:focus-visible{outline:3px solid #dd9f37}nav{position:fixed;left:0;top:0;width:282px;height:100vh;overflow:auto;background:#102c40;padding:32px 18px;color:white}nav strong{display:block;font-size:24px;padding:0 12px}nav small{display:block;margin:2px 12px 24px;color:#8addce;letter-spacing:2px;font-size:11px}nav a{display:flex;gap:10px;padding:9px 12px;font-size:14px;color:#e6f2f5;text-decoration:none;line-height:1.4;border-radius:6px}nav a:hover,nav a:focus{background:#23465c}nav b{color:#87ddcd;font-variant-numeric:tabular-nums}main{margin-left:282px}article{margin:auto;max-width:1140px;padding:50px clamp(24px,5vw,78px) 90px}h1,h2,h3{line-height:1.23;color:#112e43}h1{font-size:clamp(40px,6vw,72px);margin:0;letter-spacing:-2px}h2{margin:64px 0 22px;border-top:2px solid #c5d8dd;padding-top:25px;font-size:29px}h2 span{color:#00736d;font-size:.76em;margin-right:8px}h1+h2{margin:8px 0 28px;padding:0;border:0;font-size:23px;color:#006963;font-weight:500}h3{font-size:21px;margin:34px 0 12px}p,li{max-width:88ch}li{margin:7px 0}li::marker{color:#00736d;font-weight:bold}.check{list-style:none}article>p:first-of-type{border-left:4px solid #008379;background:#e4f3ef;padding:13px 16px}.scroll{overflow:auto;margin:18px 0 28px;border:1px solid #d5e0e5;border-radius:9px}table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:15px;line-height:1.48}td,th{padding:12px 14px;vertical-align:top;min-width:135px}th{background:#193c53;color:#fff}td{border-top:1px solid #dfE7eb}tr:nth-child(even){background:#eef4f6}tr:hover, tr:has(:target){background:#e0f4ef}td:first-child{font-weight:600;color:#164659}td.id,th:first-child:has(+th){min-width:86px}td.id{white-space:nowrap;font:600 14px/1.6 Consolas,monospace;color:#006863}pre{background:#112e43;color:#d4f5ed;padding:20px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}h2:target span{background:#cdeee6}footer{margin-top:50px;border-top:1px solid #bdcdd5;padding:20px 0}
 @media(max-width:950px){nav{position:static;width:auto;height:auto;padding:16px}nav a{padding:6px 10px}nav small{margin-bottom:10px}main{margin:0}article{padding:30px 18px}h2{font-size:24px}td,th{padding:10px}}
 @media print{@page{size:A4;margin:14mm}nav,footer{display:none}main{margin:0}article{padding:0}body,table,pre,td.id{font-size:9.5pt;background:white;color:black}.scroll{overflow:visible;border:0}td,th{min-width:0!important;border:1px solid #acc1ca;padding:5px;color:black;overflow-wrap:anywhere}h2[id]{break-before:page;margin-top:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}a{color:black}}
-td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td{background:#d7f6e5;color:#006045}</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.2</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="#s14"><b>14</b> Phase 1 — Product discovery</a><a href="#s15"><b>15</b> Phase 2 — Feasibility and system design</a><a href="PROJECT_BLUEPRINT.md">Markdown edition ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
+td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03+td{background:#d7f6e5;color:#006045}</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.2</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="#s14"><b>14</b> Phase 1 — Product discovery</a><a href="#s15"><b>15</b> Phase 2 — Feasibility and system design</a><a href="PROJECT_BLUEPRINT.md">Markdown edition ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
 <h2>Enterprise AI Knowledge Assistant</h2>
 <p><strong>Project blueprint · Edition 1.2 · Two releases · 92 delivery milestones</strong></p>
 <p>Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.</p>
-<p><strong>Status</strong> — 2 of 92 milestones verified. The 90 pending milestones include all application delivery. G1 remains open. <a href="#s14">Phase 1</a> · <a href="#s15">Phase 2</a> · <a href="#s07">Release 1 checklist</a> · <a href="#s08">Release 2 checklist</a></p>
+<p><strong>Status</strong> — 3 of 92 milestones verified. The 89 pending milestones include all application delivery. G1 remains open. <a href="#s14">Phase 1</a> · <a href="#s15">Phase 2</a> · <a href="PHASE_3_SETUP.html">Phase 3</a> · <a href="#s07">Release 1 checklist</a> · <a href="#s08">Release 2 checklist</a></p>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -19,9 +19,9 @@ td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td{backgr
 <tbody>
 <tr>
 <td>Release 1</td>
-<td>2 / 27</td>
-<td>25</td>
-<td>G1 experiments and R1-03 setup</td>
+<td>3 / 27</td>
+<td>24</td>
+<td>R1-04 API boundary · G1 open</td>
 </tr>
 <tr>
 <td>Release 2</td>
@@ -672,7 +672,7 @@ STORAGE     Originals stay in approved source storage
 </tr>
 <tr>
 <td class="id" id="R1-03">R1-03</td>
-<td>Pending</td>
+<td>Verified</td>
 <td>Establish a fresh repository, locked dependencies, configuration example and checks</td>
 <td>A beginner follows clean setup without secrets or the old tutor folder</td>
 </tr>
@@ -1688,7 +1688,7 @@ STORAGE     Originals stay in approved source storage
 <li><a href="https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0">Microsoft Graph change tracking</a> and <a href="https://learn.microsoft.com/en-us/graph/permissions-selected-overview">selected SharePoint permissions</a></li>
 <li><a href="https://developers.cloudflare.com/pages/platform/limits/">Cloudflare Pages limits</a> and <a href="https://render.com/docs/free">Render free service behavior</a></li>
 </ul>
-<p><strong>Next action</strong> — Review section 15 for open feasibility checks and the R1-03 setup handoff.</p>
+<p><strong>Next action</strong> — Review the offline setup evidence before R1-04. Hosted experiments remain paused.</p>
 <h2 id="s14"><span>14</span> Phase 1 — Product discovery</h2>
 <p><strong>R1-01 · Verified for discovery</strong> — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. This was the first discovery milestone.</p>
 <h3>Step 1 · Decide what counts as success</h3>
