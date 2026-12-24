@@ -2,7 +2,7 @@
 
 **10 of 92 requirements verified · 82 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10 and R1-11 verified.** R1-12 embedding integration is pending. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10 and R1-11 verified.** **R1-12 in progress.** The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -100,6 +100,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-08 · [Extraction lesson](R1_08_EXTRACTION.md) · [HTML walkthrough](R1_08_EXTRACTION.html) · Implementation c79581c on feature/document-extraction. Verified the three-page PDF, line spans, nested headings, private access checks and repeated upload previews on local MongoDB 8. All 106 offline tests passed. No Atlas or Gemini requests.
 - [x] R1-10 · [Evidence lesson](R1_10_EVIDENCE.md) · [HTML walkthrough](R1_10_EVIDENCE.html) · Implementation ef27c16 on feature/evidence-normalization. One reader returned eight passages with source locations and kept the image-only PDF page separate. Verified private API repeatability on disposable MongoDB 8 and 113 offline tests. No Gemini or Atlas calls.
 - [x] R1-11 · [Chunking lesson](R1_11_CHUNKING.md) · [HTML walkthrough](R1_11_CHUNKING.html) · Implementation a6e684f on feature/intelligent-chunking. The 160-character pilot with zero overlap preserved six of six reference quotes in 11 chunks. Verified spans, long inputs, topic boundaries, split cues, private API repeatability and 122 offline tests. No Gemini or Atlas calls.
+- [x] R1-12 offline · [Embedding lesson](R1_12_EMBEDDINGS.md) · [HTML walkthrough](R1_12_EMBEDDINGS.html) · Implementation f10d317 on feature/hosted-embeddings. Official SDK tested through an in-memory transport. Verified passage and query formatting, 768 dimensions, batching, reuse, scope, retries, quota stops and usage accounting. All 130 tests passed in two environments. ₹0 and no Gemini or Atlas calls.
+- [ ] R1-12 hosted · Keep Gemini paused. Actual account eligibility, provider response and semantic checks with this adapter remain pending until authorized.
 
 ## Release 1
 
@@ -125,7 +127,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 
 Find evidence, answer only what it supports and let a user inspect each source.
 
-- [ ] **R1-12** Integrate hosted embeddings for passages and queries. Validate compatible model, dimension, batching, retries and usage accounting.
+- [ ] **R1-12** In progress · Passage and query embedding integration passed simulated SDK checks. Live hosted validation is pending.
 - [ ] **R1-13** Persist versioned chunks and establish vector search. Retrieve a known passage and exclude stale or out-of-scope records.
 - [ ] **R1-14** Add independent semantic and keyword search paths. A paraphrase and an exact procedure name each locate the expected passage.
 - [ ] **R1-15** Compare hybrid fusion with both baselines. Save ranked results, recall and latency. Record which configuration wins and why.

@@ -7,14 +7,14 @@ KnowledgeIQ aims to answer questions across authorized videos and documents with
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/intelligent-chunking https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/hosted-embeddings https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
 .\.venv\Scripts\python.exe -B -m tools.check_setup
 ```
 
-Existing R1-03 environment? Install the updated lock, then run the setup check. Expect **PASS: KnowledgeIQ offline setup verified.** The check runs synthetic fixtures with no credentials. Leave historical live experiments paused.
+Existing environment from an earlier branch? Install the updated lock, then run the setup check. Expect **PASS: KnowledgeIQ offline setup verified.** The check runs synthetic fixtures with no credentials. Leave historical live experiments paused.
 
 ## Preview recursive discovery
 
@@ -32,6 +32,10 @@ Run `python -B -m tools.evidence` to compare eight passages and one image-only r
 
 Run `python -B -m tools.chunks` to view the 11 sample chunks and their source spans. Run `python -B -m tools.chunks --compare` to compare six local settings with fixed-width cuts. The private API exposes `GET /api/v1/sources/{source_id}/documents/{document_id}/chunks` with size and overlap in characters. No embeddings or database writes are required for the CLI.
 
+## Check the hosted embedding integration offline
+
+Run `python -B -m tools.embeddings` after installing the updated lock. The official SDK uses a mock HTTP transport and synthetic vector fixtures in this walkthrough. No real API key, provider request or database is required. Hosted verification remains paused.
+
 ## Local API
 
 ```powershell
@@ -40,6 +44,7 @@ Run `python -B -m tools.chunks` to view the 11 sample chunks and their source sp
 
 Open [Swagger](http://127.0.0.1:8000/api/v1/docs) while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.
 
+- [Hosted embeddings lesson](R1_12_EMBEDDINGS.md) · [Local HTML walkthrough](R1_12_EMBEDDINGS.html)
 - [Intelligent chunking lesson](R1_11_CHUNKING.md) · [Local HTML walkthrough](R1_11_CHUNKING.html)
 - [Evidence normalization lesson](R1_10_EVIDENCE.md) · [Local HTML walkthrough](R1_10_EVIDENCE.html)
 - [Document extraction lesson](R1_08_EXTRACTION.md) · [Local HTML walkthrough](R1_08_EXTRACTION.html)

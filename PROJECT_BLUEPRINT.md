@@ -5,11 +5,11 @@
 
 Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.
 
-**Status** — 10 of 92 milestones verified. 82 remain pending. Local chunking and citation spans verified. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [R1-05 MongoDB](R1_05_MONGODB.md) · [R1-06 sources](R1_06_SOURCES.md) · [R1-07 inventory](R1_07_INVENTORY.md) · [R1-08 extraction](R1_08_EXTRACTION.md) · [R1-10 evidence](R1_10_EVIDENCE.md) · [R1-11 chunking](R1_11_CHUNKING.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
+**Status** — 10 of 92 milestones verified. 82 remain pending. R1-12 offline SDK checks passed. Hosted verification remains paused. G1 remains open. [Phase 1](#s14) · [Phase 2](#s15) · [Phase 3](PHASE_3_SETUP.md) · [R1-04 API](R1_04_API.md) · [R1-05 MongoDB](R1_05_MONGODB.md) · [R1-06 sources](R1_06_SOURCES.md) · [R1-07 inventory](R1_07_INVENTORY.md) · [R1-08 extraction](R1_08_EXTRACTION.md) · [R1-10 evidence](R1_10_EVIDENCE.md) · [R1-11 chunking](R1_11_CHUNKING.md) · [R1-12 embeddings](R1_12_EMBEDDINGS.md) · [Release 1 checklist](#s07) · [Release 2 checklist](#s08)
 
 | Delivery checklist | Verified | Pending | Next checkpoint |
 |---|---|---|---|
-| Release 1 | 10 / 27 | 17 | R1-12 embedding integration · G1 open |
+| Release 1 | 10 / 27 | 17 | R1-12 hosted check paused · G1 open |
 | Release 2 | 0 / 65 | 65 | After the Release 1 gate |
 
 **How to maintain this record** — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.
@@ -289,7 +289,7 @@ Return validation errors for malformed inputs, authentication challenges for mis
 
 | ID | Status | Step and purpose | Minimum acceptance evidence |
 |---|---|---|---|
-| R1-12 | Pending | Integrate hosted embeddings for passages and queries | Validate compatible model, dimension, batching, retries and usage accounting |
+| R1-12 | In progress | Integrate hosted embeddings for passages and queries | Validate compatible model, dimension, batching, retries and usage accounting |
 | R1-13 | Pending | Persist versioned chunks and establish vector search | Retrieve a known passage and exclude stale or out-of-scope records |
 | R1-14 | Pending | Add independent semantic and keyword search paths | A paraphrase and an exact procedure name each locate the expected passage |
 | R1-15 | Pending | Compare hybrid fusion with both baselines | Save ranked results, recall and latency. Record which configuration wins and why |
@@ -570,7 +570,7 @@ Provider terms and service limits change. Recheck the primary sources at feasibi
 - [Microsoft Graph change tracking](https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0) and [selected SharePoint permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
 - [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/) and [Render free service behavior](https://render.com/docs/free)
 
-**Next action** — Plan R1-12 embedding integration and offline validation. R1-09 audio remains open. Gemini remains paused.
+**Next action** — R1-12 offline checks passed. Keep hosted verification and R1-09 audio paused pending authorization.
 
 ## 14 · Phase 1 — Product discovery
 

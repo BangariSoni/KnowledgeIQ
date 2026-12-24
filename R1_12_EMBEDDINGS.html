@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-12 | Hosted embeddings</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_12_EMBEDDINGS.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-12-hosted-embeddings">R1-12 | Hosted embeddings</h1>
+<p><strong>Offline integration verified · Hosted verification pending · ₹0 · Zero Gemini and Atlas network calls</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-12">Blueprint</a> · <a href="R1_11_CHUNKING.html">Chunking</a> · <a href="#1-run-the-offline-walkthrough">Walkthrough</a> · <a href="#7-verify-the-implementation">Verification</a></p>
+<h2 id="1-run-the-offline-walkthrough">1. Run the offline walkthrough</h2>
+<p>In PowerShell, use D:\KnowledgeIQ with the project virtual environment active. The dependencies are installed on this development machine. For a fresh checkout or an older environment, install the updated lock once. This requires a package index or cached wheels.</p>
+<p><code>python -m pip install -r requirements.lock</code></p>
+<p>Run the standalone <a href="tools/embeddings.py">offline walkthrough</a>. No API key, account, database, model download or Docker instance is needed.</p>
+<p><code>python -B -m tools.embeddings</code></p>
+<p>There is no live option in this command. It uses an in-memory HTTP transport, a reserved test address, a placeholder credential and fixed responses. It never reads an actual Gemini key to authorize a request. No user documents, API secrets, database writes or network calls to Gemini are involved.</p>
+<table>
+<tr><th>Sample</th><th>Input chunks</th><th>Unique passage texts</th><th>Simulated requests</th></tr>
+<tr><td>Training PDF</td><td>4</td><td>3</td><td>2</td></tr>
+<tr><td>Review notes</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>Manual</td><td>3</td><td>3</td><td>2 for text and 1 for the question</td></tr>
+<tr><td>Caption track</td><td>3</td><td>3</td><td>2</td></tr>
+<tr><td>Total</td><td>11</td><td>10</td><td>8</td></tr>
+</table>
+<p>Expect <strong>8 mock requests, 11 validated vector fixtures and 12 reuses</strong>. Ten distinct passage texts plus one independent query account for the 11 fixtures. The same PDF footer occurs twice, so the first pass reuses one vector. Replaying all 11 chunks within the same runs adds 11 more reuses. Both PDF citations remain attached to their original chunks.</p>
+<h2 id="2-understand-what-an-embedding-does">2. Understand what an embedding does</h2>
+<p>A hosted embedding model represents text as a sequence of numbers. Later retrieval compares the question vector with permitted passage vectors. A document and a query need a compatible model, dimension and input convention for that comparison to make sense.</p>
+<p>In this exercise all vectors from the walkthrough are identical shape-only fixtures. Any similarity computed from them would be meaningless. Simulated outputs are explicitly tagged and must stay out of real indexes. The earlier Phase 2 experiment confirmed six real outputs using a different HTTP probe. It did not verify this new SDK adapter.</p>
+<h2 id="3-follow-one-batch">3. Follow one batch</h2>
+<p><strong>Step 1 · Resolve access.</strong> The worker supplies the trusted document version and current scope. The <a href="knowledgeiq/embeddings.py">embedding service</a> checks tenant, source and every chunk origin before a submission or cache read. The caller must resolve fresh permissions and create a new run when the active version or policy changes.</p>
+<p><strong>Step 2 · Separate retrieval roles.</strong> The document prefix is <code>title: none | text: </code> and the search prefix is <code>task: search result | query: </code>. Both use gemini-embedding-2 with 768 requested values and the search-v1 profile. Only formatted text is submitted. Chunk citations, tenant and policy metadata remain local. See <a href="https://ai.google.dev/gemini-api/docs/embeddings">Google&#x27;s embedding guide</a> for the retrieval conventions.</p>
+<p><strong>Step 3 · Deduplicate.</strong> A digest of the prepared passage identifies identical text within one run. The cache belongs to one document version and compatibility profile. Chunk IDs and source spans remain independent. Queries bypass the passage cache. Nothing survives a process restart.</p>
+<p><strong>Step 4 · Batch.</strong> The walkthrough uses two distinct texts per request. The service defaults to four and accepts 1–16. This is a local operational choice, not a statement about hosted limits. It submits a smaller final batch where necessary. The <a href="knowledgeiq/gemini_provider.py">Google SDK adapter</a> creates an independent Content object for each entry so the response order can be mapped back to the right inputs.</p>
+<p><strong>Step 5 · Validate.</strong> The response must contain exactly one 768-dimensional vector per input. The service rejects nonnumeric, nonfinite, zero-length and wrong-width results. No vector from a rejected batch enters the cache. The same declared embedding space is attached to the query and document outputs. The simulated flag keeps the test profile distinguishable from a future hosted profile.</p>
+<h2 id="4-keep-control-of-requests-and-retries">4. Keep control of requests and retries</h2>
+<table>
+<tr><th>Condition</th><th>Behavior</th></tr>
+<tr><td>No explicit request budget</td><td>Stop before the first submission</td></tr>
+<tr><td>Successful complete batch</td><td>Keep validated results in the current run</td></tr>
+<tr><td>HTTP 429</td><td>Pause this run immediately and keep previous validated batches</td></tr>
+<tr><td>HTTP 500, 502, 503 or 504</td><td>Retry only with an explicit allowance and remaining request budget</td></tr>
+<tr><td>Retry guidance beyond 30 seconds or unsupported date format</td><td>Defer the retry instead of retrying early</td></tr>
+<tr><td>Invalid input, authorization failure or uncertain transport outcome</td><td>Stop without automatic repetition</td></tr>
+<tr><td>Invalid output</td><td>Reject the batch and retain any reported token count</td></tr>
+</table>
+<p>The SDK is configured for one attempt per dispatch and a 15-second timeout. The application defaults to zero retries. It allows at most two extra attempts with one- and two-second backoff, respecting longer numeric Retry-After guidance within the local bound. Tests use a fake clock. Every attempt consumes the job&#x27;s request allowance.</p>
+<p>These per-run controls cannot enforce provider-wide RPM, TPM, daily quota or disabled billing. The 4,096-character raw input guard is not a token counter. No hosted client is constructed by FastAPI. No public endpoint can trigger embedding calls. There is no local model or paid fallback.</p>
+<h2 id="5-interpret-usage-honestly">5. Interpret usage honestly</h2>
+<p>The usage object tracks attempts, actual retries, submitted inputs, validated vectors, reuses, reported token totals and attempts without a token report. A missing count stays unknown. The demonstration deliberately omits token metadata. A separate test simulates three reported totals of 12 each and verifies the sum is 36. Those are test numbers only. Real Gemini usage for this milestone was zero because no Gemini request was sent.</p>
+<h2 id="6-understand-the-dependency-change">6. Understand the dependency change</h2>
+<p>The <a href="requirements.lock">lock file</a> pins google-genai 3.12.0 and 14 additional supporting packages for the existing Windows CPython 3.11 environment. These cover Google authentication, HTTP transport, certificates, encoding, retry support and related SDK dependencies. Existing pins remain unchanged. The SDK is isolated behind one provider interface. It can be exercised with a simulated transport without changing the document or chunk pipeline.</p>
+<h2 id="7-verify-the-implementation">7. Verify the implementation</h2>
+<p><code>python -B -m unittest discover -s tests -p test_embeddings.py</code></p>
+<p><code>python -B -m tools.check_setup</code></p>
+<p>The <a href="tests/test_embeddings.py">eight new tests</a> cover the actual SDK request shape, mapping and duplicate handling, token reporting, hidden retry prevention, atomic vector checks, exponential delays, quota exhaustion, access changes and permanent failures.</p>
+<p><strong>2026-12-25 · Implementation f10d317</strong> · The project environment and a fresh virtual environment installed from the lock passed 130 offline tests. Both walkthroughs produced the same simulated results. The implementation is on feature/hosted-embeddings.</p>
+<h2 id="8-what-remains-open">8. What remains open</h2>
+<p>R1-12 stays in progress. The adapter can accept a separately supplied SDK client. The new walkthrough injects only a mock client. Live setup, accepted model and width, account eligibility, actual quota, privacy authorization, returned usage metadata and real semantic results remain unverified for this adapter.</p>
+<p>Keep Gemini paused. Only after explicit authorization and confirmation of eligible free access with billing disabled should a separate synthetic hosted check be considered. R1-13 will handle persistent versioned chunks and vector search. Do not stage the constant test vectors as real embeddings.</p>
+</body></html>
