@@ -20,6 +20,7 @@ FORMATTED += ["tests/test_extraction.py", "tools/extract_documents.py"]  # Check
 FORMATTED += ["tests/test_evidence.py", "tools/evidence.py"]  # Check normalization and its demo.
 FORMATTED += ["tests/test_chunking.py", "tools/chunks.py"]  # Check chunk behavior and sample comparisons.
 FORMATTED += ["tests/test_embeddings.py", "tools/embeddings.py"]  # Check the offline SDK integration.
+FORMATTED += ["tests/test_vectors.py", "tools/vector_search.py"]  # Check the native vector storage boundary.
 FORMATTED += ["tools/mongo_check.py", "tests/test_storage.py", "tools/preview.py"]  # Check storage and docs.
 
 

@@ -1,0 +1,188 @@
+# Stage immutable chunk generations and search only the current authorized MongoDB versions.
+import json  # Canonicalize identities for deterministic keys.
+from collections.abc import Sequence  # Require ordered chunk batches.
+from dataclasses import asdict, dataclass  # Persist complete citation metadata.
+from hashlib import sha256  # Separate versions and index profiles.
+from uuid import uuid4  # Generate fresh concurrency revisions.
+
+from pydantic import TypeAdapter  # Restore nested typed citations from BSON.
+from pymongo.database import Database  # Receive the existing pooled database handle.
+from pymongo.errors import DuplicateKeyError  # Detect competing document activation.
+
+from knowledgeiq.chunking import Chunk  # Require the original R1-11 chunk manifest.
+from knowledgeiq.embeddings import EmbeddedChunk, Embedding, Reply, Space, validate  # Validate before storage.
+from knowledgeiq.evidence import Origin  # Require trusted document versions.
+from knowledgeiq.storage.catalog import Scope, identifier  # Scope every operation.
+
+from .vector_schema import INDEX, check_target, verify_index  # Share the schema contract.
+
+CHUNK = TypeAdapter(Chunk)  # Reconstruct nested tuples from MongoDB arrays.
+MAX_BATCH = 500  # Bound exact verification for the current local pilot.
+
+
+@dataclass(frozen=True)  # A staging receipt is internal worker state.
+class Build:  # Only a fully visible generation can become active.
+    origin: Origin  # Document version and access policy.
+    generation: str  # Identity of the exact ordered chunk manifest.
+    row_ids: tuple[str, ...]  # Expected complete membership.
+    previous: str | None  # Document revision seen before staging.
+
+
+@dataclass(frozen=True)  # No raw vector is returned to downstream readers.
+class Hit:  # Preserve all citation spans for later use.
+    chunk: Chunk  # Authorized source text and locations.
+    score: float  # MongoDB's vector search score.
+
+
+# Derive stable keys independently of dictionary insertion order.
+def digest(value: object) -> str:  # Hash canonical JSON.
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()  # Stable ID.
+
+
+# Construct an exact document key only after checking the tenant and source grant.
+def document(scope: Scope, origin: Origin) -> dict:  # Only trusted origins should reach this boundary.
+    if origin.tenant != scope.tenant or identifier(origin.source_id) not in scope.sources:  # No implicit grants.
+        raise PermissionError("Source unavailable.")  # Never query a denied source.
+    identifier(origin.policy_id)  # Require a policy binding.
+    identifier(origin.version)  # Require an explicit snapshot.
+    return {  # Stable across document versions.
+        "tenant": scope.tenant,  # Scope by organization.
+        "source_id": origin.source_id,  # Separate independent libraries.
+        "document_id": identifier(origin.document_id),  # Reject operator objects.
+    }  # The current version is stored in the head.
+
+
+# Put all access and generation restrictions inside the first ranking stage.
+def pipeline(vector: list[float], scope: Scope, generations: list[str], limit: int) -> list[dict]:  # Exact search.
+    filters = {  # Exclude stale or forbidden candidates before top-k selection.
+        "tenant": scope.tenant,  # Guard tenant separation.
+        "source_id": {"$in": sorted(scope.sources)},  # Derive permissions from the trusted scope.
+        "generation": {"$in": generations},  # Only approved active builds or a private visibility probe.
+    }  # Generation IDs bind the policy, source, document version and embedding profile.
+    search = {"index": INDEX, "path": "vector", "queryVector": vector, "exact": True, "limit": limit}  # Small pilot.
+    fields = {"generation": 1, "chunk": 1, "score": {"$meta": "vectorSearchScore"}}  # Omit coordinates.
+    return [{"$vectorSearch": {**search, "filter": filters}}, {"$project": fields}]  # Keep IDs for verification.
+
+
+class VectorStore:  # Use explicit setup and a trusted worker, never a public write route.
+    # Bind the repository to one collection profile and isolated database.
+    def __init__(self, db: Database, space: Space):  # Never provision inside a search operation.
+        check_target(db, space)  # Refuse synthetic application writes.
+        if not {"chunks", "vector_heads"}.issubset(db.list_collection_names()):  # Require explicit setup.
+            raise ValueError("Provision the vector collections first.")  # No unvalidated implicit collections.
+        self.db = db  # The caller owns the pool.
+        self.space = space  # Disallow mixed embeddings.
+
+    # Reject incompatible query and document vectors using the same R1-12 checks.
+    def coordinates(self, embedding: Embedding) -> list[float]:  # Cast to BSON double after validation.
+        if embedding.space != self.space:  # Never compare incompatible spaces.
+            raise ValueError("Embedding profile mismatch.")  # Require explicit reindexing.
+        values = validate(Reply([embedding.values]), 1)[0]  # Check width, finite values and norm.
+        return list(map(float, values))  # Store a plain numeric array.
+
+    # Validate the complete expected batch before any chunk writes.
+    def stage(  # The worker supplies an independent chunk manifest and corresponding results.
+        self,  # Use the configured repository.
+        scope: Scope,  # Check current permissions.
+        current: Origin,  # Pin the current version.
+        expected: Sequence[Chunk],  # Require the complete worker manifest.
+        results: Sequence[EmbeddedChunk],  # Verify the corresponding embeddings.
+    ) -> Build:  # Do not expose staged text to search.
+        key = document(scope, current)  # Check authorization before database access.
+        if not 1 <= len(expected) <= MAX_BATCH or len(results) != len(expected):  # Reject incomplete batches.
+            raise ValueError("Invalid manifest size.")  # Never infer completeness from returned vectors alone.
+        ids = [item.chunk_id for item in expected]  # Preserve the ordered chunk identities.
+        if len(set(ids)) != len(ids):  # Each expected chunk must have a unique reference.
+            raise ValueError("Duplicate chunk ID.")  # Fail before staging.
+        first = expected[0]  # Use one pipeline and one configuration per generation.
+        vectors = []  # Validate all rows before writing any.
+        for index, item in enumerate(results):  # Check ordinal alignment and embedding provenance.
+            chunk = item.chunk  # Preserve original citation metadata.
+            if chunk != expected[index] or chunk.origin != current or chunk.sequence != index:  # Exact alignment.
+                raise ValueError("Inconsistent chunk manifest.")  # Reject mixed versions and reordered results.
+            if chunk.config != first.config or chunk.pipeline != first.pipeline or not chunk.spans:  # No gaps.
+                raise ValueError("Inconsistent pipeline or missing citations.")  # Preserve traceability.
+            vectors.append(self.coordinates(item.embedding))  # Reject invalid or simulated profile mismatches.
+        space = asdict(self.space)  # Pin the full model contract.
+        generation = digest([asdict(current), space, first.pipeline, asdict(first.config), ids])  # Immutable build.
+        rows = tuple(digest([generation, item]) for item in ids)  # Use deterministic primary keys.
+        head = self.db.vector_heads.find_one(key)  # Remember the starting state for conditional publication.
+        for index, chunk in enumerate(expected):  # Replays keep the first validated vector for each identity.
+            row = dict(key, _id=rows[index], generation=generation, sequence=index, space=space)  # Filter fields.
+            row.update(chunk=asdict(chunk), vector=vectors[index])  # Store complete evidence and vector together.
+            self.db.chunks.update_one({"_id": rows[index]}, {"$setOnInsert": row}, upsert=True)  # Idempotent.
+        return Build(current, generation, rows, head["revision"] if head else None)  # Return an internal receipt.
+
+    # Check that all expected chunks are searchable before a single atomic head switch.
+    def activate(self, scope: Scope, build: Build) -> bool:  # False means the search index is still catching up.
+        key = document(scope, build.origin)  # Recheck permissions after staging.
+        index = next(iter(self.db.chunks.list_search_indexes(INDEX)), None)  # Read current build state.
+        if not index or not index.get("queryable") or index.get("status") != "READY":  # Require readiness.
+            if index and index.get("status") == "FAILED":  # A failed index cannot catch up.
+                raise ValueError("Vector index failed.")  # Stop the worker.
+            return False  # Do not switch the visible version.
+        verify_index(index)  # Check the effective definition too.
+        selector = dict(key, generation=build.generation, space=asdict(self.space))  # Scope the private check.
+        count = len(build.row_ids)  # Expected count from the trusted manifest.
+        if self.db.chunks.count_documents(selector) != count:  # Missing or extra rows.
+            return False  # Leave previous publication unchanged.
+        sample = self.db.chunks.find_one(selector, {"vector": 1})  # Use a stored vector, never an API request.
+        if not sample:  # The generation disappeared during verification.
+            return False  # No publication.
+        stages = pipeline(sample["vector"], scope, [build.generation], count)  # Verify exact search membership.
+        stages[-1] = {"$project": {"_id": 1}}  # Avoid returning full staged documents for this check.
+        visible = {row["_id"] for row in self.db.chunks.aggregate(stages)}  # Check all expected IDs.
+        if visible != set(build.row_ids):  # Indexing can lag behind persisted data.
+            return False  # Poll later without changing the head.
+        head = dict(key, _id=digest(key), origin=asdict(build.origin), space=asdict(self.space))  # Bind the head.
+        head.update(revision=uuid4().hex, generation=build.generation, active=True)  # New concurrency token.
+        try:  # Reject an older worker if another publication or withdrawal won first.
+            result = self.db.vector_heads.replace_one(  # This single-document operation is atomic.
+                dict(key, revision=build.previous),  # Check for a concurrent change.
+                head,  # Publish the checked generation.
+                upsert=build.previous is None,  # Insert only on the first build.
+            )  # Never overwrite a newer head.
+        except DuplicateKeyError:  # Two workers raced to create the first head.
+            raise RuntimeError("Publication conflict.") from None  # Require a fresh snapshot.
+        if not result.matched_count and result.upserted_id is None:  # Revision changed before publication.
+            raise RuntimeError("Publication conflict.")  # Do not retry a stale build automatically.
+        return True  # The complete generation is visible.
+
+    # Withdraw a document immediately without deleting historical chunks.
+    def withdraw(self, scope: Scope, current: Origin) -> bool:  # Leave a revision marker against old jobs.
+        key = dict(document(scope, current), origin=asdict(current), active=True)  # Match the live version only.
+        change = {"active": False, "revision": uuid4().hex}  # Invalidate any previously staged receipt.
+        return bool(self.db.vector_heads.update_one(key, {"$set": change}).matched_count)  # No physical deletion.
+
+    # Return only current and permitted chunks, checking for revocation again after ranking.
+    def search(  # The caller supplies fresh approved origins, never user-provided filters.
+        self,  # Use the configured repository.
+        scope: Scope,  # Fresh permissions.
+        current: Sequence[Origin],  # Approved snapshots.
+        query: Embedding,  # Tagged query vector.
+        limit: int = 5,  # Small default result set.
+    ) -> list[Hit]:  # Use small exact top-k queries for the pilot.
+        if type(limit) is not int or not 1 <= limit <= 50:  # Avoid unbounded reads.
+            raise ValueError("Limit must be between 1 and 50.")  # Explicit upper bound.
+        vector = self.coordinates(query)  # Refuse incompatible vectors before database work.
+        allowed = {}  # Resolve current document versions before vector ranking.
+        for origin in current:  # Skip denied candidates even if a caller accidentally included them.
+            if origin.tenant != scope.tenant or origin.source_id not in scope.sources:  # No unauthorized read.
+                continue  # Never widen the filter.
+            key = dict(document(scope, origin), origin=asdict(origin), space=asdict(self.space), active=True)  # Pin.
+            head = self.db.vector_heads.find_one(key)  # Only an active exact version may contribute.
+            if head:  # Withhold a requested new version that is not ready.
+                allowed[head["generation"]] = (origin, head["revision"])  # Record the observed revision.
+        if not allowed:  # Empty or stale scope.
+            return []  # Never issue an unfiltered vector search.
+        hits = []  # Withhold results until rechecked.
+        for row in self.db.chunks.aggregate(pipeline(vector, scope, list(allowed), limit)):  # Rank permitted rows.
+            generation = row["generation"]  # Identify the candidate document.
+            if generation not in allowed:  # Defense in depth.
+                continue  # Never release an unexpected generation.
+            origin, revision = allowed[generation]  # Expected identity at the start of the search.
+            chunk = CHUNK.validate_python(row["chunk"])  # Restore typed citation spans.
+            key = dict(document(scope, origin), generation=generation, active=True, revision=revision)  # Recheck.
+            if chunk.origin == origin and self.db.vector_heads.find_one(key, {"_id": 1}):  # Still current.
+                hits.append(Hit(chunk, row["score"]))  # No raw coordinates returned.
+        return hits  # A concurrent withdrawal can safely reduce the result count.
