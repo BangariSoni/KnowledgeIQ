@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**10 of 92 requirements verified · 82 pending · Personal spend ₹0**
+**11 of 92 requirements verified · 81 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10 and R1-11 verified.** **R1-12 in progress.** The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11 and R1-13 verified.** **R1-12 in progress.** The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 10 | 17 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence and chunking verified |
+| Release 1 | 11 | 16 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking and local vector search verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -103,6 +103,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-12 offline · [Embedding lesson](R1_12_EMBEDDINGS.md) · [HTML walkthrough](R1_12_EMBEDDINGS.html) · Implementation f10d317 on feature/hosted-embeddings. Official SDK tested through an in-memory transport. Verified passage and query formatting, 768 dimensions, batching, reuse, scope, retries, quota stops and usage accounting. All 130 tests passed in two environments. ₹0 and no Gemini or Atlas calls.
 - [ ] R1-12 hosted · Keep Gemini paused. Actual account eligibility, provider response and semantic checks with this adapter remain pending until authorized.
 
+- [x] R1-13 · [Vector lesson](R1_13_VECTORS.md) · [HTML walkthrough](R1_13_VECTORS.html) · Implementation 3721500 on feature/vector-storage-search. Local MongoDB ranked the approved passage first with its citation. Stale and restricted rows were excluded. Incomplete refresh, restart and withdrawal checks passed. 137 offline tests passed. ₹0 and zero Gemini requests.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
@@ -128,7 +130,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 Find evidence, answer only what it supports and let a user inspect each source.
 
 - [ ] **R1-12** In progress · Passage and query embedding integration passed simulated SDK checks. Live hosted validation is pending.
-- [ ] **R1-13** Persist versioned chunks and establish vector search. Retrieve a known passage and exclude stale or out-of-scope records.
+- [x] **R1-13** Verified versioned storage and native vector search locally. Retrieved the expected passage at rank 1 and excluded stale, restricted and other-tenant records.
 - [ ] **R1-14** Add independent semantic and keyword search paths. A paraphrase and an exact procedure name each locate the expected passage.
 - [ ] **R1-15** Compare hybrid fusion with both baselines. Save ranked results, recall and latency. Record which configuration wins and why.
 - [ ] **R1-16** Generate concise answers from selected evidence via Gemini. Answer a cross-file question with structured claims and no unverified sources.

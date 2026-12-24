@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-13 | Vector storage and search</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_13_VECTORS.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-13-vector-storage-and-search">R1-13 | Vector storage and search</h1>
+<p><strong>Verified locally · ₹0 · Zero Gemini requests · No hosted Atlas access</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-13">Blueprint</a> · <a href="R1_12_EMBEDDINGS.html">Embedding lesson</a></p>
+<h2 id="1-decide-what-the-test-must-prove">1. Decide what the test must prove</h2>
+<p>Imagine an employee asks about cancellations. Yesterday&#x27;s instructions match the question perfectly. A private draft also matches perfectly. Can the employee still find today&#x27;s approved instructions when the database returns just one result?</p>
+<p>We assign vectors by hand so the expected order is known in advance. MongoDB performs the real search. This isolates storage, ranking and access decisions from the quality of a language model. The fixture uses a separate simulated embedding space.</p>
+<h2 id="2-store-each-passage-with-its-evidence">2. Store each passage with its evidence</h2>
+<p><a href="knowledgeiq/storage/vector_schema.py">Schema</a> defines validators, ordinary indexes and the cosine search index <code>passage_cosine_v1</code>. A chunk keeps its text, sequence, origin, citation spans, embedding profile and 768 numbers. The citation lets the reader check the passage later.</p>
+<p><a href="knowledgeiq/storage/vectors.py">VectorStore</a> groups one complete build of a document into a generation. The worker calls <code>stage</code> to check the input and write chunks with deterministic identities. Repeating the same write leaves one copy. A staged build remains hidden.</p>
+<h2 id="3-publish-only-a-complete-build">3. Publish only a complete build</h2>
+<p>The search index may lag behind a successful database write. The worker calls <code>activate</code> to verify the index configuration, readiness and expected chunk identities. Only then can it change the document&#x27;s active generation in <code>vector_heads</code>. The revision must still match the one the worker started with. This prevents a late worker from undoing a newer decision.</p>
+<p>If a refresh fails, the previous publication stays intact. It can be served only while its origin is still approved. Use <code>withdraw</code> on deletion or revocation to stop serving it before physical cleanup.</p>
+<h2 id="4-filter-before-ranking">4. Filter before ranking</h2>
+<p>The trusted caller supplies the reader&#x27;s scope and fresh, approved document origins. Search keeps compatible active versions and applies tenant, source and generation filters inside <code>$vectorSearch</code>. It rechecks revisions before returning a score and cited chunk. Filtering only after asking for one result would let a forbidden match take the sole slot.</p>
+<table>
+<tr><th>Candidate</th><th>First two coordinates</th><th>Expected result</th></tr>
+<tr><td>Old version, restricted draft and another tenant&#x27;s passage</td><td>(1, 0) each</td><td>Excluded despite perfect similarity</td></tr>
+<tr><td>Current cancellation instructions</td><td>(4, 3)</td><td>First with score 0.900 and line 1</td></tr>
+<tr><td>Permitted survey passage</td><td>(0, 1)</td><td>Lower rank</td></tr>
+</table>
+<p>The query starts with (1, 0). All other coordinates are zero. For the current passage, cosine similarity is 4 divided by 5, or 0.8. MongoDB reports (1 + 0.8) / 2 = 0.900. This score describes vector similarity. It gives no probability that an answer is correct.</p>
+<h2 id="5-repeat-the-checks-in-powershell">5. Repeat the checks in PowerShell</h2>
+<p>From the KnowledgeIQ root with the virtual environment active, run the seven offline tests first. They need no database.</p>
+<p><code>python -B -m unittest discover -s tests -p test_vectors.py</code></p>
+<p>For the optional native test, use an authorized local Docker installation with Linux containers. The first run may download the pinned MongoDB image. Use a fresh disposable container on loopback. If the name is taken, stop here and choose a unique name throughout.</p>
+<p><code>docker run -d --rm --name kiq-vector-demo -p 127.0.0.1::27017 mongodb/mongodb-atlas-local@sha256:db2837cf73c51510939b832edd4a6a78e0fec7c2395a08e10f2b3aa0b90ebab6</code></p>
+<p>Repeat this command until it reports healthy.</p>
+<p><code>docker inspect kiq-vector-demo --format &#x27;{{.State.Health.Status}}&#x27;</code></p>
+<p>Read Docker&#x27;s assigned port and run the <a href="tools/vector_search.py">local fixture</a>. Never point it at a shared database.</p>
+<p><code>$port = (docker port kiq-vector-demo 27017/tcp).Split(&#x27;:&#x27;)[-1]</code></p>
+<p><code>python -B -m tools.vector_search --port $port</code></p>
+<p>Expect four PASS lines covering initial publication, repeat staging and worker conflicts, filtered ranking, and withdrawal. The winning text is “A pending cancellation request requires manual review.” Each invocation uses a new test namespace inside knowledgeiq_vector_fixture. If setup times out, check container health and logs before repeating.</p>
+<p>Stop only the disposable container you created. Its test data is removed with it.</p>
+<p><code>docker stop kiq-vector-demo</code></p>
+<p>Run the full offline suite with <code>python -B -m tools.check_setup</code>.</p>
+<h2 id="6-interpret-the-results">6. Interpret the results</h2>
+<p>Two fresh container runs passed. In a separate local check, MongoDB rejected a one-dimensional vector. Removing one of three staged chunks blocked publication. Restaging restored all three. A database restart preserved the index, active publication and citations.</p>
+<p><strong>Pilot limits</strong> · Exact search accepts 1–50 results and staging accepts up to 500 chunks per document. Active state is checked per document. Benchmark larger collections before scaling. The service still needs to supply current permissions, propagate revocations and schedule old-data cleanup. This repository has no public search endpoint yet.</p>
+<p><strong>Next</strong> · R1-14 will exercise independent keyword and semantic retrieval paths. Keep hosted R1-12 validation and R1-09 audio paused. Real paraphrase quality remains unverified.</p>
+</body></html>

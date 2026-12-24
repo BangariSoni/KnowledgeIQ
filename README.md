@@ -1,13 +1,13 @@
 # KnowledgeIQ
 
-KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Retrieval, answer generation and the Angular frontend are pending.
+KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local MongoDB vector search passed with synthetic vectors. End-to-end retrieval, answer generation and the Angular frontend are pending.
 
 ## Quick start on Windows
 
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/hosted-embeddings https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/vector-storage-search https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -31,6 +31,10 @@ Run `python -B -m tools.evidence` to compare eight passages and one image-only r
 ## Preview and compare chunks
 
 Run `python -B -m tools.chunks` to view the 11 sample chunks and their source spans. Run `python -B -m tools.chunks --compare` to compare six local settings with fixed-width cuts. The private API exposes `GET /api/v1/sources/{source_id}/documents/{document_id}/chunks` with size and overlap in characters. No embeddings or database writes are required for the CLI.
+
+## Verify vector storage and search
+
+Run `python -B -m unittest discover -s tests -p test_vectors.py` offline. Follow the [vector lesson](R1_13_VECTORS.md) or [HTML walkthrough](R1_13_VECTORS.html) for the optional disposable MongoDB test. No Gemini key or Atlas account is needed.
 
 ## Check the hosted embedding integration offline
 
