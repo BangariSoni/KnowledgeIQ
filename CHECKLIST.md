@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**4 of 92 requirements verified · 88 pending · Personal spend ₹0**
+**5 of 92 requirements verified · 87 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. R1-04 is verified. **R1-05 is in progress.** Local MongoDB checks passed. Atlas confirmation remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-05 verified on local MongoDB and free Atlas.** R1-06 is next.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 4 | 23 | Discovery, design, reproducible setup and the local HTTP contract verified |
+| Release 1 | 5 | 22 | Discovery, design, reproducible setup HTTP contract and MongoDB foundation verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -94,7 +94,7 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] Verified offline configuration, Git exclusions, package consistency, Ruff checks and 68 tests with no skips. Invalid mode and invalid decoder settings both failed safely. No Gemini requests.
 - [x] R1-04 · [API lesson](R1_04_API.md) · [HTML walkthrough](R1_04_API.html) · Implementation c12939e. Checked live and ready endpoints, safe typed validation, UUID correlation and local OpenAPI documentation. Working and clean checkouts passed 75 offline tests. Uvicorn returned the expected 200 and 422 responses without hosted calls.
 - [x] R1-05 local · [MongoDB lesson](R1_05_MONGODB.md) · [HTML walkthrough](R1_05_MONGODB.html) · Implementation 91d9746 on feature/mongodb-foundation. All 82 offline tests passed. MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.
-- [ ] R1-05 Atlas · First attempt timed out during server selection. Run the read-only `python -m tools.mongo_check --atlas-ping` first. After it passes, verify the catalog on the authorized free cluster with `python -m tools.mongo_check --atlas`. Earlier Atlas vector tests used a different collection.
+- [x] R1-05 Atlas · After adding the current IP to the project access list, the user confirmed authenticated ping and the full free Atlas check with 55b6604. Repeat setup, validators, duplicate rejection, scoped reads and cleanup all passed.
 
 ## Release 1
 
@@ -108,7 +108,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 - [x] **R1-02** Traced upload, question and denial through the API, storage and worker design in section 15.
 - [x] **R1-03** Establish a fresh repository, locked dependencies, configuration example and checks. A beginner follows clean setup without secrets or the old tutor folder.
 - [x] **R1-04** Create the FastAPI boundary, typed requests, request IDs and health routes. Valid request succeeds, invalid input returns a safe error and API docs match.
-- [ ] **R1-05** In progress · Connect PyMongo to Atlas and establish schema validation and indexes. Test scoped reads, duplicate rejection and controlled database outage.
+- [x] **R1-05** Verified the PyMongo catalog on free Atlas, including schema enforcement, unique indexes, scoped reads and cleanup. Tested an outage locally.
 - [ ] **R1-06** Register allowlisted folder roots and individual uploads. A permitted sample is accepted and an arbitrary host path is rejected.
 - [ ] **R1-07** Discover nested files and preserve hierarchy and stable identity. Compare actual inventory with a fixture containing nested and unsupported files.
 - [ ] **R1-08** Extract searchable PDF, TXT and Markdown content. Verify page, line and heading locations. Flag empty and scanned pages.

@@ -1,6 +1,6 @@
 # KnowledgeIQ
 
-KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. Local MongoDB catalog checks passed. Free Atlas confirmation is pending. Retrieval, answer generation and the Angular frontend are pending.
+KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Retrieval, answer generation and the Angular frontend are pending.
 
 ## Quick start on Windows
 

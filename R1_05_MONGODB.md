@@ -1,6 +1,6 @@
 # R1-05 | MongoDB foundation
 
-**Local MongoDB passed · Free Atlas verification pending · ₹0 · No Gemini calls**
+**Local MongoDB passed · Free Atlas verified · ₹0 · No Gemini calls**
 
 [Checklist](CHECKLIST.html) · [Blueprint](PROJECT_BLUEPRINT.html#R1-05) · [API lesson](R1_04_API.html)
 
@@ -47,7 +47,9 @@ If ping fails, check the cluster is running and your current public IP is in the
 
 After PASS authenticated ping, run `python -m tools.mongo_check --atlas`. Confirm the target, type yes and enter the bare hostname ending in .mongodb.net, database username and original password in hidden prompts. Do not paste a URI, screenshot or credentials into chat. The tool creates persistent schema and ordinary unique indexes in knowledgeiq_dev.sources and knowledgeiq_dev.documents. Existing Phase 2 search collections are untouched.
 
-Expect a fresh PASS authenticated ping, three catalog PASS lines followed by **MongoDB PASS including cleanup**. If CHECK appears, stop and inspect the last successful stage, cluster availability, current IP access, development database permissions, schema and cleanup. Do not enable billing. Share only the status lines. Keep R1-05 open until this passes.
+Expect a fresh PASS authenticated ping, three catalog PASS lines followed by **MongoDB PASS including cleanup**. If CHECK appears, stop and inspect the last successful stage, cluster availability, current IP access, development database permissions, schema and cleanup. Do not enable billing. Share only the status lines.
+
+**Verified outcome** · The initial timeout and TLS handshake error cleared after the operator added the current IP to the Atlas project access list. The operator reported PASS for authenticated ping, schema and indexes on repeat setup, duplicate and malformed record rejection, scoped reads and isolation, then MongoDB PASS including cleanup. The outage test used only the disposable local server. No further Atlas call is required.
 
 ## 7. Connect the API only when needed
 
