@@ -10,6 +10,7 @@ from pymongo.errors import ServerSelectionTimeoutError  # Simulate a database ou
 from knowledgeiq.api.app import create_app  # Start and stop the real application.
 from knowledgeiq.storage.catalog import Catalog, Scope, provision  # Check scope and schema safety.
 from knowledgeiq.storage.client import atlas_client, configured_client  # Verify connection controls.
+from tools import mongo_check  # Test private diagnostics without a network call.
 from tools.preview import PAGES, render  # Compare generated pages with source Markdown.
 
 
@@ -88,3 +89,25 @@ class StorageTests(unittest.TestCase):  # Do not require Docker or Atlas for rou
         self.assertEqual(rows, expected)  # Detect missing, reordered or prematurely checked rows.
         done = sum(mark == "x" for mark, _ in rows)  # Count only verified milestones.
         self.assertIn(f"{done} of {len(rows)} requirements verified", tracker)  # Check the headline.
+
+    # Confirm the read-only mode and a failed full ping both prevent setup.
+    def test_ping_guard(self):  # Simulate both terminal paths.
+        with (  # Keep all prompts and connections offline.
+            patch.object(mongo_check.sys.stdin, "isatty", return_value=True),  # Simulate an interactive console.
+            patch("builtins.input", return_value="yes"),  # Approve the fake cluster.
+            patch.object(mongo_check, "getpass", return_value="demo"),  # Supply fake credentials.
+            patch.object(mongo_check, "atlas_client") as factory,  # Prevent DNS lookups.
+            patch.object(mongo_check, "verify") as setup,  # Track attempted writes.
+            patch("builtins.print") as output,  # Confirm safe failure output.
+            patch("sys.argv", ["mongo_check", "--atlas-ping"]),  # Select read-only mode.
+        ):  # Restore the terminal after the test.
+            ping = factory.return_value.admin.command  # Observe the pooled client.
+            self.assertEqual(mongo_check.main(), 0)  # Stop after a successful ping.
+            ping.assert_called_once_with("ping")  # Check only connectivity.
+            factory.assert_called_once_with("demo", "demo", "demo", probe=True)  # Use the manual timeout budget.
+            ping.side_effect = ServerSelectionTimeoutError("private getaddrinfo")  # Simulate DNS failure.
+            with patch("sys.argv", ["mongo_check", "--atlas"]):  # Request the full check.
+                self.assertEqual(mongo_check.main(), 1)  # Fail before provisioning.
+            setup.assert_not_called()  # Neither path can write.
+            self.assertIn("DNS", str(output.call_args))  # Provide actionable guidance.
+            self.assertNotIn("private", str(output.call_args_list))  # Never disclose the driver message.

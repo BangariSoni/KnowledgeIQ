@@ -94,7 +94,7 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] Verified offline configuration, Git exclusions, package consistency, Ruff checks and 68 tests with no skips. Invalid mode and invalid decoder settings both failed safely. No Gemini requests.
 - [x] R1-04 · [API lesson](R1_04_API.md) · [HTML walkthrough](R1_04_API.html) · Implementation c12939e. Checked live and ready endpoints, safe typed validation, UUID correlation and local OpenAPI documentation. Working and clean checkouts passed 75 offline tests. Uvicorn returned the expected 200 and 422 responses without hosted calls.
 - [x] R1-05 local · [MongoDB lesson](R1_05_MONGODB.md) · [HTML walkthrough](R1_05_MONGODB.html) · Implementation 91d9746 on feature/mongodb-foundation. All 82 offline tests passed. MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.
-- [ ] R1-05 Atlas · Verify the same catalog on an authorized free cluster with `python -m tools.mongo_check --atlas`. Earlier Atlas vector tests used a different collection.
+- [ ] R1-05 Atlas · First attempt timed out during server selection. Run the read-only `python -m tools.mongo_check --atlas-ping` first. After it passes, verify the catalog on the authorized free cluster with `python -m tools.mongo_check --atlas`. Earlier Atlas vector tests used a different collection.
 
 ## Release 1
 

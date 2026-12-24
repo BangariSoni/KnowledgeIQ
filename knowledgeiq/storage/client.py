@@ -9,7 +9,7 @@ from .catalog import DATABASE  # Keep database selection server-side.
 
 
 # Accept credentials separately to avoid password escaping and sensitive URI construction.
-def atlas_client(host: str, username: str, password: str) -> MongoClient:  # Only the opt-in Atlas path calls this.
+def atlas_client(host: str, username: str, password: str, *, probe: bool = False) -> MongoClient:  # Probe budget.
     host = host.strip().lower()  # Normalize the public DNS portion only.
     pattern = r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+mongodb\.net"  # Restrict the connection destination.
     if not re.fullmatch(pattern, host) or len(host) > 253 or not username.strip() or not password:  # Guard.
@@ -22,9 +22,9 @@ def atlas_client(host: str, username: str, password: str) -> MongoClient:  # Onl
         tls=True,  # Keep certificate verification enabled.
         connect=False,  # Delay network work until the first operation.
         maxPoolSize=10,  # Bound concurrent sockets per server.
-        timeoutMS=5000,  # Bound each operation.
-        serverSelectionTimeoutMS=4000,  # Fail promptly if no server is available.
-        connectTimeoutMS=3000,  # Limit connection setup.
+        timeoutMS=15000 if probe else 5000,  # Allow more time for manual setup.
+        serverSelectionTimeoutMS=12000 if probe else 4000,  # Match the previous Atlas ping for manual checks.
+        connectTimeoutMS=10000 if probe else 3000,  # Keep the API budget short.
         retryWrites=False,  # Do not automatically repeat an uncertain write.
     )  # The owning lifespan or verification command must close this client.
 

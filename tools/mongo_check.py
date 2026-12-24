@@ -6,9 +6,11 @@ from uuid import uuid4  # Isolate each run.
 
 from pymongo import MongoClient  # Reuse one client during the check.
 from pymongo.errors import DuplicateKeyError, OperationFailure, PyMongoError  # Identify expected server errors.
+from pymongo.errors import ConfigurationError, ServerSelectionTimeoutError  # Diagnose connection setup.
 
 from knowledgeiq.storage.catalog import DATABASE, Catalog, Scope, provision  # Test the application repository.
 from knowledgeiq.storage.client import atlas_client, available  # Share connection settings with FastAPI.
+from tools.check_connections import timeout_hint  # Reuse safe hints without printing driver messages.
 
 
 # Fail even when Python runs with optimized assertions.
@@ -73,20 +75,38 @@ def main() -> int:  # Give scripts a meaningful exit status.
     target = parser.add_mutually_exclusive_group(required=True)  # Never infer a remote destination.
     target.add_argument("--port", type=int)  # Use a disposable local MongoDB server.
     target.add_argument("--atlas", action="store_true")  # Allow the existing free project only.
+    target.add_argument("--atlas-ping", action="store_true")  # Check connectivity without changing the database.
     args = parser.parse_args()  # Reject conflicting targets.
+    stage = "connection"  # Identify the failing step without logging secrets.
     try:  # Do not print driver errors containing private values.
-        if args.atlas:  # Require approval before reading credentials.
-            print("Creates validators and indexes in knowledgeiq_dev.sources and documents. Test writes.")  # Scope.
+        if args.atlas or args.atlas_ping:  # Require approval before reading credentials.
+            if args.atlas_ping:  # Make the read-only path clear.
+                print("Atlas ping only. No schema changes or writes.")  # Avoid setup on this path.
+            else:  # Explain the full check before requesting consent.
+                print("Sets up knowledgeiq_dev.sources and documents, including indexes and test writes.")  # Scope.
             if not sys.stdin.isatty() or input("Authorized Free Atlas, billing disabled? Type yes: ") != "yes":  # Gate.
                 return 2  # No remote access.
             host = getpass("Bare Atlas host: ")  # Keep cluster details private.
-            client = atlas_client(host, getpass("Database user: "), getpass("Password: "))  # Hide credentials.
+            user = getpass("Database user: ").strip()  # Ignore accidental whitespace around the username.
+            client = atlas_client(host, user, getpass("Password: "), probe=True)  # Preserve password characters.
         else:  # Use only a loopback address.
             client = MongoClient("127.0.0.1", args.port, directConnection=True, timeoutMS=5000)  # Bound local waits.
         with client:  # Always release connections.
+            stage = "ping"  # Separate connectivity from permissions and catalog checks.
+            client.admin.command("ping")  # Require a reachable server before any setup.
+            print("PASS authenticated ping")  # Confirm only what this command proves.
+            if args.atlas_ping:  # Do not run setup in diagnostic mode.
+                return 0  # The context manager still closes the client.
+            stage = "catalog"  # Use subsequent PASS lines to identify completed checks.
             verify(client)  # Check the real server.
+    except ServerSelectionTimeoutError as error:  # Distinguish common network and certificate issues.
+        print(stage, timeout_hint(error))  # Display only predefined guidance.
+        return 1  # Do not retry writes.
+    except ConfigurationError:  # The SRV lookup can fail before a connection is made.
+        print(stage, "CHECK: verify the Atlas hostname and SRV DNS resolution.")  # Keep the host private.
+        return 1  # Stop before setup.
     except (PyMongoError, ValueError, EOFError, KeyboardInterrupt) as error:  # Suppress sensitive exception content.
-        print("CHECK", type(error).__name__, getattr(error, "code", None), "Check access, schema and cleanup.")  # Hint.
+        print(stage, "CHECK", type(error).__name__, getattr(error, "code", None))  # No exception text.
         return 1  # Do not claim success.
     print("MongoDB PASS including cleanup")  # Confirm no test records remain.
     return 0  # Successful run.

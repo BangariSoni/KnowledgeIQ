@@ -41,9 +41,13 @@ With KIQ_STORAGE disabled, ready only reports local startup. With storage enable
 
 ## 6. Verify free Atlas privately
 
-Only on the authorized unbilled Free cluster, run `python -m tools.mongo_check --atlas`. Confirm the target, type yes and enter the bare hostname ending in .mongodb.net, database username and original password in hidden prompts. Do not paste a URI, screenshot or credentials into chat. The tool creates persistent schema and ordinary unique indexes in knowledgeiq_dev.sources and knowledgeiq_dev.documents. Existing Phase 2 search collections are untouched.
+Start with `python -m tools.mongo_check --atlas-ping` on your authorized unbilled Free cluster. This command stops after an authenticated ping. It never runs setup or writes test records. Manual checks allow 12 seconds for server selection and 10 seconds for connection setup within a 15-second operation budget. FastAPI keeps its shorter limits.
 
-Expect three PASS lines followed by **MongoDB PASS including cleanup**. If CHECK appears, stop and inspect the last successful stage, cluster availability, current IP access, development database permissions, schema and cleanup. Do not enable billing. Share only the status lines. Keep R1-05 open until this passes.
+If ping fails, check the cluster is running and your current public IP is in the Atlas project access list. Check the bare hostname and network DNS if indicated. Keep TLS verification enabled. Only share sanitized PASS or CHECK lines. A timeout alone does not identify the cause.
+
+After PASS authenticated ping, run `python -m tools.mongo_check --atlas`. Confirm the target, type yes and enter the bare hostname ending in .mongodb.net, database username and original password in hidden prompts. Do not paste a URI, screenshot or credentials into chat. The tool creates persistent schema and ordinary unique indexes in knowledgeiq_dev.sources and knowledgeiq_dev.documents. Existing Phase 2 search collections are untouched.
+
+Expect a fresh PASS authenticated ping, three catalog PASS lines followed by **MongoDB PASS including cleanup**. If CHECK appears, stop and inspect the last successful stage, cluster availability, current IP access, development database permissions, schema and cleanup. Do not enable billing. Share only the status lines. Keep R1-05 open until this passes.
 
 ## 7. Connect the API only when needed
 
