@@ -1,10 +1,10 @@
-# Build two offline HTML pages from the small Markdown subset used by the tracker and MongoDB lesson.
+# Build offline HTML pages from the small Markdown subset used by the tracker and lessons.
 import re  # Recognize headings, task boxes and relative links.
 from html import escape  # Treat document text as text.
 from pathlib import Path  # Resolve pages relative to the repository.
 
 ROOT = Path(__file__).resolve().parents[1]  # Allow execution from any directory.
-PAGES = (ROOT / "CHECKLIST.md", ROOT / "R1_05_MONGODB.md")  # Keep Markdown authoritative.
+PAGES = (ROOT / "CHECKLIST.md", ROOT / "R1_05_MONGODB.md", ROOT / "R1_06_SOURCES.md")  # Render each lesson.
 STYLE = (  # Make progress readable without scripts, fonts or network calls.
     "body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}"  # Page.
     "h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}"  # Navigation.
@@ -61,6 +61,6 @@ def render(page: Path) -> str:  # Produce deterministic output for the offline t
     return "\n".join([*out, "</body></html>", ""])  # End with a newline for Git.
 
 
-if __name__ == "__main__":  # Rebuild both pages only on an explicit run.
+if __name__ == "__main__":  # Rebuild the pages only on an explicit run.
     for page in PAGES:  # Keep the checklist and lesson synchronized.
         page.with_suffix(".html").write_text(render(page), encoding="utf8")  # Save beside the source.

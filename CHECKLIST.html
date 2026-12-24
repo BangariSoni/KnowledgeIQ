@@ -3,14 +3,14 @@
 <title>KnowledgeIQ | Delivery checklist</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
 <a href="CHECKLIST.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
 <h1 id="knowledgeiq-delivery-checklist">KnowledgeIQ | Delivery checklist</h1>
-<p><strong>5 of 92 requirements verified · 87 pending · Personal spend ₹0</strong></p>
-<p><strong>Current decision · Phase 2 experiments paused.</strong> No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. <strong>R1-05 verified on local MongoDB and free Atlas.</strong> R1-06 is next.</p>
+<p><strong>6 of 92 requirements verified · 86 pending · Personal spend ₹0</strong></p>
+<p><strong>Current decision · Phase 2 experiments paused.</strong> No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. <strong>R1-05 verified on local MongoDB and free Atlas.</strong> <strong>R1-06 verified locally.</strong> R1-07 recursive discovery is next.</p>
 <p><a href="CHECKLIST.html">Browser checklist</a> · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.</p>
 <p><a href="PHASE_2_REVIEW.md">Architecture review</a> · <a href="PHASE_2_REVIEW.html">HTML review</a> · <a href="PHASE_2_SETUP.md">Setup guide</a> · <a href="#phase-2-checks">Phase 2 checks</a> · <a href="#release-1">Release 1</a> · <a href="#release-2">Release 2</a> · <a href="PROJECT_BLUEPRINT.md">Original plan</a></p>
 <p>This file tracks progress independently. The blueprint is the design baseline. A checked requirement means its acceptance check passed. An unchecked row describes the intended outcome and evidence still needed. A successful feasibility probe by itself does not complete the corresponding product feature.</p>
 <table>
 <tr><th>Stage</th><th>Done</th><th>Remaining</th><th>Achievement so far</th></tr>
-<tr><td>Release 1</td><td>5</td><td>22</td><td>Discovery, design, reproducible setup HTTP contract and MongoDB foundation verified</td></tr>
+<tr><td>Release 1</td><td>6</td><td>21</td><td>Discovery, design, setup, API, MongoDB catalog and local source registration verified</td></tr>
 <tr><td>Release 2</td><td>0</td><td>65</td><td>Scope agreed. Enterprise and public release work remains pending</td></tr>
 </table>
 <h2 id="phase-1-evidence">Phase 1 evidence</h2>
@@ -79,8 +79,9 @@
 <article class="done"><b>✓ Done</b>R1-04 · <a href="R1_04_API.md">API lesson</a> · <a href="R1_04_API.html">HTML walkthrough</a> · Implementation c12939e. Checked live and ready endpoints, safe typed validation, UUID correlation and local OpenAPI documentation. Working and clean checkouts passed 75 offline tests. Uvicorn returned the expected 200 and 422 responses without hosted calls.</article>
 <article class="done"><b>✓ Done</b>R1-05 local · <a href="R1_05_MONGODB.md">MongoDB lesson</a> · <a href="R1_05_MONGODB.html">HTML walkthrough</a> · Implementation 91d9746 on feature/mongodb-foundation. All 82 offline tests passed. MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.</article>
 <article class="done"><b>✓ Done</b>R1-05 Atlas · After adding the current IP to the project access list, the user confirmed authenticated ping and the full free Atlas check with 55b6604. Repeat setup, validators, duplicate rejection, scoped reads and cleanup all passed.</article>
+<article class="done"><b>✓ Done</b>R1-06 · <a href="R1_06_SOURCES.md">Registration lesson</a> · <a href="R1_06_SOURCES.html">HTML walkthrough</a> · Implementation 19d923d on feature/source-registration. All 92 offline tests passed. FastAPI and disposable MongoDB 8 accepted approved registrations and rejected an arbitrary host path. Two identical uploads produced one file and one record. No Atlas or Gemini requests.</article>
 <h2 id="release-1">Release 1</h2>
-<p><strong>Outcome sought</strong> — An employee can ask a question about a folder and verify the answer in the source. The local API validates input. Answer generation and source viewing remain pending.</p>
+<p><strong>Outcome sought</strong> — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports opt-in source registration. Answer generation and source viewing remain pending.</p>
 <h3 id="foundation-and-ingestion">Foundation and ingestion</h3>
 <p>Define what a correct answer looks like and make every passage traceable to the original file.</p>
 <article class="done"><b>✓ Done</b><strong>R1-01</strong> Defined users, scope, data rights and the baseline task. Mapped eight cases to evidence in section 14.</article>
@@ -88,7 +89,7 @@
 <article class="done"><b>✓ Done</b><strong>R1-03</strong> Establish a fresh repository, locked dependencies, configuration example and checks. A beginner follows clean setup without secrets or the old tutor folder.</article>
 <article class="done"><b>✓ Done</b><strong>R1-04</strong> Create the FastAPI boundary, typed requests, request IDs and health routes. Valid request succeeds, invalid input returns a safe error and API docs match.</article>
 <article class="done"><b>✓ Done</b><strong>R1-05</strong> Verified the PyMongo catalog on free Atlas, including schema enforcement, unique indexes, scoped reads and cleanup. Tested an outage locally.</article>
-<article class="open"><b>□ Open</b><strong>R1-06</strong> Register allowlisted folder roots and individual uploads. A permitted sample is accepted and an arbitrary host path is rejected.</article>
+<article class="done"><b>✓ Done</b><strong>R1-06</strong> Registered the approved fictional library and private upload destination. Verified an individual upload, retry and rejection of unapproved paths.</article>
 <article class="open"><b>□ Open</b><strong>R1-07</strong> Discover nested files and preserve hierarchy and stable identity. Compare actual inventory with a fixture containing nested and unsupported files.</article>
 <article class="open"><b>□ Open</b><strong>R1-08</strong> Extract searchable PDF, TXT and Markdown content. Verify page, line and heading locations. Flag empty and scanned pages.</article>
 <article class="open"><b>□ Open</b><strong>R1-09</strong> Extract audio and produce time-aligned transcripts. Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift.</article>
