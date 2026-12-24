@@ -1,5 +1,6 @@
 # Expose private local source registration and bounded binary uploads under the versioned API.
 from hmac import compare_digest  # Compare credentials without ordinary string equality.
+from itertools import islice  # Bound the number of chunks returned in one preview.
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response  # HTTP contract.
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer  # Read the standard Authorization header.
@@ -7,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field  # Describe accepted and retur
 from pymongo.errors import PyMongoError  # Translate driver failures without logging private values.
 from starlette.concurrency import run_in_threadpool  # Keep synchronous storage off the event loop.
 
-from knowledgeiq.evidence import Evidence  # Return typed passage and gap records.
+from knowledgeiq.chunking import Chunk, ChunkConfig, chunk_evidence  # Preview source-aware chunks.
+from knowledgeiq.evidence import Evidence, Gap  # Return typed passage and gap records.
 from knowledgeiq.extraction import Section  # Describe the document preview.
 from knowledgeiq.inventory import Inventory  # Describe the read-only folder preview.
 from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
@@ -165,15 +167,13 @@ class EvidenceResponse(TracedResponse):  # Include the same correlation ID as ot
     evidence: Evidence  # Separate usable passages from coverage gaps.
 
 
-# Inspect a fresh normalized version of a registered document without writing chunks or calling a model.
-@router.get("/sources/{source_id}/documents/{document_id}/evidence")  # Resolve IDs only.
-def evidence(  # Keep synchronous parsing in FastAPI's worker thread pool.
+# Share permission checks, error translation and cache protection between both views.
+def authorized_evidence(  # Resolve the current snapshot on every request.
+    registry: Registry,  # Trusted registry.
     source_id: str,  # Registered alias.
-    document_id: str,  # Inventory or upload identity.
-    request: Request,  # Read the request ID.
-    response: Response,  # Protect private excerpts from caching.
-    registry: Registry = Depends(authorized),  # Reuse the existing operator gate.
-) -> EvidenceResponse:  # Return a single scoped batch.
+    document_id: str,  # Scoped reference.
+    response: Response,  # Prevent caching.
+) -> Evidence:  # Return freshly authorized passages and coverage gaps.
     try:  # Keep failed authorization and storage errors private.
         batch = registry.evidence(source_id, document_id)  # Recheck source policy and file identity.
     except PermissionError as error:  # No disclosure of hidden sources.
@@ -183,4 +183,45 @@ def evidence(  # Keep synchronous parsing in FastAPI's worker thread pool.
     except (OSError, RuntimeError, PyMongoError) as error:  # Missing file or unavailable metadata.
         raise HTTPException(503) from error  # Require a fresh read.
     response.headers["Cache-Control"] = "no-store"  # Keep responses private.
+    return batch  # Never reuse stale evidence across requests.
+
+
+# Inspect a fresh normalized version of a registered document without writing chunks or calling a model.
+@router.get("/sources/{source_id}/documents/{document_id}/evidence")  # Resolve IDs only.
+def evidence(  # Keep synchronous parsing in FastAPI's worker thread pool.
+    source_id: str,  # Registered alias.
+    document_id: str,  # Inventory or upload identity.
+    request: Request,  # Read the request ID.
+    response: Response,  # Protect private excerpts from caching.
+    registry: Registry = Depends(authorized),  # Reuse the existing operator gate.
+) -> EvidenceResponse:  # Return a single scoped batch.
+    batch = authorized_evidence(registry, source_id, document_id, response)  # Recheck the source.
     return EvidenceResponse(request_id=request.state.request_id, evidence=batch)  # Include original locations.
+
+
+class ChunkPreview(TracedResponse):  # Keep gaps visible without treating them as chunks.
+    chunks: list[Chunk]  # Bounded preview of one authorized document.
+    gaps: list[Gap]  # Missing coverage still needs review.
+
+
+# Show local chunk boundaries without embedding, staging or persisting the text.
+@router.get("/sources/{source_id}/documents/{document_id}/chunks")  # Use the same scoped IDs as evidence.
+def chunks(  # Run blocking file operations in FastAPI's worker thread pool.
+    source_id: str,  # Registered source alias.
+    document_id: str,  # Inventory ID or uploaded document ID.
+    request: Request,  # Carry forward the request trace.
+    response: Response,  # Prevent caching private data.
+    size: int = ChunkConfig.size,  # Maximum normalized characters.
+    overlap: int = ChunkConfig.overlap,  # Maximum repeated characters.
+    registry: Registry = Depends(authorized),  # Require local operator credentials.
+) -> ChunkPreview:  # Return no partial result on overflow.
+    try:  # Validate the two settings together before reading files.
+        config = ChunkConfig(size, overlap)  # Share the CLI and service validation.
+    except ValueError as error:  # Invalid budgets should not trigger extraction.
+        raise HTTPException(422) from error  # Use the standard safe error body.
+    batch = authorized_evidence(registry, source_id, document_id, response)  # Read a freshly authorized snapshot.
+    stream = chunk_evidence(batch, registry.scope, batch.origin, config)  # This request uses the current version.
+    items = list(islice(stream, 501))  # Bound synchronous HTTP response work.
+    if len(items) > 500:  # Leave larger requests for a future worker.
+        raise HTTPException(413)  # Never imply complete coverage after truncation.
+    return ChunkPreview(request_id=request.state.request_id, chunks=items, gaps=batch.gaps)  # Keep the trace ID.
