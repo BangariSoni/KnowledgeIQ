@@ -39,7 +39,8 @@ class Build:  # Only a fully visible generation can become active.
 @dataclass(frozen=True)  # No raw vector is returned to downstream readers.
 class Hit:  # Preserve all citation spans for later use.
     chunk: Chunk  # Authorized source text and locations.
-    score: float  # MongoDB's vector search score.
+    score: float  # Native score for one retrieval method.
+    revision: str  # Recheck the publication after combining independent searches.
 
 
 # Derive stable keys independently of dictionary insertion order.
@@ -214,6 +215,13 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
 
         return self._rank(scope, current, limit, stages)  # Recheck candidates before disclosure.
 
+    # Check the publication again after another search may have taken time.
+    def still_active(self, scope: Scope, hit: Hit) -> bool:  # Reject withdrawn publications.
+        origin = hit.chunk.origin  # Restore the approved version.
+        key = dict(document(scope, origin), active=True, revision=hit.revision)  # Include tenant and source.
+        key.update(origin=asdict(origin), space=asdict(self.space))  # Match policy, version and profile.
+        return bool(self.db.vector_heads.find_one(key, {"_id": 1}))  # No text in this check.
+
     # Share permission checks and revision validation across both ranking methods.
     def _rank(  # Build a pipeline only after authorization.
         self,  # Current database.
@@ -246,5 +254,5 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
             chunk = CHUNK.validate_python(row["chunk"])  # Restore typed citation spans.
             key = dict(document(scope, origin), generation=generation, active=True, revision=revision)  # Recheck.
             if chunk.origin == origin and self.db.vector_heads.find_one(key, {"_id": 1}):  # Still current.
-                hits.append(Hit(chunk, row["score"]))  # No raw coordinates returned.
+                hits.append(Hit(chunk, row["score"], revision))  # No raw coordinates returned.
         return hits  # A concurrent withdrawal can safely reduce the result count.

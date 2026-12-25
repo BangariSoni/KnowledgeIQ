@@ -1,0 +1,530 @@
+{
+  "simulated_vectors": true,
+  "depth": 10,
+  "cutoff": 5,
+  "rrf_k": 60,
+  "summary": {
+    "keyword": {
+      "recall5": 0.9166666666666666,
+      "hit5": 1,
+      "mrr5": 0.7083333333333334,
+      "p50_ms": 57.075,
+      "p95_ms": 67.272
+    },
+    "vector": {
+      "recall5": 1.0,
+      "hit5": 1,
+      "mrr5": 0.875,
+      "p50_ms": 45.685,
+      "p95_ms": 52.905
+    },
+    "rrf": {
+      "recall5": 1.0,
+      "hit5": 1,
+      "mrr5": 0.875,
+      "p50_ms": 113.924,
+      "p95_ms": 130.204
+    },
+    "vector_first": {
+      "recall5": 1.0,
+      "hit5": 1,
+      "mrr5": 1.0,
+      "p50_ms": 119.761,
+      "p95_ms": 129.799
+    },
+    "routed": {
+      "recall5": 1.0,
+      "hit5": 1,
+      "mrr5": 1.0,
+      "p50_ms": 58.443,
+      "p95_ms": 95.82
+    }
+  },
+  "cases": {
+    "Q01": {
+      "question": "Who reviews eligibility and which exceptions apply?",
+      "required": [
+        "reviewer",
+        "identity",
+        "cancellation"
+      ],
+      "results": {
+        "keyword": {
+          "ranked": [
+            "training:2",
+            "manual:1",
+            "training:1"
+          ],
+          "found": [
+            "identity",
+            "reviewer"
+          ],
+          "recall": 0.6666666666666666,
+          "hit": 1,
+          "reciprocal": 0.5,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            54.498,
+            60.261,
+            49.963,
+            51.724,
+            67.272
+          ]
+        },
+        "vector": {
+          "ranked": [
+            "manual:1",
+            "training:1",
+            "survey:0",
+            "manual:2",
+            "training:2"
+          ],
+          "found": [
+            "cancellation",
+            "identity",
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            46.346,
+            43.616,
+            44.593,
+            44.043,
+            49.012
+          ]
+        },
+        "rrf": {
+          "ranked": [
+            "manual:1",
+            "training:1",
+            "training:2",
+            "survey:0",
+            "manual:2"
+          ],
+          "found": [
+            "cancellation",
+            "identity",
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            116.055,
+            112.813,
+            108.834,
+            113.591,
+            130.204
+          ]
+        },
+        "vector_first": {
+          "ranked": [
+            "manual:1",
+            "training:1",
+            "survey:0",
+            "manual:2",
+            "training:2"
+          ],
+          "found": [
+            "cancellation",
+            "identity",
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            119.456,
+            124.42,
+            116.621,
+            147.705,
+            112.48
+          ]
+        },
+        "routed": {
+          "ranked": [
+            "manual:1",
+            "training:1",
+            "survey:0",
+            "manual:2",
+            "training:2"
+          ],
+          "found": [
+            "cancellation",
+            "identity",
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            57.305,
+            60.813,
+            64.511,
+            56.041,
+            95.82
+          ]
+        }
+      }
+    },
+    "Q05": {
+      "question": "Where do I log the reason?",
+      "required": [
+        "identifier"
+      ],
+      "results": {
+        "keyword": {
+          "ranked": [
+            "manual:2",
+            "training:1",
+            "survey:0",
+            "status:0",
+            "training:0"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            61.75,
+            71.724,
+            62.22,
+            54.821,
+            61.857
+          ]
+        },
+        "vector": {
+          "ranked": [
+            "manual:2",
+            "manual:1",
+            "status:0",
+            "training:1",
+            "manual:0"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            42.852,
+            45.228,
+            46.492,
+            37.577,
+            46.365
+          ]
+        },
+        "rrf": {
+          "ranked": [
+            "manual:2",
+            "training:1",
+            "status:0",
+            "survey:0",
+            "training:0"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            108.267,
+            124.553,
+            130.187,
+            123.756,
+            130.928
+          ]
+        },
+        "vector_first": {
+          "ranked": [
+            "manual:2",
+            "manual:1",
+            "status:0",
+            "training:1",
+            "manual:0"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            114.384,
+            126.421,
+            122.781,
+            120.544,
+            124.392
+          ]
+        },
+        "routed": {
+          "ranked": [
+            "manual:2",
+            "manual:1",
+            "status:0",
+            "training:1",
+            "manual:0"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            51.6,
+            59.925,
+            62.691,
+            63.714,
+            59.039
+          ]
+        }
+      }
+    },
+    "Q08": {
+      "question": "When does someone check if the customer qualifies?",
+      "required": [
+        "reviewer"
+      ],
+      "results": {
+        "keyword": {
+          "ranked": [
+            "survey:0",
+            "training:2",
+            "training:1",
+            "status:0",
+            "training:0"
+          ],
+          "found": [
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 0.3333333333333333,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            63.39,
+            57.487,
+            56.536,
+            57.301,
+            56.848
+          ]
+        },
+        "vector": {
+          "ranked": [
+            "training:1",
+            "survey:0",
+            "training:2",
+            "manual:1",
+            "manual:2"
+          ],
+          "found": [
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            40.279,
+            46.142,
+            48.035,
+            41.02,
+            43.611
+          ]
+        },
+        "rrf": {
+          "ranked": [
+            "survey:0",
+            "training:1",
+            "training:2",
+            "status:0",
+            "manual:2"
+          ],
+          "found": [
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 0.5,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            107.694,
+            128.748,
+            116.934,
+            114.258,
+            122.275
+          ]
+        },
+        "vector_first": {
+          "ranked": [
+            "training:1",
+            "survey:0",
+            "training:2",
+            "manual:1",
+            "manual:2"
+          ],
+          "found": [
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            121.781,
+            123.581,
+            120.065,
+            129.799,
+            110.581
+          ]
+        },
+        "routed": {
+          "ranked": [
+            "training:1",
+            "survey:0",
+            "training:2",
+            "manual:1",
+            "manual:2"
+          ],
+          "found": [
+            "reviewer"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            57.847,
+            52.924,
+            56.965,
+            52.39,
+            50.944
+          ]
+        }
+      }
+    },
+    "FIELD": {
+      "question": "NW_REVIEW_REASON",
+      "required": [
+        "identifier"
+      ],
+      "results": {
+        "keyword": {
+          "ranked": [
+            "manual:2"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            50.368,
+            55.615,
+            54.043,
+            54.008,
+            58.365
+          ]
+        },
+        "vector": {
+          "ranked": [
+            "status:0",
+            "manual:2",
+            "manual:0",
+            "manual:1",
+            "training:1"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 0.5,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            44.747,
+            63.742,
+            52.905,
+            51.893,
+            49.837
+          ]
+        },
+        "rrf": {
+          "ranked": [
+            "manual:2"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            53.828,
+            62.428,
+            68.336,
+            54.907,
+            62.503
+          ]
+        },
+        "vector_first": {
+          "ranked": [
+            "manual:2"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            51.702,
+            89.275,
+            75.959,
+            58.332,
+            59.769
+          ]
+        },
+        "routed": {
+          "ranked": [
+            "manual:2"
+          ],
+          "found": [
+            "identifier"
+          ],
+          "recall": 1.0,
+          "hit": 1,
+          "reciprocal": 1.0,
+          "top_rrf_tie": false,
+          "warm_ms": [
+            53.814,
+            103.908,
+            65.703,
+            65.579,
+            51.789
+          ]
+        }
+      }
+    }
+  }
+}
