@@ -7,7 +7,7 @@ KnowledgeIQ aims to answer questions across authorized videos and documents with
 Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.
 
 ```powershell
-git clone --branch feature/semantic-keyword-retrieval https://github.com/BangariSoni/KnowledgeIQ.git
+git clone --branch feature/hybrid-retrieval https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -31,6 +31,10 @@ Run `python -B -m tools.evidence` to compare eight passages and one image-only r
 ## Preview and compare chunks
 
 Run `python -B -m tools.chunks` to view the 11 sample chunks and their source spans. Run `python -B -m tools.chunks --compare` to compare six local settings with fixed-width cuts. The private API exposes `GET /api/v1/sources/{source_id}/documents/{document_id}/chunks` with size and overlap in characters. No embeddings or database writes are required for the CLI.
+
+## Compare retrieval strategies
+
+Read the [hybrid retrieval lesson](R1_15_HYBRID.md), [HTML walkthrough](R1_15_HYBRID.html) and [saved benchmark](R1_15_RESULTS.json). The local trial uses real MongoDB indexes and simulated vectors. Run `python -B -m unittest discover -s tests -p test_hybrid.py` without Docker or credentials.
 
 ## Try semantic and keyword retrieval
 

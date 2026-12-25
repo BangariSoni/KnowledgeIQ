@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R1-15 | Hybrid retrieval</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
+<a href="R1_15_HYBRID.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<h1 id="r1-15-hybrid-retrieval">R1-15 | Hybrid retrieval</h1>
+<p><strong>Offline comparison verified · Local MongoDB · Simulated vectors · ₹0 · Zero Gemini calls</strong></p>
+<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-15">Blueprint</a> · <a href="R1_14_RETRIEVAL.html">R1-14</a> · <a href="R1_15_RESULTS.json">Saved rankings and timings</a></p>
+<h2 id="1-decide-what-we-want-to-learn">1. Decide what we want to learn</h2>
+<p>Does combining keyword and semantic search help a reader reach the right evidence faster? On four fictional Northstar queries, routing exact field names to keyword search and prose to vectors produced the same top five as vector-first fusion at about half the median local latency. This is the provisional default in <a href="knowledgeiq/hybrid.py">hybrid.py</a>.</p>
+<p>The comparison used real MongoDB Search and Vector Search on Docker. Passage and question directions were hand-assigned. These measurements test ranking behavior under controlled inputs. They cannot establish model quality, hosted latency or a production winner.</p>
+<h2 id="2-follow-one-question">2. Follow one question</h2>
+<p>Q08 asks “When does someone check if the customer qualifies?” The expected <a href="samples/eligibility/library/shared/training.vtt">caption</a> says the reviewer checks eligibility before the offer goes out at 00:04–00:10. A survey passage shares several words with the question.</p>
+<table>
+<tr><th>Passage</th><th>Vector rank</th><th>Keyword rank</th><th>Reciprocal rank fusion score</th></tr>
+<tr><td>Training cue</td><td>1</td><td>3</td><td>1/61 + 1/63 = 0.032266</td></tr>
+<tr><td>Survey</td><td>2</td><td>1</td><td>1/62 + 1/61 = 0.032522</td></tr>
+</table>
+<p>Reciprocal rank fusion (RRF) awards each passage 1 divided by 60 plus its one-based position, written as <code>1 / (60 + rank)</code>. A missing passage gets zero from that list. Scores are added across lists. This lets us use rankings even though keyword and cosine scores have different scales. Here the survey wins and the correct cue drops to second.</p>
+<p>In the earlier Phase 2 example the ranks were 1 and 2 versus 2 and 1. That produces a genuine tie. The <a href="tests/test_hybrid.py">regression test</a> preserves equal scores and uses vector order for display. The current Q08 uses a different corpus and wording.</p>
+<h2 id="3-understand-the-five-strategies">3. Understand the five strategies</h2>
+<table>
+<tr><th>Strategy</th><th>Behavior</th></tr>
+<tr><td>keyword</td><td>Native text ranking only</td></tr>
+<tr><td>vector</td><td>Native cosine ranking only, including identifiers</td></tr>
+<tr><td>rrf</td><td>Merge using equal reciprocal votes for prose</td></tr>
+<tr><td>vector_first</td><td>Keep vector order, then append unseen keyword hits for prose</td></tr>
+<tr><td>routed</td><td>Use only the selected method for each input</td></tr>
+</table>
+<p>All three policies after the two baselines send standalone underscore identifiers to text search and keep whole-token matches ignoring case. A missing identifier returns no candidates. This prevents NW_REVIEW_STATUS from replacing NW_REVIEW_REASON. A field embedded inside a sentence still follows the prose path.</p>
+<p>Both database queries filter access and current versions before ranking. Repeated chunk IDs receive one vote per list. Exact duplicate citation ranges collapse while neighboring passages and partial overlaps remain available. A revision check drops withdrawn hits before return. Context assembly must still handle repeated words in partial overlaps and bound the answer prompt. Retrieval alone never establishes a final answer.</p>
+<h2 id="4-read-the-results">4. Read the results</h2>
+<p>The <a href="tools/hybrid.py">benchmark</a> uses eight employee-visible chunks and one private control. It requests up to ten candidates per method and evaluates up to five results. It checks the original source and quote against <a href="samples/eligibility/evidence.json">expected evidence</a>. Each question gets equal weight.</p>
+<table>
+<tr><th>Method</th><th>Recall@5</th><th>Hit@5</th><th>MRR@5</th><th>Median ms</th><th>P95 ms</th></tr>
+<tr><td>Keyword</td><td>91.67%</td><td>100%</td><td>0.708</td><td>57.075</td><td>67.272</td></tr>
+<tr><td>Vector</td><td>100%</td><td>100%</td><td>0.875</td><td>45.685</td><td>52.905</td></tr>
+<tr><td>RRF</td><td>100%</td><td>100%</td><td>0.875</td><td>113.924</td><td>130.204</td></tr>
+<tr><td>Vector-first</td><td>100%</td><td>100%</td><td>1.000</td><td>119.761</td><td>129.799</td></tr>
+<tr><td>Routed</td><td>100%</td><td>100%</td><td>1.000</td><td>58.443</td><td>95.820</td></tr>
+</table>
+<p><strong>Recall@5</strong> measures the fraction of required evidence found in the first five. Q01 needs the reviewer cue and two manual exceptions. Keywords found two of three, missing cancellation. <strong>Hit@5</strong> asks only whether any required unit appeared. It hides that omission.</p>
+<p><strong>MRR@5</strong> averages the reciprocal of the first correct rank, with zero for a miss. A correct result in second place contributes 0.5. Q05 located the field instructions. For the separate literal field test, vector search put the wrong status field first. Routed search avoided that error. The saved JSON uses document names and zero-based chunk numbers, so training:1 means the second cue.</p>
+<p><strong>Latency</strong> covers one local caller, with one warmup per question and method, then five timed repetitions in rotating order. Each method has 20 warm observations. P95 is the nineteenth sorted observation. These times include retrieval and policy checks and exclude index setup, scoring, live embeddings and generation.</p>
+<h2 id="5-decide-when-to-change-course">5. Decide when to change course</h2>
+<p>Vector-only was fastest but confused similar fields. Routing tied vector-first on recall and first-hit rank and avoided a second search for prose. The vector list filled all five slots on these prose cases, so appending keyword hits had no effect. RRF moved the Q08 survey ahead of the reviewer cue. Keep both fusion options available for further comparisons.</p>
+<p>Revisit this choice using independently generated embeddings, a larger held-out question set, mixed field-and-prose questions, different permissions, unanswerable cases and concurrent users. Measure end-to-end costs before selecting a production default. No hosted validation was authorized for this step.</p>
+<h2 id="6-repeat-the-checks">6. Repeat the checks</h2>
+<p>From the project root in PowerShell with the virtual environment active, run the eight local regression tests and the complete offline suite.</p>
+<p><code>python -B -m unittest discover -s tests -p test_hybrid.py</code></p>
+<p><code>python -B -m tools.check_setup</code></p>
+<p>For the optional benchmark use Docker with Linux containers and an unused disposable name. The measured run used the cached image below. A first run on another machine may download it.</p>
+<p><code>docker run -d --rm --name kiq-fusion-demo -p 127.0.0.1::27017 mongodb/mongodb-atlas-local@sha256:db2837cf73c51510939b832edd4a6a78e0fec7c2395a08e10f2b3aa0b90ebab6</code></p>
+<p>Repeat the health check until healthy. Running before startup finishes can produce a database error.</p>
+<p><code>docker inspect kiq-fusion-demo --format &#x27;{{.State.Health.Status}}&#x27;</code></p>
+<p><code>$port = (docker port kiq-fusion-demo 27017/tcp).Split(&#x27;:&#x27;)[-1]</code></p>
+<p><code>python -B -m tools.hybrid --port $port</code></p>
+<p>Compare the printed JSON with the saved run. Setup checks that all nine passages are indexed and exactly eight are employee-visible. A missing field must return nothing. Timings vary between runs. Stop only the disposable container you created.</p>
+<p><code>docker stop kiq-fusion-demo</code></p>
+<p>The offline suite passed 153 tests. R1-16 will use selected evidence for grounded answer generation. Keep the provider paused and start with simulated responses.</p>
+</body></html>

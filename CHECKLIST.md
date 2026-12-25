@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**11 of 92 requirements verified · 81 pending · Personal spend ₹0**
+**12 of 92 requirements verified · 80 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11 and R1-13 verified.** **R1-12 and R1-14 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13 and R1-15 verified. R1-15 used simulated vectors.** **R1-12 and R1-14 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 [Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 11 | 16 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking and local vector search verified |
+| Release 1 | 12 | 15 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking, local vector search and offline hybrid comparison verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -109,6 +109,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-14 semantic integration · Q08 with simulated vectors returned the training cue at 00:04–00:10. Verified zero-budget keyword access and 145 offline tests. ₹0 and no Gemini calls.
 - [ ] R1-14 relevance · Once authorized, validate Q08 using independently generated passage and query embeddings. Keep hosted checks paused.
 
+- [x] R1-15 · [Hybrid lesson](R1_15_HYBRID.md) · [HTML walkthrough](R1_15_HYBRID.html) · [Rankings and timings](R1_15_RESULTS.json) · Implementation 58bf535 on feature/hybrid-retrieval. Compared five methods on four questions. Routed search matched vector-first rankings with 58.443 ms versus 119.761 ms median local latency. Simulated vectors, 153 offline tests, ₹0 and zero Gemini calls. Reassess after real embeddings and broader evaluation.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
@@ -136,7 +138,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 - [ ] **R1-12** In progress · Passage and query embedding integration passed simulated SDK checks. Live hosted validation is pending.
 - [x] **R1-13** Verified versioned storage and native vector search locally. Retrieved the expected passage at rank 1 and excluded stale, restricted and other-tenant records.
 - [ ] **R1-14** In progress · Independent retrieval paths implemented. Exact name and identifier verified. Real paraphrase validation pending.
-- [ ] **R1-15** Compare hybrid fusion with both baselines. Save ranked results, recall and latency. Record which configuration wins and why.
+- [x] **R1-15** Offline comparison verified. Saved rankings, recall, hit rate, MRR and latency. Provisional choice is whole-token keyword search for standalone identifiers and vector retrieval for prose.
 - [ ] **R1-16** Generate concise answers from selected evidence via Gemini. Answer a cross-file question with structured claims and no unverified sources.
 - [ ] **R1-17** Validate evidence and enforce abstention. Reject invented IDs, a missing version number and an unrelated question.
 - [ ] **R1-18** Build Angular library, source selection, chat and status views. User changes folder scope and sees loading, empty, error and success states.
