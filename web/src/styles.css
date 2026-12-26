@@ -375,3 +375,16 @@ article {
     font-size: 14px;
   }
 }
+
+.followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.followups button {
+  padding: 8px 12px;
+  border: 1px solid #aad4c9;
+  border-radius: 18px;
+  font-size: 13px;
+}

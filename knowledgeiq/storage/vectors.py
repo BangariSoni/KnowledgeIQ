@@ -215,6 +215,38 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
 
         return self._rank(scope, current, limit, stages)  # Recheck candidates before disclosure.
 
+    # Read neighboring evidence only from the same current immutable publication.
+    def adjacent(self, scope: Scope, origin: Origin, revision: str, chunk_id: str, step: int) -> Hit | None:  # Pin.
+        if step not in (-1, 1):  # Reject arbitrary offsets.
+            raise ValueError("Expected an adjacent passage.")  # No range queries.
+        key = document(scope, origin)  # Recheck source and tenant before reading.
+        selector = dict(key, active=True, origin=asdict(origin), revision=revision)  # Current publication.
+        selector["space"] = asdict(self.space)  # Pin the embedding profile.
+        head = self.db.vector_heads.find_one(selector)  # Require the exact active revision.
+        if not head:  # Withdrawn or replaced.
+            return None  # No fallback to old data.
+        generation = head["generation"]  # Pin both reads to one publication.
+        rows = dict(key, generation=generation)  # Restrict both reads.
+        first = self.db.chunks.find_one(dict(rows, _id=digest([generation, chunk_id])), {"chunk": 1})  # Anchor.
+        if not first:  # Missing starting point.
+            return None  # Never guess the nearest row.
+        start = CHUNK.validate_python(first["chunk"])  # Recover the original passage.
+        if start.origin != origin or start.chunk_id != chunk_id or not start.spans:  # Verify membership.
+            return None  # Reject inconsistent data.
+        index = start.sequence + step  # Immediate neighbor only.
+        row = self.db.chunks.find_one(dict(rows, sequence=index), {"chunk": 1})  # Re-read rather than replay.
+        if not row:  # Beginning or end.
+            return None  # Never wrap into another document.
+        chunk = CHUNK.validate_python(row["chunk"])  # Restore the fresh citation.
+        if chunk.origin != origin or chunk.sequence != index or not chunk.spans:  # Validate identity.
+            return None  # Reject inconsistent rows.
+        before, after = (start, chunk) if step == 1 else (chunk, start)  # Check chronological order.
+        end = before.spans[-1].location.end_ms  # Require timestamp continuity.
+        if end is None or end != after.spans[0].location.start_ms:  # A gap may hide intervening material.
+            return None  # No invented continuity.
+        hit = Hit(chunk, 0.0, revision)  # Deterministic navigation has no relevance score.
+        return hit if self.still_active(scope, hit) else None  # Recheck after both reads.
+
     # Check the publication again after another search may have taken time.
     def still_active(self, scope: Scope, hit: Hit) -> bool:  # Reject withdrawn publications.
         origin = hit.chunk.origin  # Restore the approved version.

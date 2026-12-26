@@ -8,6 +8,7 @@ from typing import Literal  # Restrict response states.
 from pydantic import BaseModel, ConfigDict, Field, ValidationError  # Validate untrusted output.
 
 from .chunking import Span  # Keep original page, line and time coordinates.
+from .conversation import Anchor, Conversations, direction  # Bound context to active citations.
 from .embeddings import EmbeddingRun  # Use a request-scoped budget.
 from .evidence import Origin  # Identify approved versions.
 from .hybrid import hybrid  # Retrieve only selected active evidence.
@@ -41,11 +42,26 @@ class Claim(BaseModel):  # All fields originate in approved storage.
     spans: tuple[Span, ...]  # Retain the supporting chunk coordinates.
 
 
+# Resolve all quote metadata from a trusted repository hit.
+def cited(key: str, hit: Hit, text: str) -> Claim:  # Shared by independent and follow-up answers.
+    chunk = hit.chunk  # Reuse validated citation coordinates.
+    return Claim(  # Never take source metadata from the model.
+        evidence_id=key,  # Request-local reference.
+        text=text,  # Extractive wording.
+        source_id=chunk.origin.source_id,  # Logical source.
+        document_id=chunk.origin.document_id,  # Stable document identity.
+        version=chunk.origin.version,  # Approved bytes.
+        chunk_id=chunk.chunk_id,  # Exact passage.
+        spans=chunk.spans,  # Original locations.
+    )  # Complete reference.
+
+
 class Answer(BaseModel):  # Keep missing evidence distinct from provider outages.
     status: Literal["supported", "partial", "insufficient"]  # Coverage over selected passages only.
     claims: list[Claim]  # Empty when evidence is insufficient.
     missing: tuple[str, ...] = ()  # Unanswered portions of a compound question.
     message: str = ""  # Safe explanation of an abstention.
+    conversation_id: str | None = None  # Opaque continuation handle, never history text.
     prompt_version: str = PROMPT_VERSION  # Reproduce the policy.
     simulated: bool  # Never pass a replay off as live.
 
@@ -71,6 +87,8 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
     select: Callable[[str], str]  # Explicitly supplied structured generator.
     simulated: bool = True  # Conservative default for fixture responses.
 
+    owner: str = ""  # Trusted principal supplied by authentication. Empty disables memory.
+
     # Intersect requested sources with current grants without silently widening the selection.
     def authorized(self, sources: frozenset[str]) -> tuple[Scope, list[Origin]]:  # Trusted snapshots.
         grants, current = self.access()  # Never accept client-supplied policy or versions.
@@ -86,9 +104,54 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
             if fresh != scope or hit.chunk.origin not in current or not self.store.still_active(scope, hit):  # Stale.
                 raise PermissionError("Source unavailable.")  # Discard the entire response.
 
+    # Return one adjacent quote with its own citation or ask for a more specific question.
+    def follow(  # Never submit previous answers to an embedding or generation provider.
+        self,  # Current request dependencies.
+        scope: Scope,  # Fresh grants.
+        origins: Sequence[Origin],  # Approved source snapshots.
+        anchor: Anchor | None,  # Server-issued reference only.
+        step: int,  # Previous or next.
+        memory: Conversations | None,  # Optional application-local store.
+    ) -> Answer:  # Follow-ups navigate the training sequence.
+        unclear = Answer(  # Do not reveal private or expired context.
+            status="insufficient",  # No supported continuation.
+            claims=[],  # No stale quotes.
+            simulated=self.simulated,  # Keep the original deployment label.
+            message="No adjacent passage is available. Ask a specific question about the training.",  # Recovery.
+        )  # Identical behavior for missing, ambiguous and expired context.
+        if not anchor or not memory or anchor.origin not in origins:  # Require the current version.
+            return unclear  # No provider or database lookup.
+        hit = self.store.adjacent(scope, anchor.origin, anchor.revision, anchor.chunk_id, step)  # Fresh evidence.
+        if not hit or not traceable(hit):  # A missing citation cannot support a follow-up.
+            return unclear  # Never release untraceable content.
+        if hit.chunk.origin != anchor.origin or hit.revision != anchor.revision:  # Stale.
+            return unclear  # No unverified continuation.
+        chunk = hit.chunk  # Use the original timestamped quote.
+        if not chunk.text.strip() or len(chunk.text) > 500:  # Preserve the existing excerpt bound.
+            return unclear  # Never truncate an instruction.
+        self.check(scope, [hit])  # Recheck access before release.
+        key = memory.issue(self.owner, scope, Anchor(chunk.origin, chunk.chunk_id, hit.revision))  # Rotate.
+        return Answer(  # Return only the newly verified passage.
+            status="supported",  # Supported sequence navigation.
+            claims=[cited("E1", hit, chunk.text)],  # No synthetic transitions.
+            conversation_id=key,  # Next request may continue from here.
+            simulated=self.simulated,  # Preserve fixture status.
+        )  # End of response.
+
     # Retrieve once, submit one bounded selection request and resolve all citations locally.
-    def answer(self, question: str, sources: frozenset[str]) -> Answer:  # Caller supplies selected aliases.
+    def answer(  # Optional continuation is independent of ordinary single-turn requests.
+        self,  # Trusted dependencies.
+        question: str,  # New question only.
+        sources: frozenset[str],  # Current selection.
+        memory: Conversations | None = None,  # Application lifetime.
+        conversation_id: str | None = None,  # Previous opaque reference.
+    ) -> Answer:  # Structured claims and optional continuation.
         scope, origins = self.authorized(sources)  # Authorize before retrieval.
+        anchor = None  # Fresh chats have no implicit context.
+        if memory and self.owner and conversation_id:  # Never trust client-supplied history.
+            anchor = memory.take(conversation_id, self.owner, scope)  # Consume on any new turn.
+        if step := direction(question):  # Resolve before ordinary retrieval.
+            return self.follow(scope, origins, anchor, step, memory)  # Avoid broad search on ambiguous input.
         empty = Answer(  # Withhold all details on an unsupported answer.
             status="insufficient",  # Applies only to this selection.
             claims=[],  # Never attach an unrelated excerpt.
@@ -117,21 +180,21 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
         claims = []  # Build only from the supplied evidence.
         for key in coverage.ids:  # Preserve reading order.
             hit, text = options[key]  # Resolve a known reference.
-            chunk = hit.chunk  # Trusted source content.
-            origin = chunk.origin  # Original provenance.
-            claims.append(  # Bind exact text and supporting coordinates.
-                Claim(  # No model-provided citation metadata.
-                    evidence_id=key,  # Temporary label.
-                    text=text,  # Source sentence.
-                    source_id=origin.source_id,  # Selected source.
-                    document_id=origin.document_id,  # Document reference.
-                    version=origin.version,  # Specific publication.
-                    chunk_id=chunk.chunk_id,  # Original chunk.
-                    spans=chunk.spans,  # Viewer coordinates.
-                )  # Complete claim.
-            )  # Continue in response order.
-        self.check(scope, hits)  # Never release revoked evidence after a slow response.
+            claims.append(cited(key, hit, text))  # Resolve the selected quote locally.
+        self.check(scope, hits)  # Recheck after a slow response.
+        token = None  # Ambiguous anchors do not allow automatic continuation.
+        timed = {  # Consider only timed passages.
+            hit.chunk.chunk_id: hit  # Reuse the authorized result.
+            for hit in hits  # Examine the retrieved candidates.
+            if hit.chunk.spans[0].location.start_ms is not None  # Keep cue zero too.
+        }  # Narrow to selected evidence next.
+        selected = {claim.chunk_id for claim in claims} & timed.keys()  # Never use unselected evidence.
+        if memory and self.owner and len(selected) == 1:  # One unambiguous timed reference.
+            hit = timed[selected.pop()]  # Source text remains in storage.
+            ref = Anchor(hit.chunk.origin, hit.chunk.chunk_id, hit.revision)  # Pin policy and publication.
+            token = memory.issue(self.owner, scope, ref)  # New handle per answer.
         return Answer(  # A selector cannot promote incomplete evidence to full coverage.
+            conversation_id=token,  # Optional continuation.
             status="partial" if coverage.missing else choice.status,  # Keep provider-declared gaps too.
             missing=coverage.missing,  # Identify the unanswered parts.
             claims=claims,  # Only verified selections.

@@ -75,6 +75,7 @@
     </div>
     } @else {
     <div class="thread">
+      <small>Last 6 turns · Clears after 15 minutes of inactivity</small>
       @for (turn of turns(); track $index; let last = $last) {
       <p class="question">{{turn.question}}</p>
       @if (turn.failed) {
@@ -103,7 +104,14 @@
       </article>
       } @if (a.status==='partial') {
       <p class="partial">Partial answer · Missing {{a.missing.join(', ') || 'supporting details'}}</p>
-      } } @else {
+      }
+      @if(last && a.conversation_id){
+        <div class="followups" aria-label="Training follow-ups">
+          <button (click)="ask('What came before?')">What came before?</button>
+          <button (click)="ask('What happens next?')">What happens next?</button>
+        </div>
+      }
+      } @else {
       <p role="status">Checking selected folders…</p>
       } }
       <div id="bottom"></div>

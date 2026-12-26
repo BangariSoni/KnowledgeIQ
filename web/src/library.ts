@@ -32,6 +32,7 @@ export const documents = {
 };
 
 export interface Answer {
+  conversation_id?: string | null;
   status: 'supported' | 'partial' | 'insufficient';
   claims: Claim[];
   message: string;
@@ -65,7 +66,7 @@ function excerpt(source_id: string, text: string, location: Location): Claim {
 }
 
 // Scripted Cedarline examples only. Unknown questions never generate guessed answers.
-function sample(question: string, selected: string[]): Answer {
+function sample(question: string, selected: string[], context?: string): Answer {
   const reviewer = excerpt('training', 'The renewal reviewer checks eligibility before the offer goes out.', {
     start_ms: 4000,
     end_ms: 10000,
@@ -92,15 +93,32 @@ function sample(question: string, selected: string[]): Answer {
   const index = examples.findIndex((q) => q.toLowerCase() === question.toLowerCase());
   const expected =
     [[reviewer, ...exceptions], [reviewer], [reason], [manualCue], [cancellation]][index] ?? [];
-  const claims = expected.filter((c) => selected.includes(c.source_id));
-  const missing = expected.filter((c) => !selected.includes(c.source_id));
+  const next = /^(?:what (?:happens|comes|is|do i do) next|what's next|next(?: passage)?)[?.!]*$/i.test(
+    question,
+  );
+  const previous = /^(?:what came before|what happened before|previous(?: passage)?)[?.!]*$/i.test(question);
+  const timeline = [
+    excerpt('training', 'Welcome to the Cedarline renewal walkthrough.', { start_ms: 0, end_ms: 4000 }),
+    reviewer,
+    manualCue,
+  ];
+  const position = timeline.findIndex((c) => 'cue-' + c.spans[0].location.start_ms === context);
+  const adjacent = position < 0 ? undefined : timeline[position + (next ? 1 : -1)];
+  const requested = next || previous ? (adjacent ? [adjacent] : []) : expected;
+  const claims = requested.filter((c) => selected.includes(c.source_id));
+  const missing = requested.filter((c) => !selected.includes(c.source_id));
   return {
     simulated: true,
+    conversation_id: claims.some((c) => c.source_id === 'training')
+      ? 'cue-' + claims.find((c) => c.source_id === 'training')!.spans[0].location.start_ms
+      : undefined,
     claims,
     status: !claims.length ? 'insufficient' : missing.length ? 'partial' : 'supported',
     message: claims.length
       ? ''
-      : 'No matching example in your selection. Try a suggested question or change folders.',
+      : next || previous
+        ? 'No adjacent passage is available. Ask a specific question about the training.'
+        : 'No matching example in your selection. Try a suggested question or change folders.',
     missing: [
       ...new Set(
         missing.map((c) => (c.source_id === 'training' ? 'Reviewer details' : 'Eligibility exceptions')),
@@ -137,13 +155,19 @@ export class Library {
     return sources;
   }
 
-  async ask(question: string, source_ids: string[], signal: AbortSignal): Promise<Answer> {
+  async ask(
+    question: string,
+    source_ids: string[],
+    signal: AbortSignal,
+    conversation_id?: string,
+  ): Promise<Answer> {
     if (this.demo) {
       await new Promise((resolve) => setTimeout(resolve, 350));
-      return sample(question, source_ids);
+      return sample(question, source_ids, conversation_id);
     }
-    const result: Answer = await this.read('answers', signal, { question, source_ids });
+    const result: Answer = await this.read('answers', signal, { question, source_ids, conversation_id });
     if (
+      (result.conversation_id != null && !/^[0-9a-f]{32}$/.test(result.conversation_id)) ||
       !['supported', 'partial', 'insufficient'].includes(result.status) ||
       !Array.isArray(result.claims) ||
       !Array.isArray(result.missing) ||

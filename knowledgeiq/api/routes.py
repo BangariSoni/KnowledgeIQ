@@ -7,7 +7,14 @@ from knowledgeiq.answers import Answer, AnswerService  # Structured answer and t
 from knowledgeiq.embeddings import Paused, ProviderError  # Handle budget and provider failures.
 from knowledgeiq.storage.client import available  # Check the optional database separately from liveness.
 
-from .contracts import ApiError, Health, QuestionRequest, TracedResponse, Validated  # Keep JSON contracts in one place.
+from .contracts import (  # Typed HTTP contracts.
+    AnswerRequest,  # User turn and optional handle.
+    ApiError,  # Safe error.
+    Health,  # Probe status.
+    QuestionRequest,  # Validation-only input.
+    TracedResponse,  # Correlation ID.
+    Validated,  # Validated shape.
+)  # Keep JSON contracts in one place.
 
 PREFIX = "/api/v1"  # Keep product routes versioned from the start.
 TRACE = {"X-Request-ID": {"schema": {"type": "string", "format": "uuid"}}}  # Document the server-generated ID.
@@ -67,12 +74,17 @@ class AnswerResponse(TracedResponse, Answer):  # Add the server request ID to gr
     responses={code: {"model": ApiError} for code in (401, 403, 422, 503)},  # Safe failures.
 )  # FastAPI runs the sync handler in its thread pool.
 def answer(  # Only the server supplies identity and provider configuration.
-    body: QuestionRequest,  # Selected logical source IDs and question.
+    body: AnswerRequest,  # Selected logical source IDs and question.
     request: Request,  # Obtain the server-generated trace ID.
     service: AnswerService = Depends(resolve_answers),  # Resolve fresh grants for each request.
 ) -> AnswerResponse:  # No raw provider response.
     try:  # Normalize failures without leaking private information.
-        result = service.answer(body.question, frozenset(body.source_ids))  # Deduplicate requested sources.
+        result = service.answer(  # Resolve the new turn against server-side state.
+            body.question,  # No previous answer text.
+            frozenset(body.source_ids),  # Deduplicate requested aliases.
+            request.app.state.conversations,  # App-local handles.
+            body.conversation_id,  # Optional continuation.
+        )  # End request.
     except PermissionError:  # Revoked or denied scope.
         raise HTTPException(403) from None  # No protected names.
     except (Paused, ProviderError, PyMongoError, RuntimeError, ValueError):  # Unavailable dependencies.

@@ -39,7 +39,13 @@ def verify(client: MongoClient) -> None:  # Local disposable instance only.
     app = create_app()  # No live server.
     with offline_provider(replay) as adapter, TestClient(app) as api:  # In-memory HTTP on both sides.
         choose = partial(select_evidence, adapter.client)  # Force a mock SDK transport.
-        service = AnswerService(store, lambda: (scope, origins), run, choose)  # Fixed fictional employee.
+        service = AnswerService(  # Local employee only.
+            store,  # Real local repository.
+            lambda: (scope, origins),  # Synthetic grants.
+            run,  # Simulated query budget.
+            choose,  # In-memory selector.
+            owner="demo-reader",  # Bind owner.
+        )  # Fixed fictional employee.
         app.state.answer_resolver = lambda request: service  # Test application only.
         body = dict(question=question, source_ids=["shared"])  # No tenant or permission metadata.
         response = api.post("/api/v1/answers", json=body)  # Actual API route.
@@ -55,6 +61,16 @@ def verify(client: MongoClient) -> None:  # Local disposable instance only.
         print("SIMULATED Q01 | 3 claims | 2 files | zero Gemini calls")  # No production claims.
         for claim in claims:  # Public sample data only.
             print(claim["document_id"], claim["text"])  # Show the actual assembled response.
+
+        follow = dict(body, question="What happens next?", conversation_id=data["conversation_id"])  # Q01 anchor.
+        continuation = api.post("/api/v1/answers", json=follow).json()  # Read the actual next MongoDB record.
+        require(continuation["claims"][0]["spans"][0]["location"]["start_ms"] == 10000)  # New timestamp.
+        require(continuation["claims"][0]["text"].startswith("Open the current manual"))  # Fresh quote.
+        require(api.post("/api/v1/answers", json=follow).json()["status"] == "insufficient")  # No token replay.
+        back = dict(follow, question="What came before?", conversation_id=continuation["conversation_id"])  # Reverse.
+        prior = api.post("/api/v1/answers", json=back).json()  # Another fresh read.
+        require(prior["claims"][0]["chunk_id"] == claims[0]["chunk_id"])  # Return to original cue.
+        print("PASS scoped 00:10 follow-up, return to 00:04 and replay rejection")  # No new provider work.
 
         # Keep the same high-ranking Q01 passages and scripted selection for unsupported requests.
         for query in ("How much is the renewal fee?", "What is the capital of Spain?"):  # Q07 and unrelated.

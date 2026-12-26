@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse  # Serialize safe response bodies.
 from fastapi_offline import FastAPIOffline  # Serve Swagger assets from the installed wheel.
 from starlette.exceptions import HTTPException  # Include framework-generated 404 and 405 errors.
 
+from knowledgeiq.conversation import Conversations  # Isolate conversation state per application.
 from knowledgeiq.config import offline_mode  # Keep AI offline.
 from knowledgeiq.storage.client import configured_client  # Share one optional database pool.
 
@@ -35,6 +36,7 @@ ERRORS = {  # Keep messages independent of user input, exception details and pri
 @asynccontextmanager  # Run startup before serving requests and reset state on exit.
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # Manage one app instance at a time.
     offline_mode()  # Reject unsupported configuration before announcing readiness.
+    app.state.conversations = Conversations()  # Discard bounded context on restart.
     app.state.mongo = configured_client()  # Require explicit storage configuration.
     local = os.getenv("KIQ_STORAGE") == "local"  # Never enable uploads on Atlas in the demo.
     app.state.source_token = os.getenv("KIQ_SOURCE_TOKEN", "") if local else ""  # Freeze settings at startup.

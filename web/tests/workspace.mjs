@@ -249,3 +249,58 @@ test('changed manual and missing PDF fall back to the original excerpt', async (
   await p.getByText(/Document unavailable/).waitFor();
   await p.locator('blockquote').filter({ hasText: 'NR-50' }).waitFor();
 });
+
+test('follow-ups navigate cited cues with bounded history and reset on new chat or folder change', async (t) => {
+  const p = await workspace(t);
+  const next = 'What happens next?';
+  const back = 'What came before?';
+  const follow = async (question, range) => {
+    await p.getByRole('button', { name: question, exact: true }).click();
+    await p.locator('button.cite').last().filter({ hasText: range }).waitFor();
+  };
+  await p.locator('.example').nth(1).click();
+  await follow(next, '00:10–00:15');
+  await follow(back, '00:04–00:10');
+  await follow(next, '00:10–00:15');
+  await follow(back, '00:04–00:10');
+  await follow(next, '00:10–00:15');
+  await follow(back, '00:04–00:10');
+  assert.equal(await p.locator('.question').count(), 6);
+  await p.getByRole('button', { name: 'New chat' }).click();
+  const verifyReset = async () => {
+    await p.getByRole('textbox').fill(next);
+    await p.getByRole('textbox').press('Enter');
+    await p.getByText(/No adjacent passage/).waitFor();
+    assert.equal(await p.locator('article').count(), 0);
+  };
+  await verifyReset();
+  await p.getByRole('button', { name: 'New chat' }).click();
+  await p.locator('.example').first().click();
+  await p.getByRole('button', { name: next, exact: true }).waitFor();
+  await p.getByLabel(/Policy manuals/).uncheck();
+  await verifyReset();
+});
+
+test('API sends only the opaque reference and clears idle conversation state', async (t) => {
+  const token = '1'.repeat(32);
+  const requests = [];
+  const p = await workspace(t, (r, path) => {
+    if (path.endsWith('/sources')) return r.fulfill({ json: { sources } });
+    requests.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ...answer, conversation_id: token } });
+  });
+  await p.clock.install();
+  await ask(p);
+  await p.getByRole('button', { name: 'What happens next?', exact: true }).click();
+  await p.getByRole('button', { name: 'What happens next?', exact: true }).waitFor();
+  await p.locator('.question').nth(1).waitFor();
+  await p.locator('article').nth(1).waitFor();
+  assert.deepEqual(requests[1], {
+    question: 'What happens next?',
+    source_ids: ['alpha', 'beta'],
+    conversation_id: token,
+  });
+  await p.clock.fastForward(901000);
+  await p.getByText('What would you like to know?').waitFor();
+  assert.equal(await p.locator('article').count(), 0);
+});

@@ -13,6 +13,10 @@ class QuestionRequest(BaseModel):  # Validate only what a prospective caller may
     source_ids: list[SourceId] = Field(min_length=1, max_length=20, examples=[["sample-manual"]])  # Limit scope.
 
 
+class AnswerRequest(QuestionRequest):  # Never accept previous claims or user identity.
+    conversation_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")  # Optional opaque token.
+
+
 class TracedResponse(BaseModel):  # Keep the correlation ID consistent across response bodies.
     request_id: UUID  # Match the X-Request-ID response header.
 

@@ -28,6 +28,8 @@ class Workspace {
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
   readonly busy = signal(false);
   readonly draft = signal('');
+  private readonly maxTurns = 6;
+  private expiry?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
 
   constructor() {
@@ -36,6 +38,7 @@ class Workspace {
 
   reset() {
     this.citation.set(null);
+    clearTimeout(this.expiry);
     this.pending?.abort();
     this.turns.set([]);
     this.busy.set(false);
@@ -74,14 +77,18 @@ class Workspace {
       this.busy()
     )
       return;
-    const previous = retry ? this.turns().slice(0, -1) : this.turns();
+    const prior = retry ? this.turns().slice(0, -1) : this.turns();
+    const previous = prior.slice(1 - this.maxTurns);
+    const context = previous.at(-1)?.answer?.conversation_id ?? undefined;
+    clearTimeout(this.expiry);
+    this.expiry = setTimeout(() => this.reset(), 15 * 60 * 1000);
     const { signal } = (this.pending = new AbortController());
     this.draft.set('');
     this.busy.set(true);
     this.turns.set([...previous, { question }]);
     this.scroll();
     try {
-      const answer = await this.library.ask(question, this.selected(), signal);
+      const answer = await this.library.ask(question, this.selected(), signal, context);
       if (!signal.aborted) this.turns.set([...previous, { question, answer }]);
     } catch (error) {
       if (signal.aborted) return;
