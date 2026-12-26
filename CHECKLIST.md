@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**17 of 92 requirements verified · 75 pending · Personal spend ₹0**
+**18 of 92 requirements verified · 74 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20 and R1-21 verified. R1-15 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20, R1-21 and R1-22 verified. R1-15 and R1-22 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -124,9 +124,11 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-21 · [Bounded follow-ups](README.html#follow-ups) · b4a0c55 on feature/bounded-conversations. Verified 00:04 → 00:10 → 00:04 through local MongoDB and FastAPI, single-use handles, access isolation, six visible turns, expiry and scope resets. 173 offline Python and 12 Chrome tests passed. ₹0 and zero Gemini calls.
 
+- [x] R1-22 · [Durable ingestion jobs](README.html#jobs) · 759941a on feature/durable-ingestion-jobs. Verified HTTP 202, repeated submission, cancel/retry, abrupt process loss, takeover, stale worker rejection and transaction rollback. Two sample documents, six active chunks, no repeat embedding after staging. 178 offline tests passed. Local MongoDB and simulated vectors only. ₹0 and zero Gemini calls.
+
 ## Release 1
 
-**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
+**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. The local demo supports citation viewers and recoverable document jobs. Hosted generation remains pending.
 
 ### Foundation and ingestion
 
@@ -158,7 +160,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 - [x] **R1-19** Verified citation seeks, synchronized highlighting, searchable transcript and unavailable video handling on local media.
 - [x] **R1-20** Verified PDF and text citation jumps, exact highlights and excerpt fallback with local documents.
 - [x] **R1-21** Verified next and previous training passages with bounded context and resets on new chat or source change. Persistent history remains R2-25.
-- [ ] **R1-22** Persist worker jobs, progress and basic failure recovery. Return a job ID immediately and resume a stopped worker without duplicate active chunks.
+- [x] **R1-22** Verified immediate job IDs, persisted progress and recovery after stopping a local worker without duplicate active chunks. Video transcription remains paused under R1-09.
 
 ### Proof and preview
 
