@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**12 of 92 requirements verified · 80 pending · Personal spend ₹0**
+**13 of 92 requirements verified · 79 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13 and R1-15 verified. R1-15 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15 and R1-17 verified. R1-15 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 12 | 15 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking, local vector search and offline hybrid comparison verified |
+| Release 1 | 13 | 14 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking, local vector search, offline hybrid comparison and evidence validation verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -114,6 +114,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-16 offline · [Grounded answer check](README.html#grounded-answers) · Implementation 6c0fd21 on feature/grounded-answers. Local MongoDB and FastAPI returned three cited claims from the training captions and manual. Simulated vectors and SDK transport. 162 offline tests passed. ₹0 and zero Gemini calls.
 - [ ] R1-16 hosted · Verify selection quality with an authorized hosted model and authenticated service configuration. Keep Gemini paused.
 
+- [x] R1-17 · [Evidence validation](README.html#evidence-validation) · d448c63 on feature/evidence-validation. Rejected fabricated IDs, missing versions, invalid locations and unrelated evidence. The offline API kept all three Q01 claims and declined Q07 and an unrelated question. 167 tests passed. ₹0 and zero Gemini calls.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
@@ -143,7 +145,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 - [ ] **R1-14** In progress · Independent retrieval paths implemented. Exact name and identifier verified. Real paraphrase validation pending.
 - [x] **R1-15** Offline comparison verified. Saved rankings, recall, hit rate, MRR and latency. Provisional choice is whole-token keyword search for standalone identifiers and vector retrieval for prose.
 - [ ] **R1-16** In progress · Cross-file extractive answers passed offline with versioned citations. Hosted Gemini selection remains unverified.
-- [ ] **R1-17** Validate evidence and enforce abstention. Reject invented IDs, a missing version number and an unrelated question.
+- [x] **R1-17** Verified evidence checks, partial coverage and abstention offline. Broader relevance evaluation remains pending.
 - [ ] **R1-18** Build Angular library, source selection, chat and status views. User changes folder scope and sees loading, empty, error and success states.
 - [ ] **R1-19** Synchronize player, clickable citations and searchable transcript. Seek to two separate passages, verify highlight and handle unavailable media.
 - [ ] **R1-20** Open document citations with highlighted excerpts. Jump to the correct PDF page and text lines, including a navigation fallback.
