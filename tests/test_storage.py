@@ -2,6 +2,7 @@
 import os  # Simulate application configuration.
 import re  # Compare saved release rows.
 import unittest  # Run with the existing offline suite.
+from pathlib import Path  # Resolve the published handbook and progress tracker.
 from unittest.mock import MagicMock, patch  # Stand in for a server and its client pool.
 
 from fastapi.testclient import TestClient  # Exercise real HTTP routes in memory.
@@ -11,7 +12,8 @@ from knowledgeiq.api.app import create_app  # Start and stop the real applicatio
 from knowledgeiq.storage.catalog import Catalog, Scope, provision  # Check scope and schema safety.
 from knowledgeiq.storage.client import atlas_client, configured_client  # Verify connection controls.
 from tools import mongo_check  # Test private diagnostics without a network call.
-from tools.preview import PAGES, render  # Compare generated pages with source Markdown.
+
+ROOT = Path(__file__).resolve().parents[1]  # Repository root.
 
 
 class StorageTests(unittest.TestCase):  # Do not require Docker or Atlas for routine checks.
@@ -73,18 +75,26 @@ class StorageTests(unittest.TestCase):  # Do not require Docker or Atlas for rou
                 self.assertEqual(api.get(url).status_code, 200)  # Recover with the same client.
         client.close.assert_called_once()  # Avoid leaking resources.
 
-    # Catch stale generated documentation before publishing a branch.
-    def test_previews(self):  # Compare both pages after normalizing line endings.
-        for page in PAGES:  # Include the progress tracker.
-            actual = page.with_suffix(".html").read_text(encoding="utf8")  # Read the saved preview.
-            self.assertEqual(actual, render(page), "Run python -m tools.preview")  # Require a current copy.
+    # Keep local documentation links working after consolidating the handbook.
+    def test_document_links(self):  # No browser or network required.
+        for page in [*ROOT.glob("*.html"), ROOT / "CHECKLIST.md"]:  # Include the progress tracker.
+            text = page.read_text(encoding="utf8")  # Read the maintained version.
+            pattern = r'href="([^"]+)"' if page.suffix == ".html" else r"\]\(([^)]+)\)"  # Extract references.
+            for link in re.findall(pattern, text):  # Skip remote sites.
+                if "://" in link:  # External destinations are outside this offline test.
+                    continue  # Never connect.
+                name, _, anchor = link.partition("#")  # Separate section links.
+                target = ROOT / name if name else page  # Resolve local anchors too.
+                self.assertTrue(target.is_file(), (page.name, link))  # Catch removed files.
+                if anchor and target.suffix == ".html":  # Check cross-page section links.
+                    self.assertIn(f'id="{anchor}"', target.read_text(encoding="utf8"), link)  # Require the target.
 
     # Confirm all release checkboxes agree with the blueprint in the same order.
     def test_release_progress(self):  # Ignore the separate detailed evidence list.
-        tracker = PAGES[0].read_text(encoding="utf8")  # Read the authoritative checklist.
-        plan = PAGES[0].with_name("PROJECT_BLUEPRINT.md").read_text(encoding="utf8")  # Read the release plan.
+        tracker = (ROOT / "CHECKLIST.md").read_text(encoding="utf8")  # Read the authoritative checklist.
+        plan = (ROOT / "PROJECT_BLUEPRINT.html").read_text(encoding="utf8")  # Read the release plan.
         rows = re.findall(r"^- \[([ x])\] \*\*(R\d-\d\d)\*\*", tracker, re.M)  # Identify release tasks only.
-        states = re.findall(r"^\| (R\d-\d\d) \| ([^|]+) \|", plan, re.M)  # Read statuses by ID.
+        states = re.findall(r">(R\d-\d\d)</td>\s*<td>([^<]+)</td>", plan, re.M)  # Read statuses by ID.
         expected = [("x" if state == "Verified" else " ", key) for key, state in states]  # Map to checkboxes.
         self.assertEqual(rows, expected)  # Detect missing, reordered or prematurely checked rows.
         done = sum(mark == "x" for mark, _ in rows)  # Count only verified milestones.

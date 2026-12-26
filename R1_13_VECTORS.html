@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>R1-13 | Vector storage and search</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
-<a href="R1_13_VECTORS.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<a href="CHECKLIST.md">Checklist</a>
 <h1 id="r1-13-vector-storage-and-search">R1-13 | Vector storage and search</h1>
 <p><strong>Verified locally · ₹0 · Zero Gemini requests · No hosted Atlas access</strong></p>
-<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-13">Blueprint</a> · <a href="R1_12_EMBEDDINGS.html">Embedding lesson</a></p>
+<p><a href="CHECKLIST.md">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-13">Blueprint</a> · <a href="R1_12_EMBEDDINGS.html">Embedding lesson</a></p>
 <h2 id="1-decide-what-the-test-must-prove">1. Decide what the test must prove</h2>
 <p>Imagine an employee asks about cancellations. Yesterday&#x27;s instructions match the question perfectly. A private draft also matches perfectly. Can the employee still find today&#x27;s approved instructions when the database returns just one result?</p>
 <p>We assign vectors by hand so the expected order is known in advance. MongoDB performs the real search. This isolates storage, ranking and access decisions from the quality of a language model. The fixture uses a separate simulated embedding space.</p>

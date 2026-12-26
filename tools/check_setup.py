@@ -23,7 +23,7 @@ FORMATTED += ["tests/test_embeddings.py", "tools/embeddings.py"]  # Check the of
 FORMATTED += ["tests/test_hybrid.py", "tools/hybrid.py"]  # Check fusion and the local benchmark.
 FORMATTED += ["tests/test_retrieval.py", "tools/retrieval.py"]  # Check independent retrieval paths.
 FORMATTED += ["tests/test_vectors.py", "tools/vector_search.py"]  # Check the native vector storage boundary.
-FORMATTED += ["tools/mongo_check.py", "tests/test_storage.py", "tools/preview.py"]  # Check storage and docs.
+FORMATTED += ["tools/mongo_check.py", "tests/test_storage.py"]  # Check storage and docs.
 
 
 # Verify the complete developer environment before importing test modules.
@@ -97,5 +97,5 @@ if __name__ == "__main__":  # Avoid side effects when imported by tests.
     try:  # Provide a clear remedy for setup problems.
         sys.exit(main())  # Propagate the test result.
     except (ValueError, ImportError, OSError, subprocess.CalledProcessError) as error:  # Handle setup errors.
-        print(f"CHECK: {error} See README.md for recovery.", file=sys.stderr)  # Show the failed local step.
+        print(f"CHECK: {error} See README.html for recovery.", file=sys.stderr)  # Show the failed local step.
         sys.exit(1)  # Make a failed setup visible to scripts.

@@ -2,7 +2,7 @@
 *{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;background:#f6f8fa;color:#203245;font:16px/1.62 "Segoe UI",Arial,sans-serif}a{color:#006766;text-underline-offset:3px}a:focus-visible,div:focus-visible{outline:3px solid #dd9f37}nav{position:fixed;left:0;top:0;width:282px;height:100vh;overflow:auto;background:#102c40;padding:32px 18px;color:white}nav strong{display:block;font-size:24px;padding:0 12px}nav small{display:block;margin:2px 12px 24px;color:#8addce;letter-spacing:2px;font-size:11px}nav a{display:flex;gap:10px;padding:9px 12px;font-size:14px;color:#e6f2f5;text-decoration:none;line-height:1.4;border-radius:6px}nav a:hover,nav a:focus{background:#23465c}nav b{color:#87ddcd;font-variant-numeric:tabular-nums}main{margin-left:282px}article{margin:auto;max-width:1140px;padding:50px clamp(24px,5vw,78px) 90px}h1,h2,h3{line-height:1.23;color:#112e43}h1{font-size:clamp(40px,6vw,72px);margin:0;letter-spacing:-2px}h2{margin:64px 0 22px;border-top:2px solid #c5d8dd;padding-top:25px;font-size:29px}h2 span{color:#00736d;font-size:.76em;margin-right:8px}h1+h2{margin:8px 0 28px;padding:0;border:0;font-size:23px;color:#006963;font-weight:500}h3{font-size:21px;margin:34px 0 12px}p,li{max-width:88ch}li{margin:7px 0}li::marker{color:#00736d;font-weight:bold}.check{list-style:none}article>p:first-of-type{border-left:4px solid #008379;background:#e4f3ef;padding:13px 16px}.scroll{overflow:auto;margin:18px 0 28px;border:1px solid #d5e0e5;border-radius:9px}table{width:100%;border-collapse:collapse;background:white;text-align:left;font-size:15px;line-height:1.48}td,th{padding:12px 14px;vertical-align:top;min-width:135px}th{background:#193c53;color:#fff}td{border-top:1px solid #dfE7eb}tr:nth-child(even){background:#eef4f6}tr:hover, tr:has(:target){background:#e0f4ef}td:first-child{font-weight:600;color:#164659}td.id,th:first-child:has(+th){min-width:86px}td.id{white-space:nowrap;font:600 14px/1.6 Consolas,monospace;color:#006863}pre{background:#112e43;color:#d4f5ed;padding:20px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}h2:target span{background:#cdeee6}footer{margin-top:50px;border-top:1px solid #bdcdd5;padding:20px 0}
 @media(max-width:950px){nav{position:static;width:auto;height:auto;padding:16px}nav a{padding:6px 10px}nav small{margin-bottom:10px}main{margin:0}article{padding:30px 18px}h2{font-size:24px}td,th{padding:10px}}
 @media print{@page{size:A4;margin:14mm}nav,footer{display:none}main{margin:0}article{padding:0}body,table,pre,td.id{font-size:9.5pt;background:white;color:black}.scroll{overflow:visible;border:0}td,th{min-width:0!important;border:1px solid #acc1ca;padding:5px;color:black;overflow-wrap:anywhere}h2[id]{break-before:page;margin-top:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}a{color:black}}
-td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03+td,#R1-04+td{background:#d7f6e5;color:#006045}</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.2</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="#s14"><b>14</b> Phase 1 — Product discovery</a><a href="#s15"><b>15</b> Phase 2 — Feasibility and system design</a><a href="PROJECT_BLUEPRINT.md">Markdown edition ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
+td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03+td,#R1-04+td{background:#d7f6e5;color:#006045}</style></head><body id="top"><nav aria-label="Contents"><strong>KnowledgeIQ</strong><small>BLUEPRINT / 1.2</small><a href="#s01"><b>01</b> Product contract</a><a href="#s02"><b>02</b> Delivery and learning rules</a><a href="#s03"><b>03</b> Feasibility before scale</a><a href="#s04"><b>04</b> High-level design</a><a href="#s05"><b>05</b> Component design and data contracts</a><a href="#s06"><b>06</b> How the system behaves</a><a href="#s07"><b>07</b> Release 1 — Working product</a><a href="#s08"><b>08</b> Release 2 — Enterprise POC and public portfolio</a><a href="#s09"><b>09</b> Evaluation and acceptance</a><a href="#s10"><b>10</b> Security, resilience and operations</a><a href="#s11"><b>11</b> Deployment and resume URL</a><a href="#s12"><b>12</b> Release record and learning handbook</a><a href="#s13"><b>13</b> Verification references and next action</a><a href="#s14"><b>14</b> Phase 1 — Product discovery</a><a href="#s15"><b>15</b> Phase 2 — Feasibility and system design</a><a href="CHECKLIST.md">Progress checklist ↗</a></nav><main><article><h1>KnowledgeIQ</h1>
 <h2>Enterprise AI Knowledge Assistant</h2>
 <p><strong>Project blueprint · Edition 1.2 · Two releases · 92 delivery milestones</strong></p>
 <p>Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.</p>
@@ -32,7 +32,7 @@ td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03
 </tbody>
 </table></div>
 <p><strong>How to maintain this record</strong> — Change the status on the requirement row in sections 07–08, record its evidence in the phase lesson, update totals here, regenerate HTML and run the checklist test before each push. Pending means work has not met its acceptance check. Track external experiment blockers separately in section 15.</p>
-<p><strong>How to use this guide</strong> — Read sections 01–06 before development. Work through the milestone tables in sections 07–08. Use sections 09–13 as the test plan, operating guide and handover checklist. The Markdown edition is authoritative. Regenerate the HTML after every approved change.</p>
+<p><strong>How to use this guide</strong> — Read sections 01–06 before development. Work through the milestone tables in sections 07–08. Use sections 09–13 as the test plan, operating guide and handover checklist. Edit this HTML blueprint directly. Track delivery in CHECKLIST.md.</p>
 <h2 id="s01"><span>01</span> Product contract</h2>
 <h3>The problem and the outcome</h3>
 <p>An engineer needs to find the rule behind a workflow. The training recording shows the steps, a PDF lists the exceptions and a later memo changes the approval policy. Searching one file at a time leaves the engineer to reconcile all three. KnowledgeIQ should find the relevant passages, explain what they support and let the engineer check each source.</p>
@@ -89,7 +89,7 @@ td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03
 <li>Keep a single Angular application, a Python FastAPI backend, a worker sharing its modules and MongoDB Atlas. Use official SDKs directly.</li>
 <li>Use synthetic or authorized non-sensitive data for development. Never place employer recordings, internal identifiers, tokens or confidential documents in the public environment.</li>
 <li>Two releases. All accepted advanced capabilities belong to Release 2. A missing external dependency leaves an item blocked. It does not count as a pass.</li>
-<li>Deliver synchronized HTML and Markdown instructions and a public portfolio URL. Do not claim production approval, live integrations or measured improvements without evidence.</li>
+<li>Deliver HTML instructions and a public portfolio URL. Do not claim production approval, live integrations or measured improvements without evidence.</li>
 </ul>
 <h3>Planning assumptions to verify</h3>
 <p>Begin with 5–10 videos, 20–25 documents, Indian English, mixed technical identifiers and 1–5 concurrent users. Test 30–60 minute recordings first and a 120-minute recording separately. Use an 8 GB class CPU-only Windows laptop as the provisional development baseline. Measure actual memory, disk, network and container capacity. Confirm account access, eligible regions, rights to source material and interview timeline before scheduling. These are test inputs, not capacity guarantees.</p>
@@ -144,13 +144,13 @@ td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03
 </table></div>
 <h3>Working agreement for every milestone</h3>
 <ol>
-<li><strong>Explain first.</strong> State the user problem, concept, inputs, outputs and where the module belongs in the diagram. Relate it to an existing .NET or Angular concept when useful.</li>
+<li>Prioritize end-to-end functionality, modular code and complete coverage of both releases.</li>
 <li><strong>Decide deliberately.</strong> Compare the simplest working option with alternatives on accuracy, clarity, security, latency and cost. Record significant decisions and reversal conditions.</li>
 <li><strong>Define acceptance first.</strong> Pick a success case, a boundary case and a failure or permission case. Describe observable behavior.</li>
-<li><strong>Implement one small change</strong> only after development begins. Explain each new dependency, file, function, type and integration boundary. Avoid unrelated refactoring.</li>
+<li>Implement cohesive changes with clear module boundaries and minimal dependencies.</li>
 <li><strong>Verify.</strong> Capture exact commands, expected and observed results, test fixtures, failures, fixes and remaining risks. Redact secrets and private content.</li>
-<li><strong>Teach back.</strong> Ask the learner to trace the request, explain the design trade-off and answer a failure scenario. Record a model interview answer.</li>
-<li><strong>Synchronize documentation.</strong> Update the milestone lesson, requirement status, decision log, evaluation record and HTML edition. Review the rendered page before advancing.</li>
+<li>Defer detailed teaching and interview exercises until the product works end to end.</li>
+<li>Update CHECKLIST.md and the HTML blueprint status. Maintain essential setup and recovery instructions in HTML.</li>
 </ol>
 <p><strong>Beginner's map</strong> — An extractor reads a file. A chunk is a small passage retaining its source location. An embedding is a numerical representation of meaning. Retrieval finds candidate passages. Grounding limits claims to those passages. A citation lets someone verify the claim. Abstention means declining to supply an unsupported answer.</p>
 <div class="scroll" tabindex="0"><table>
@@ -1302,7 +1302,7 @@ STORAGE     Originals stay in approved source storage
 <tr>
 <td class="id" id="R2-63">R2-63</td>
 <td>Pending</td>
-<td>Deliver the synchronized end-to-end handbook</td>
+<td>Deliver the end-to-end HTML handbook</td>
 <td>A new developer reproduces installation, tests, demo and recovery</td>
 </tr>
 <tr>
@@ -1658,7 +1658,7 @@ STORAGE     Originals stay in approved source storage
 </tr>
 <tr>
 <td>Complete project handbook</td>
-<td>One end-to-end Markdown file and matching navigable HTML edition assembled from verified lessons</td>
+<td>One navigable HTML handbook assembled after end-to-end verification</td>
 </tr>
 <tr>
 <td>Career and demo guide</td>
@@ -1666,7 +1666,7 @@ STORAGE     Originals stay in approved source storage
 </tr>
 </tbody>
 </table></div>
-<p>Maintain one Markdown source per lesson. Produce synchronized HTML with contents, readable tables, keyboard navigation and print styling. Update the consolidated handbook as milestones close. Explain every added dependency and operational step once and link back to it. Keep a dated change record with reason, alternatives, consequences and affected requirement IDs.</p>
+<p>Maintain concise operational documentation in HTML and progress in CHECKLIST.md. After product delivery, assemble the end-to-end learning path, architecture walkthrough, interview preparation and resume evidence.</p>
 <h3>Release 2 sign-off</h3>
 <ul>
 <li class="check">☐ Trace all 92 IDs to evidence and verify both releases. Every unresolved external dependency remains visible.</li>

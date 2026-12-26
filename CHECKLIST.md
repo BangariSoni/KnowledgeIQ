@@ -4,9 +4,9 @@
 
 **Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13 and R1-15 verified. R1-15 used simulated vectors.** **R1-12 and R1-14 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
-[Browser checklist](CHECKLIST.html) · In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
+In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
-[Architecture review](PHASE_2_REVIEW.md) · [HTML review](PHASE_2_REVIEW.html) · [Setup guide](PHASE_2_SETUP.md) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.md)
+[Architecture review](PHASE_2_REVIEW.html) · [Setup guide](PHASE_2_SETUP.html) · [Phase 2 checks](#phase-2-checks) · [Release 1](#release-1) · [Release 2](#release-2) · [Original plan](PROJECT_BLUEPRINT.html)
 
 This file tracks progress independently. The blueprint is the design baseline. A checked requirement means its acceptance check passed. An unchecked row describes the intended outcome and evidence still needed. A successful feasibility probe by itself does not complete the corresponding product feature.
 
@@ -42,38 +42,38 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 - [x] Gemini key created in AI Studio (owner reported). One generation succeeded. Remaining quota has not been measured.
 - [x] Atlas provisioned and reachable from the owner's machine.
-- [x] Prepared the isolated PyMongo environment and [private read-only checker](tools/check_connections.py). See [setup steps](PHASE_2_SETUP.md).
+- [x] Prepared the isolated PyMongo environment and [private read-only checker](tools/check_connections.py). See [setup steps](PHASE_2_SETUP.html).
 - [x] Gemini model listing succeeded in the local checker (owner reported). Key accepted.
 - [x] Atlas authenticated ping passed on retry (owner reported). Connectivity verified independently of data permissions.
 - [ ] Gemini account — confirm personal project, Free tier, no billing, permitted region, key stored privately and active model limits.
 - [x] Prepared the [one-request generation probe](tools/gemini_generation.py). Offline checks cover consent, response validation and quota handling.
-- [x] Gemini generation — [step 5](PHASE_2_SETUP.md#5-gemini-text-generation) passed in the owner’s live run. `gemini-3.1-flash-lite` returned exactly `NW_REVIEW_REASON` with 70 total tokens. Retrieval and citation validation are separate checks.
+- [x] Gemini generation — [step 5](PHASE_2_SETUP.html#5-gemini-text-generation) passed in the owner’s live run. `gemini-3.1-flash-lite` returned exactly `NW_REVIEW_REASON` with 70 total tokens. Retrieval and citation validation are separate checks.
 - [x] Prepared the [embedding experiment](tools/gemini_embeddings.py) and verified cosine similarity, shared-word ranking and batch checks offline. Six new tests passed.
-- [x] Gemini embeddings — [live result](PHASE_2_SETUP.md#first-live-embedding-result) confirmed six 768-dimensional vectors. Cosine ranked the intended source first on both queries. Word overlap missed the renewal paraphrase. Live vector retrieval verified below.
-- [x] [Audio preparation](PHASE_2_SETUP.md#10-gemini-audio-transcription) — verified the eight-second WAV offline and tested consent, sample integrity, recognition and timing with simulated responses.
-- [x] [Gemini audio live run](PHASE_2_SETUP.md#live-transcription-result) — owner confirmed Priya and 15, one cue from 1.259 to 3.979 s, errors of 159 and 21 ms, 296 total tokens. R1-09 remains open.
+- [x] Gemini embeddings — [live result](PHASE_2_SETUP.html#first-live-embedding-result) confirmed six 768-dimensional vectors. Cosine ranked the intended source first on both queries. Word overlap missed the renewal paraphrase. Live vector retrieval verified below.
+- [x] [Audio preparation](PHASE_2_SETUP.html#10-gemini-audio-transcription) — verified the eight-second WAV offline and tested consent, sample integrity, recognition and timing with simulated responses.
+- [x] [Gemini audio live run](PHASE_2_SETUP.html#live-transcription-result) — owner confirmed Priya and 15, one cue from 1.259 to 3.979 s, errors of 159 and 21 ms, 296 total tokens. R1-09 remains open.
 - [ ] Atlas account — confirm a Free cluster, scoped database user and current-IP-only access.
 - [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Index checks are tracked separately.
-- [x] Prepared the [Atlas vector experiment](tools/atlas_vectors.py) and [step 7 guide](PHASE_2_SETUP.md#7-mongodb-vector-storage-and-exact-vector-search). Five offline tests passed, including scope rejection and repeat runs.
-- [x] Atlas storage — [live runs](PHASE_2_SETUP.md#step-7-live-results-and-repeat-run) confirmed six 768-dimensional records, then zero new inserts and no Gemini key prompt on rerun.
+- [x] Prepared the [Atlas vector experiment](tools/atlas_vectors.py) and [step 7 guide](PHASE_2_SETUP.html#7-mongodb-vector-storage-and-exact-vector-search). Five offline tests passed, including scope rejection and repeat runs.
+- [x] Atlas storage — [live runs](PHASE_2_SETUP.html#step-7-live-results-and-repeat-run) confirmed six 768-dimensional records, then zero new inserts and no Gemini key prompt on rerun.
 - [x] Atlas Vector Search — northstar_cosine_v1 returned the expected rankings on all four role/query combinations. Restricted status appeared for reviewers only.
 - [x] Prepared [full-text search](tools/atlas_text.py) and verified the shared index helper and keyword checks offline. All 26 tests passed.
-- [x] Atlas keyword search — [owner’s live results](PHASE_2_SETUP.md#live-text-results) confirmed Q2 and Q3 visibility for both roles. Q1 ranked the correct passage second in both cases.
-- [x] [Offline fusion replay](PHASE_2_SETUP.md#9-compare-rankings-with-reciprocal-rank-fusion) — equal-weight RRF tied review and survey on Q1 and selected field on Q2. All 30 offline tests passed.
+- [x] Atlas keyword search — [owner’s live results](PHASE_2_SETUP.html#live-text-results) confirmed Q2 and Q3 visibility for both roles. Q1 ranked the correct passage second in both cases.
+- [x] [Offline fusion replay](PHASE_2_SETUP.html#9-compare-rankings-with-reciprocal-rank-fusion) — equal-weight RRF tied review and survey on Q1 and selected field on Q2. All 30 offline tests passed.
 - [x] Live hybrid comparison — the owner confirmed the offline rankings for both roles. Q1 tied and Q2 selected field. Q3 remains a text-only access check.
-- [x] [Release 1 retrieval decision](PHASE_2_SETUP.md#release-1-retrieval-decision) — replay selects review for prose and field for the exact identifier. Broader evaluation remains under R1-15.
-- [x] [Local capacity check](PHASE_2_SETUP.md#11-local-audio-capacity) — streamed the short MP4 and a temporary one-hour synthetic tone, checked byte counts and rejected invalid media. Zero provider requests. [HTML report](PHASE_2_AUDIO.html)
-- [x] [Real recording extraction](PHASE_2_SETUP.md#real-recording-result) — decoded 55 min 38.132 s of stereo AAC in 3.623 s with 35,106,816 bytes observed FFmpeg peak memory. No provider calls.
-- [x] [Lecture pilot preparation](PHASE_2_SETUP.md#12-controlled-lecture-transcription) — verified a 20-second active excerpt offline. Timestamp conversion and consent tests passed.
+- [x] [Release 1 retrieval decision](PHASE_2_SETUP.html#release-1-retrieval-decision) — replay selects review for prose and field for the exact identifier. Broader evaluation remains under R1-15.
+- [x] [Local capacity check](PHASE_2_SETUP.html#11-local-audio-capacity) — streamed the short MP4 and a temporary one-hour synthetic tone, checked byte counts and rejected invalid media. Zero provider requests. [HTML report](PHASE_2_AUDIO.html)
+- [x] [Real recording extraction](PHASE_2_SETUP.html#real-recording-result) — decoded 55 min 38.132 s of stereo AAC in 3.623 s with 35,106,816 bytes observed FFmpeg peak memory. No provider calls.
+- [x] [Lecture pilot preparation](PHASE_2_SETUP.html#12-controlled-lecture-transcription) — verified a 20-second active excerpt offline. Timestamp conversion and consent tests passed.
 - [x] Lecture pilot live response — first attempt returned CHECK at 693 tokens. Retry returned three ordered, in-range cues at 719 tokens. Both calls together used 1,412 tokens.
 - [x] [Playback review](PHASE_2_AUDIO.html#review) — owner confirmed three matching cues with no observed omissions and a sentence crossing 30:20.
-- [x] [Local audio segmentation](PHASE_2_SETUP.md#14-silence-detection-pause-aware-cuts-and-overlap) — 29 verified WAVs, 24 pause cuts, six long quiet intervals and 48 seconds of byte-checked overlap. The third cue stays with the continuation in clip 7. All 48 offline tests passed.
-- [x] [Two-clip preparation](PHASE_2_SETUP.md#15-transcribe-clips-6-and-7-and-review-the-join) — verified the original timeline and 64,000 shared PCM bytes. Simulated duplicate merging, disagreements and quota recovery passed within 53 offline tests.
-- [x] [Two-clip live run and offline verification](PHASE_2_SETUP.md#16-verify-the-pair-before-expanding) — 4,305 tokens, 23 raw cues. The original 22-cue draft flagged one conflict. A separate 21-cue candidate suppresses four words and has no overlapping intervals. 56 offline tests passed.
+- [x] [Local audio segmentation](PHASE_2_SETUP.html#14-silence-detection-pause-aware-cuts-and-overlap) — 29 verified WAVs, 24 pause cuts, six long quiet intervals and 48 seconds of byte-checked overlap. The third cue stays with the continuation in clip 7. All 48 offline tests passed.
+- [x] [Two-clip preparation](PHASE_2_SETUP.html#15-transcribe-clips-6-and-7-and-review-the-join) — verified the original timeline and 64,000 shared PCM bytes. Simulated duplicate merging, disagreements and quota recovery passed within 53 offline tests.
+- [x] [Two-clip live run and offline verification](PHASE_2_SETUP.html#16-verify-the-pair-before-expanding) — 4,305 tokens, 23 raw cues. The original 22-cue draft flagged one conflict. A separate 21-cue candidate suppresses four words and has no overlapping intervals. 56 offline tests passed.
 - [x] [Pair playback](PHASE_2_AUDIO.html#review) — owner verified the merged transcript and timestamps for clips 6 and 7.
-- [x] [Batch preparation](PHASE_2_SETUP.md#17-step-through-the-remaining-27-clips) — 29 WAVs checked. Two reviewed checkpoints reused. The 61-test suite and isolated simulation verified request caps, stop on 429, resume and draft generation.
+- [x] [Batch preparation](PHASE_2_SETUP.html#17-step-through-the-remaining-27-clips) — 29 WAVs checked. Two reviewed checkpoints reused. The 61-test suite and isolated simulation verified request caps, stop on 429, resume and draft generation.
 - [x] First batch progress — clips 1 and 2 saved 7 and 13 cues using 4,040 tokens. Together with clips 6 and 7, 4/29 checkpoints verified.
-- [x] [Recovery preparation](PHASE_2_SETUP.md#18-recover-one-truncated-clip) — tested isolated recovery, resume and repeat protection. All 64 offline tests passed.
+- [x] [Recovery preparation](PHASE_2_SETUP.html#18-recover-one-truncated-clip) — tested isolated recovery, resume and repeat protection. All 64 offline tests passed.
 ### Deferred experiments
 
 Keep all items below open. The following are future acceptance checks. Do not run historical live commands during this pause.
@@ -88,28 +88,28 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 ## Phase 3 evidence
 
-[Offline setup lesson](PHASE_3_SETUP.md) · [HTML edition](PHASE_3_SETUP.html) · [Quick start](README.md)
+[Offline setup lesson](PHASE_3_SETUP.html) · [Quick start](README.html)
 
 - [x] R1-03 · Implementation b94a5ca on feature/reproducible-project-setup. A separate Windows x64 checkout installed six hash-locked wheels into an empty CPython 3.11.9 environment without the previous tutor path.
 - [x] Verified offline configuration, Git exclusions, package consistency, Ruff checks and 68 tests with no skips. Invalid mode and invalid decoder settings both failed safely. No Gemini requests.
-- [x] R1-04 · [API lesson](R1_04_API.md) · [HTML walkthrough](R1_04_API.html) · Implementation c12939e. Checked live and ready endpoints, safe typed validation, UUID correlation and local OpenAPI documentation. Working and clean checkouts passed 75 offline tests. Uvicorn returned the expected 200 and 422 responses without hosted calls.
-- [x] R1-05 local · [MongoDB lesson](R1_05_MONGODB.md) · [HTML walkthrough](R1_05_MONGODB.html) · Implementation 91d9746 on feature/mongodb-foundation. All 82 offline tests passed. MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.
+- [x] R1-04 · [API lesson](R1_04_API.html) · Implementation c12939e. Checked live and ready endpoints, safe typed validation, UUID correlation and local OpenAPI documentation. Working and clean checkouts passed 75 offline tests. Uvicorn returned the expected 200 and 422 responses without hosted calls.
+- [x] R1-05 local · [MongoDB lesson](R1_05_MONGODB.html) · Implementation 91d9746 on feature/mongodb-foundation. All 82 offline tests passed. MongoDB 8 accepted repeat setup, enforced schema and uniqueness, isolated tenant and source reads, and confirmed probe cleanup. Stopping the temporary server yielded ready 503 and live 200.
 - [x] R1-05 Atlas · After adding the current IP to the project access list, the user confirmed authenticated ping and the full free Atlas check with 55b6604. Repeat setup, validators, duplicate rejection, scoped reads and cleanup all passed.
-- [x] R1-06 · [Registration lesson](R1_06_SOURCES.md) · [HTML walkthrough](R1_06_SOURCES.html) · Implementation 19d923d on feature/source-registration. All 92 offline tests passed. FastAPI and disposable MongoDB 8 accepted approved registrations and rejected an arbitrary host path. Two identical uploads produced one file and one record. No Atlas or Gemini requests.
-- [x] R1-07 · [Inventory lesson](R1_07_INVENTORY.md) · [HTML walkthrough](R1_07_INVENTORY.html) · Implementation 97aa658 on feature/recursive-file-discovery. Matched six supported and two unsupported fixture files. Verified stable scoped IDs, skipped links, access failures and local API parity with zero document writes. All 98 offline tests passed.
-- [x] R1-08 · [Extraction lesson](R1_08_EXTRACTION.md) · [HTML walkthrough](R1_08_EXTRACTION.html) · Implementation c79581c on feature/document-extraction. Verified the three-page PDF, line spans, nested headings, private access checks and repeated upload previews on local MongoDB 8. All 106 offline tests passed. No Atlas or Gemini requests.
-- [x] R1-10 · [Evidence lesson](R1_10_EVIDENCE.md) · [HTML walkthrough](R1_10_EVIDENCE.html) · Implementation ef27c16 on feature/evidence-normalization. One reader returned eight passages with source locations and kept the image-only PDF page separate. Verified private API repeatability on disposable MongoDB 8 and 113 offline tests. No Gemini or Atlas calls.
-- [x] R1-11 · [Chunking lesson](R1_11_CHUNKING.md) · [HTML walkthrough](R1_11_CHUNKING.html) · Implementation a6e684f on feature/intelligent-chunking. The 160-character pilot with zero overlap preserved six of six reference quotes in 11 chunks. Verified spans, long inputs, topic boundaries, split cues, private API repeatability and 122 offline tests. No Gemini or Atlas calls.
-- [x] R1-12 offline · [Embedding lesson](R1_12_EMBEDDINGS.md) · [HTML walkthrough](R1_12_EMBEDDINGS.html) · Implementation f10d317 on feature/hosted-embeddings. Official SDK tested through an in-memory transport. Verified passage and query formatting, 768 dimensions, batching, reuse, scope, retries, quota stops and usage accounting. All 130 tests passed in two environments. ₹0 and no Gemini or Atlas calls.
+- [x] R1-06 · [Registration lesson](R1_06_SOURCES.html) · Implementation 19d923d on feature/source-registration. All 92 offline tests passed. FastAPI and disposable MongoDB 8 accepted approved registrations and rejected an arbitrary host path. Two identical uploads produced one file and one record. No Atlas or Gemini requests.
+- [x] R1-07 · [Inventory lesson](R1_07_INVENTORY.html) · Implementation 97aa658 on feature/recursive-file-discovery. Matched six supported and two unsupported fixture files. Verified stable scoped IDs, skipped links, access failures and local API parity with zero document writes. All 98 offline tests passed.
+- [x] R1-08 · [Extraction lesson](R1_08_EXTRACTION.html) · Implementation c79581c on feature/document-extraction. Verified the three-page PDF, line spans, nested headings, private access checks and repeated upload previews on local MongoDB 8. All 106 offline tests passed. No Atlas or Gemini requests.
+- [x] R1-10 · [Evidence lesson](R1_10_EVIDENCE.html) · Implementation ef27c16 on feature/evidence-normalization. One reader returned eight passages with source locations and kept the image-only PDF page separate. Verified private API repeatability on disposable MongoDB 8 and 113 offline tests. No Gemini or Atlas calls.
+- [x] R1-11 · [Chunking lesson](R1_11_CHUNKING.html) · Implementation a6e684f on feature/intelligent-chunking. The 160-character pilot with zero overlap preserved six of six reference quotes in 11 chunks. Verified spans, long inputs, topic boundaries, split cues, private API repeatability and 122 offline tests. No Gemini or Atlas calls.
+- [x] R1-12 offline · [Embedding lesson](R1_12_EMBEDDINGS.html) · Implementation f10d317 on feature/hosted-embeddings. Official SDK tested through an in-memory transport. Verified passage and query formatting, 768 dimensions, batching, reuse, scope, retries, quota stops and usage accounting. All 130 tests passed in two environments. ₹0 and no Gemini or Atlas calls.
 - [ ] R1-12 hosted · Keep Gemini paused. Actual account eligibility, provider response and semantic checks with this adapter remain pending until authorized.
 
-- [x] R1-13 · [Vector lesson](R1_13_VECTORS.md) · [HTML walkthrough](R1_13_VECTORS.html) · Implementation 3721500 on feature/vector-storage-search. Local MongoDB ranked the approved passage first with its citation. Stale and restricted rows were excluded. Incomplete refresh, restart and withdrawal checks passed. 137 offline tests passed. ₹0 and zero Gemini requests.
+- [x] R1-13 · [Vector lesson](R1_13_VECTORS.html) · Implementation 3721500 on feature/vector-storage-search. Local MongoDB ranked the approved passage first with its citation. Stale and restricted rows were excluded. Incomplete refresh, restart and withdrawal checks passed. 137 offline tests passed. ₹0 and zero Gemini requests.
 
-- [x] R1-14 keyword · [Retrieval lesson](R1_14_RETRIEVAL.md) · [HTML walkthrough](R1_14_RETRIEVAL.html) · Implementation f4a2d4e on feature/semantic-keyword-retrieval. Local MongoDB found the heading on line 5 and NW_REVIEW_REASON on lines 10–12. Excluded obsolete, restricted and withdrawn evidence.
+- [x] R1-14 keyword · [Retrieval lesson](R1_14_RETRIEVAL.html) · Implementation f4a2d4e on feature/semantic-keyword-retrieval. Local MongoDB found the heading on line 5 and NW_REVIEW_REASON on lines 10–12. Excluded obsolete, restricted and withdrawn evidence.
 - [x] R1-14 semantic integration · Q08 with simulated vectors returned the training cue at 00:04–00:10. Verified zero-budget keyword access and 145 offline tests. ₹0 and no Gemini calls.
 - [ ] R1-14 relevance · Once authorized, validate Q08 using independently generated passage and query embeddings. Keep hosted checks paused.
 
-- [x] R1-15 · [Hybrid lesson](R1_15_HYBRID.md) · [HTML walkthrough](R1_15_HYBRID.html) · [Rankings and timings](R1_15_RESULTS.json) · Implementation 58bf535 on feature/hybrid-retrieval. Compared five methods on four questions. Routed search matched vector-first rankings with 58.443 ms versus 119.761 ms median local latency. Simulated vectors, 153 offline tests, ₹0 and zero Gemini calls. Reassess after real embeddings and broader evaluation.
+- [x] R1-15 · [Hybrid lesson](R1_15_HYBRID.html) · [Rankings and timings](R1_15_RESULTS.json) · Implementation 58bf535 on feature/hybrid-retrieval. Compared five methods on four questions. Routed search matched vector-first rankings with 58.443 ms versus 119.761 ms median local latency. Simulated vectors, 153 offline tests, ₹0 and zero Gemini calls. Reassess after real embeddings and broader evaluation.
 
 ## Release 1
 
@@ -252,12 +252,12 @@ Prove release quality and provide a verifiable public demonstration.
 - [ ] **R2-60** Validate a stable public resume URL. Open from a clean browser on another network with the developer laptop off.
 - [ ] **R2-61** Publish sanitized technical documentation. Public links work without exposing secrets, customer content or private endpoints.
 - [ ] **R2-62** Deliver architecture and data-flow diagrams. Trace ingestion, retrieval, authorization and error handling against the actual build.
-- [ ] **R2-63** Deliver the synchronized end-to-end handbook. A new developer reproduces installation, tests, demo and recovery.
+- [ ] **R2-63** Deliver the end-to-end HTML handbook. A new developer reproduces installation, tests, demo and recovery.
 - [ ] **R2-64** Prepare resume bullets and interview material. Tie every claim to a verified feature, measurement or explicitly stated limit.
 - [ ] **R2-65** Review every release item and unresolved dependency. Sign off verified scope, list blockers and document the final release decision.
 
 ## Maintenance
 
-After saving Markdown, run `python -m tools.preview` and refresh the browser. Run `python -B -m tools.check_setup` before pushing.
+Keep this checklist in Markdown and edit project documentation directly in HTML. Prioritize implementation and testing. Assemble the learning path and interview guide after end-to-end delivery. Run `python -B -m tools.check_setup` before pushing.
 
 At each phase end, tick only verified items. Replace the intended outcome with a short result, link evidence, record blockers and the commit, and update release counts. Keep all IDs in blueprint order. Never include credentials or personal identifiers. Keep this tracker current without rewriting the baseline blueprint for routine progress.

@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KnowledgeIQ · README</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc;overflow-wrap:anywhere}h2{border-top:3px solid #10766e;padding-top:1em}a{color:#075e77}pre,td,th{background:white;padding:12px;border:1px solid #dae5ec}pre{overflow:auto}table{border-collapse:collapse}</style><body><nav><a href="PROJECT_BLUEPRINT.html">Blueprint</a> · <a href="CHECKLIST.md">Checklist</a></nav>
+<h1 id="knowledgeiq">KnowledgeIQ</h1>
+<p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. End-to-end retrieval, answer generation and the Angular frontend are pending.</p>
+<h2 id="quick-start-on-windows">Quick start on Windows</h2>
+<p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
+<pre><code class="language-powershell">git clone --branch maintenance/html-documentation https://github.com/BangariSoni/KnowledgeIQ.git
+Set-Location KnowledgeIQ
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -B -m tools.check_setup
+</code></pre>
+<p>Existing environment from an earlier branch? Install the updated lock, then run the setup check. Expect <strong>PASS: KnowledgeIQ offline setup verified.</strong> The check runs synthetic fixtures with no credentials. Leave historical live experiments paused.</p>
+<h2 id="preview-recursive-discovery">Preview recursive discovery</h2>
+<p>Run <code>python -m tools.inventory</code> in the active environment to list the fictional shared manual and captions without Docker, Atlas or Gemini. The registered local demo also exposes <code>GET /api/v1/sources/eligibility/inventory</code>. Discovery returns metadata only.</p>
+<h2 id="extract-sample-documents">Extract sample documents</h2>
+<p>Run <code>python -B -m tools.extract_documents</code> to inspect the three local fixtures with page, line and heading references. Page 3 of review.pdf should show <code>needs_ocr</code>. No database, OCR service or model key is needed. The private API also supports read-only document previews using the registered source and document IDs.</p>
+<h2 id="read-normalized-evidence">Read normalized evidence</h2>
+<p>Run <code>python -B -m tools.evidence</code> to compare eight passages and one image-only review gap across four fictional inputs. The private API exposes <code>GET /api/v1/sources/{source_id}/documents/{document_id}/evidence</code> for current authorized documents and supplied captions. This step runs locally without generating audio, embeddings or answers.</p>
+<h2 id="preview-and-compare-chunks">Preview and compare chunks</h2>
+<p>Run <code>python -B -m tools.chunks</code> to view the 11 sample chunks and their source spans. Run <code>python -B -m tools.chunks --compare</code> to compare six local settings with fixed-width cuts. The private API exposes <code>GET /api/v1/sources/{source_id}/documents/{document_id}/chunks</code> with size and overlap in characters. No embeddings or database writes are required for the CLI.</p>
+<h2 id="compare-retrieval-strategies">Compare retrieval strategies</h2>
+<p>Read the <a href="R1_15_HYBRID.html">hybrid retrieval lesson</a>, <a href="R1_15_HYBRID.html">HTML walkthrough</a> and <a href="R1_15_RESULTS.json">saved benchmark</a>. The local trial uses real MongoDB indexes and simulated vectors. Run <code>python -B -m unittest discover -s tests -p test_hybrid.py</code> without Docker or credentials.</p>
+<h2 id="try-semantic-and-keyword-retrieval">Try semantic and keyword retrieval</h2>
+<p>Run <code>python -B -m unittest discover -s tests -p test_retrieval.py</code> offline. The <a href="R1_14_RETRIEVAL.html">retrieval lesson</a> and <a href="R1_14_RETRIEVAL.html">HTML walkthrough</a> show how to test both indexes locally with Docker. No keys are required. Hosted paraphrase quality remains unverified.</p>
+<h2 id="verify-vector-storage-and-search">Verify vector storage and search</h2>
+<p>Run <code>python -B -m unittest discover -s tests -p test_vectors.py</code> offline. Follow the <a href="R1_13_VECTORS.html">vector lesson</a> or <a href="R1_13_VECTORS.html">HTML walkthrough</a> for the optional disposable MongoDB test. No Gemini key or Atlas account is needed.</p>
+<h2 id="check-the-hosted-embedding-integration-offline">Check the hosted embedding integration offline</h2>
+<p>Run <code>python -B -m tools.embeddings</code> after installing the updated lock. The official SDK uses a mock HTTP transport and synthetic vector fixtures in this walkthrough. No real API key, provider request or database is required. Hosted verification remains paused.</p>
+<h2 id="local-api">Local API</h2>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -B -m uvicorn knowledgeiq.api.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+</code></pre>
+<p>Open <a href="http://127.0.0.1:8000/api/v1/docs">Swagger</a> while the server is running. Use synthetic questions only. Press Ctrl+C to stop it.</p>
+<ul>
+<li><a href="R1_12_EMBEDDINGS.html">Hosted embeddings lesson</a></li>
+<li><a href="R1_11_CHUNKING.html">Intelligent chunking lesson</a></li>
+<li><a href="R1_10_EVIDENCE.html">Evidence normalization lesson</a></li>
+<li><a href="R1_08_EXTRACTION.html">Document extraction lesson</a></li>
+<li><a href="R1_07_INVENTORY.html">Recursive discovery lesson</a></li>
+<li><a href="R1_06_SOURCES.html">Folder registration and upload lesson</a></li>
+<li><a href="R1_05_MONGODB.html">MongoDB lesson</a> · <a href="CHECKLIST.md">Checklist</a></li>
+<li><a href="R1_04_API.html">FastAPI lesson</a></li>
+<li><a href="PHASE_3_SETUP.html">Phase 3 lesson and recovery instructions</a></li>
+<li><a href="CHECKLIST.md">Delivery checklist</a> · <a href="PROJECT_BLUEPRINT.html">Project blueprint</a></li>
+<li><a href="PHASE_2_REVIEW.html">Architecture and feasibility review</a></li>
+</ul>
+</body></html>

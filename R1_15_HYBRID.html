@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>R1-15 | Hybrid retrieval</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc}h1,h2{line-height:1.2;border-top:4px solid #10766e;padding-top:1em}h3,a{color:#075e77}article,td,th{background:white;padding:12px;margin:6px 0;border:1px solid #dae5ec;text-align:left}b{display:inline-block;color:#684513;min-width:87px}.done b{color:#096244}.done{border-left:4px solid #10766e}table{width:100%}code{background:#e3edf4;padding:2px}body{overflow-wrap:anywhere}</style><body>
-<a href="R1_15_HYBRID.md">Markdown source</a> · <a href="CHECKLIST.html">Checklist</a>
+<a href="CHECKLIST.md">Checklist</a>
 <h1 id="r1-15-hybrid-retrieval">R1-15 | Hybrid retrieval</h1>
 <p><strong>Offline comparison verified · Local MongoDB · Simulated vectors · ₹0 · Zero Gemini calls</strong></p>
-<p><a href="CHECKLIST.html">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-15">Blueprint</a> · <a href="R1_14_RETRIEVAL.html">R1-14</a> · <a href="R1_15_RESULTS.json">Saved rankings and timings</a></p>
+<p><a href="CHECKLIST.md">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-15">Blueprint</a> · <a href="R1_14_RETRIEVAL.html">R1-14</a> · <a href="R1_15_RESULTS.json">Saved rankings and timings</a></p>
 <h2 id="1-decide-what-we-want-to-learn">1. Decide what we want to learn</h2>
 <p>Does combining keyword and semantic search help a reader reach the right evidence faster? On four fictional Northstar queries, routing exact field names to keyword search and prose to vectors produced the same top five as vector-first fusion at about half the median local latency. This is the provisional default in <a href="knowledgeiq/hybrid.py">hybrid.py</a>.</p>
 <p>The comparison used real MongoDB Search and Vector Search on Docker. Passage and question directions were hand-assigned. These measurements test ranking behavior under controlled inputs. They cannot establish model quality, hosted latency or a production winner.</p>
