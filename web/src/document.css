@@ -1,0 +1,104 @@
+dialog {
+  width: min(780px, 95vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 18px;
+  color: #192f31;
+  box-shadow: 0 20px 65px #102c3433;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #08272585;
+}
+.bar,
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bar button {
+  font-size: 26px;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+}
+h2 {
+  margin: 0;
+  font-size: 21px;
+}
+blockquote {
+  margin: 18px 0;
+  border-left: 3px solid #168270;
+  padding: 9px 16px;
+  background: #eff8f4;
+}
+.paper {
+  position: relative;
+  border: 1px solid #d8e6e1;
+}
+canvas {
+  width: 100%;
+  display: block;
+}
+.highlight {
+  position: absolute;
+  background: #ffd452;
+  mix-blend-mode: multiply;
+  outline: 2px solid #ffd452;
+  border-radius: 2px;
+}
+nav {
+  margin-top: 14px;
+  font-size: 14px;
+}
+nav button,
+.back {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #eef7f3;
+}
+.back {
+  display: block;
+  margin: 8px auto 0;
+}
+.lines {
+  max-height: 48vh;
+  overflow: auto;
+  border: 1px solid #d8e6e1;
+  border-radius: 12px;
+  padding: 9px 0;
+}
+.lines div {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  padding: 4px 12px 4px 0;
+  white-space: pre-wrap;
+}
+.lines small {
+  text-align: right;
+  border-right: 1px solid #dae5e0;
+  padding-right: 9px;
+}
+.selected {
+  background: #fffae5;
+}
+mark {
+  background: #ffe391;
+  color: #302b20;
+}
+@media (max-width: 600px) {
+  dialog {
+    padding: 14px;
+  }
+  nav {
+    font-size: 13px;
+  }
+  .lines div {
+    grid-template-columns: 30px 1fr;
+    gap: 6px;
+  }
+}

@@ -21,6 +21,16 @@ export interface Claim {
   chunk_id: string;
   spans: { location: Location }[];
 }
+export interface Citation {
+  claim: Claim;
+  location: Location;
+  demo: boolean;
+}
+export const documents = {
+  manual: { name: 'manual.md', version: 'd485f0306b19275656a361c77467530222e379919b6e60cf21ad1b94c4d73d2e' },
+  guide: { name: 'review.pdf', version: 'a4beea8231ec36511726b4f8754bcda000ffc3512693797b48799f49b7312a8f' },
+};
+
 export interface Answer {
   status: 'supported' | 'partial' | 'insufficient';
   claims: Claim[];
@@ -31,22 +41,24 @@ export interface Answer {
 
 const folders: Source[] = [
   { source_id: 'training', title: 'Training videos', kind: 'folder', file: 'training.vtt' },
-  { source_id: 'manual', title: 'Policy manuals', kind: 'folder', file: 'manual.md' },
+  { source_id: 'manual', title: 'Policy manuals', kind: 'folder', file: 'manual.md · review.pdf' },
 ];
 export const examples = [
   'Who reviews eligibility and which exceptions apply?',
   'When does the reviewer check eligibility?',
   'Where do I log the reason for review?',
   'What should I open to check exceptions?',
+  'Which queue and code apply to cancellation?',
 ];
 
 function excerpt(source_id: string, text: string, location: Location): Claim {
   const folder = folders.find((f) => f.source_id === source_id)!;
+  const doc = location.page ? documents.guide : documents.manual;
   return {
     source_id,
-    document_id: folder.file!,
+    document_id: source_id === 'manual' ? doc.name : folder.file!,
     text,
-    version: 'demo',
+    version: source_id === 'manual' ? doc.version : 'demo',
     chunk_id: 'demo',
     spans: [{ location }],
   };
@@ -76,8 +88,10 @@ function sample(question: string, selected: string[]): Answer {
     start_ms: 10000,
     end_ms: 15000,
   });
+  const cancellation = excerpt('manual', 'Cancellation Policy NR-50', { page: 2 });
   const index = examples.findIndex((q) => q.toLowerCase() === question.toLowerCase());
-  const expected = [[reviewer, ...exceptions], [reviewer], [reason], [manualCue]][index] ?? [];
+  const expected =
+    [[reviewer, ...exceptions], [reviewer], [reason], [manualCue], [cancellation]][index] ?? [];
   const claims = expected.filter((c) => selected.includes(c.source_id));
   const missing = expected.filter((c) => !selected.includes(c.source_id));
   return {

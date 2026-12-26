@@ -28,7 +28,7 @@ async function workspace(t, api, width = 1280) {
       return route.abort();
     }
     const name = url.pathname.slice(1) || 'index.html';
-    if (!/^[\w.-]+\.(html|css|js|mp4|vtt)$/.test(name)) return route.abort();
+    if (!/^[\w.-]+\.(html|css|js|mp4|vtt|mjs|pdf|md)$/.test(name)) return route.abort();
     // Serve byte ranges just like a seekable HTTP media server.
     if (name === 'training.mp4') {
       const bytes = await readFile(resolve('dist/web/browser', name));
@@ -124,6 +124,11 @@ test('API scope, failed request, retry, citation, denied access', async (t) => {
     requests,
     [1, 2].map(() => ({ question: 'Which guide?', source_ids: ['alpha'] })),
   );
+  await p.getByRole('button', { name: /Page 3/ }).click();
+  await p.getByText(/Document unavailable/).waitFor();
+  assert.equal(await p.locator('blockquote').innerText(), 'Verified sample');
+  await p.keyboard.press('Escape');
+  await p.locator('dialog').waitFor({ state: 'detached' });
   await ask(p);
   await p.getByText(/Library unavailable/).waitFor();
   assert.equal(await p.locator('article').count(), 0);
@@ -198,4 +203,49 @@ test('missing video leaves citation readable on mobile', async (t) => {
   await p.getByText(/Video unavailable/).waitFor();
   await p.locator('blockquote').filter({ hasText: 'reviewer' }).waitFor();
   assert.ok(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth));
+});
+
+test('opens the cited PDF page, highlights the matching row and returns from another page', async (t) => {
+  const p = await workspace(t);
+  await p.getByText('Which queue and code apply to cancellation?').click();
+  await p.getByRole('button', { name: /review.pdf/ }).click();
+  await p.getByText('Page 2 of 3').waitFor();
+  assert.equal(await p.locator('.highlight').count(), 3);
+  assert.ok(await p.locator('canvas').evaluate((c) => c.width > 0 && c.height > 0));
+  await p.getByText('Previous').click();
+  await p.getByText('Page 1 of 3').waitFor();
+  assert.equal(await p.locator('.highlight').count(), 0);
+  await p.getByText('Return to cited page').click();
+  await p.getByText('Page 2 of 3').waitFor();
+  await p.keyboard.press('Escape');
+  await p.locator('dialog').waitFor({ state: 'detached' });
+});
+
+test('manual highlights just the cited quote on line 12 on mobile', async (t) => {
+  const p = await workspace(t, null, 375);
+  await p.getByText('Where do I log the reason for review?').click();
+  await p.getByRole('button', { name: /Lines 10–12/ }).click();
+  await p.locator('mark').waitFor();
+  assert.equal(await p.locator('.selected small').innerText(), '12');
+  assert.equal(await p.locator('mark').innerText(), 'Record the reason under NW_REVIEW_REASON.');
+  assert.ok(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth));
+  await p.getByRole('button', { name: 'Close document' }).click();
+  await p.locator('dialog').waitFor({ state: 'detached' });
+});
+
+test('changed manual and missing PDF fall back to the original excerpt', async (t) => {
+  const p = await workspace(t);
+  await p.route('**/manual.md', (r) => r.fulfill({ body: 'Changed document' }));
+  await p.route('**/review.pdf', (r) => r.fulfill({ status: 404 }));
+  await p.locator('.example').first().click();
+  await p.getByRole('button', { name: /Lines 5–9/ }).click();
+  await p.getByText(/Document unavailable/).waitFor();
+  await p.locator('blockquote').filter({ hasText: 'identity mismatch' }).waitFor();
+  assert.equal(await p.locator('mark').count(), 0);
+  await p.keyboard.press('Escape');
+  await p.getByRole('button', { name: 'New chat' }).click();
+  await p.getByText('Which queue and code apply to cancellation?').click();
+  await p.getByRole('button', { name: /review.pdf/ }).click();
+  await p.getByText(/Document unavailable/).waitFor();
+  await p.locator('blockquote').filter({ hasText: 'NR-50' }).waitFor();
 });

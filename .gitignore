@@ -15,3 +15,5 @@ __pycache__/
 /web/dist/
 /web/.angular/
 /web/public/training.vtt
+/web/public/review.pdf
+/web/public/manual.md

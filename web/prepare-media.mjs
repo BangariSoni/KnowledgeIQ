@@ -1,4 +1,8 @@
-// Copy only the approved public caption file into the Angular build boundary.
-import { copyFile } from 'node:fs/promises';
+// Publish only the allowlisted fictional examples. Keep manual versions consistent across checkout platforms.
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 
-await copyFile('../samples/eligibility/library/shared/training.vtt', 'public/training.vtt');
+const shared = '../samples/eligibility/library/shared/';
+await copyFile(shared + 'training.vtt', 'public/training.vtt');
+await copyFile('../samples/feasibility/review.pdf', 'public/review.pdf');
+const text = await readFile(shared + 'manual.md', 'utf8');
+await writeFile('public/manual.md', text.replaceAll('\r\n', '\n'));

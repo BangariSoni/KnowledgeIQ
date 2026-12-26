@@ -34,6 +34,21 @@
                 "glob": "training.vtt",
                 "input": "public",
                 "output": "/"
+              },
+              {
+                "glob": "review.pdf",
+                "input": "public",
+                "output": "/"
+              },
+              {
+                "glob": "manual.md",
+                "input": "public",
+                "output": "/"
+              },
+              {
+                "glob": "pdf.worker.min.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "/"
               }
             ]
           }

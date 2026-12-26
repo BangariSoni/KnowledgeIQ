@@ -9,13 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Claim, Location, clock, cite } from './library';
-
-export interface Playback {
-  claim: Claim;
-  location: Location;
-  demo: boolean;
-}
+import { Citation, clock, cite } from './library';
 
 @Component({
   selector: 'kiq-player',
@@ -23,7 +17,7 @@ export interface Playback {
   styleUrl: './player.css',
 })
 export class Player implements AfterViewInit, OnDestroy {
-  readonly target = input.required<Playback>();
+  readonly target = input.required<Citation>();
   readonly dismissed = output<void>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');

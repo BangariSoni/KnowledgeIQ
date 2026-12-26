@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { Answer, cite, examples, Library, Source } from './library';
+import { Answer, Citation, cite, examples, Library, Source } from './library';
 
-import { Playback, Player } from './player';
+import { DocumentViewer } from './document';
+import { Player } from './player';
 
 interface Turn {
   question: string;
@@ -10,9 +11,14 @@ interface Turn {
   failed?: boolean;
 }
 
-@Component({ selector: 'kiq-root', standalone: true, imports: [Player], templateUrl: './workspace.html' })
+@Component({
+  selector: 'kiq-root',
+  standalone: true,
+  imports: [Player, DocumentViewer],
+  templateUrl: './workspace.html',
+})
 class Workspace {
-  readonly playback = signal<Playback | null>(null);
+  readonly citation = signal<Citation | null>(null);
   readonly library = inject(Library);
   readonly examples = examples;
   readonly cite = cite;
@@ -29,7 +35,7 @@ class Workspace {
   }
 
   reset() {
-    this.playback.set(null);
+    this.citation.set(null);
     this.pending?.abort();
     this.turns.set([]);
     this.busy.set(false);

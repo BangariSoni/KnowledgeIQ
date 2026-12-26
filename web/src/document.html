@@ -1,0 +1,48 @@
+<dialog #dialog aria-labelledby="document-title" (close)="dismissed.emit()">
+  <div class="bar">
+    <div>
+      <small>Source document · {{cite(target().location)}}</small>
+      <h2 id="document-title">{{target().claim.document_id}}</h2>
+    </div>
+    <button aria-label="Close document" (click)="dialog.close()">×</button>
+  </div>
+  <blockquote>{{target().claim.text}}</blockquote>
+  @if(status()==='loading'){
+  <p role="status">Opening source…</p>
+  } @if(status()==='unavailable'){
+  <p role="alert">Document unavailable or changed. Use the cited excerpt and location above.</p>
+  }
+  <div class="paper" [hidden]="status()!=='ready' || !page()">
+    <canvas #paper [attr.aria-label]="'PDF page '+page()"></canvas>
+    @for(box of boxes();track $index){
+    <span
+      class="highlight"
+      aria-hidden="true"
+      [style.top.%]="box.top"
+      [style.left.%]="box.left"
+      [style.width.%]="box.width"
+      [style.height.%]="box.height"
+    ></span>
+    }
+  </div>
+  @if(status()==='ready' && page()){ @if(page()===target().location.page && !boxes().length){
+  <p role="status">Exact highlight unavailable. Check the excerpt above.</p>
+  }
+  <nav aria-label="PDF navigation">
+    <button [disabled]="page()<=1" (click)="navigate(page()-1)">Previous</button>
+    <strong aria-live="polite">Page {{page()}} of {{total()}}</strong>
+    <button [disabled]="page()>=total()" (click)="navigate(page()+1)">Next</button>
+  </nav>
+  @if(page()!==target().location.page){<button class="back" (click)="navigate(target().location.page!)">
+    Return to cited page</button
+  >} } @if(lines().length){
+  <div class="lines" tabindex="0" aria-label="Numbered source lines">
+    @for(line of lines();track line.number){
+    <div [class.selected]="line.match">
+      <small>{{line.number}}</small
+      ><span>{{line.before}}@if(line.match){<mark>{{line.match}}</mark>}{{line.after}}</span>
+    </div>
+    }
+  </div>
+  }
+</dialog>

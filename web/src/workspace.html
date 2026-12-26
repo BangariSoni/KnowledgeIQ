@@ -93,11 +93,11 @@
         <div>
           @for (span of claim.spans; track $index) {
           @if (span.location.start_ms != null) {
-            <button class="cite" (click)="playback.set({claim,location:span.location,demo:library.demo})">
+            <button class="cite" (click)="citation.set({claim,location:span.location,demo:library.demo})">
               ▶ {{claim.document_id}} · {{cite(span.location)}}
             </button>
           } @else {
-          <span class="cite">{{claim.document_id}} · {{cite(span.location)}}</span> }
+          <button class="cite" (click)="citation.set({claim,location:span.location,demo:library.demo})">{{claim.document_id}} · {{cite(span.location)}} ↗</button> }
           }
         </div>
       </article>
@@ -132,6 +132,10 @@
   </footer>
 </main>
 
-@if (playback(); as target) {
-  <kiq-player [target]="target" (dismissed)="playback.set(null)" />
+@if (citation(); as target) {
+  @if(target.location.start_ms != null){
+  <kiq-player [target]="target" (dismissed)="citation.set(null)" />
+  } @else {
+  <kiq-document [target]="target" (dismissed)="citation.set(null)" />
+  }
 }
