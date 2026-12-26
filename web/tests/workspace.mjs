@@ -1,0 +1,137 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { resolve } from 'node:path';
+
+let browser;
+before(async () => {
+  browser = await chromium.launch({ channel: 'chrome', headless: true });
+});
+after(async () => {
+  await browser?.close();
+});
+
+async function workspace(t, api, width = 1280) {
+  const page = await browser.newPage({ viewport: { width, height: 800 } });
+  t.after(() => page.close());
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  t.after(() => assert.deepEqual(errors, []));
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.host !== 'localhost') return route.abort();
+    if (url.pathname.startsWith('/api/')) {
+      if (api) return api(route, url.pathname);
+      errors.push('Unexpected demo request');
+      return route.abort();
+    }
+    const name = url.pathname.slice(1) || 'index.html';
+    if (!/^[\w.-]+\.(html|css|js)$/.test(name)) return route.abort();
+    await route.fulfill({ path: resolve('dist/web/browser', name) });
+  });
+  await page.goto('http://localhost/' + (api ? '?mode=api' : ''));
+  return page;
+}
+
+test('demo handles scoped claims, clearing, no selection and mobile reflow', async (t) => {
+  const p = await workspace(t, null, 375);
+  await p.locator('.example').first().click();
+  await p.getByText(/00:04–00:10/).waitFor();
+  assert.equal(await p.locator('article').count(), 3);
+  await p.getByLabel(/Policy manuals/).uncheck();
+  await p.locator('.example').first().waitFor();
+  assert.equal(await p.locator('article').count(), 0);
+  await p.locator('.example').first().click();
+  await p.getByText(/Partial answer/).waitFor();
+  assert.equal(await p.locator('article').count(), 1);
+  await p.getByLabel(/Training videos/).uncheck();
+  await p.getByText(/Select 1–20/).waitFor();
+  assert.ok(await p.getByRole('textbox').isDisabled());
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test('library loading, outage, retry and empty state', async (t) => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  let failed = false;
+  const p = await workspace(t, async (r) => {
+    await gate;
+    if (failed) return r.fulfill({ json: { sources: [] } });
+    failed = true;
+    return r.fulfill({ status: 503 });
+  });
+  await p.getByText(/Loading your library/).waitFor();
+  release();
+  await p.getByText('Try again').click();
+  await p.getByText(/No folders available/).waitFor();
+});
+
+const sources = ['alpha', 'beta'].map((source_id) => ({ source_id, kind: 'folder' }));
+const answer = {
+  status: 'supported',
+  simulated: true,
+  missing: [],
+  claims: [
+    {
+      source_id: 'alpha',
+      document_id: 'guide',
+      version: '1',
+      chunk_id: 'one',
+      text: 'Verified sample',
+      spans: [{ location: { page: 3 } }],
+    },
+  ],
+};
+async function ask(p) {
+  await p.getByRole('textbox').fill('Which guide?');
+  await p.getByRole('textbox').press('Enter');
+}
+
+test('API scope, failed request, retry, citation, denied access', async (t) => {
+  const requests = [];
+  const p = await workspace(t, (r, path) => {
+    if (path.endsWith('/sources')) return r.fulfill({ json: { sources } });
+    requests.push(r.request().postDataJSON());
+    if (requests.length === 1) return r.fulfill({ status: 503 });
+    if (requests.length === 2) return r.fulfill({ json: answer });
+    return r.fulfill({ status: 403 });
+  });
+  await p.getByLabel(/beta/).uncheck();
+  await ask(p);
+  await p.getByText('Retry').click();
+  await p.getByText(/Page 3/).waitFor();
+  assert.deepEqual(
+    requests,
+    [1, 2].map(() => ({ question: 'Which guide?', source_ids: ['alpha'] })),
+  );
+  await ask(p);
+  await p.getByText(/Library unavailable/).waitFor();
+  assert.equal(await p.locator('article').count(), 0);
+});
+
+test('stale and out-of-scope answers never render', async (t) => {
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  let calls = 0;
+  const p = await workspace(t, async (r, path) => {
+    if (path.endsWith('/sources')) return r.fulfill({ json: { sources } });
+    if (++calls === 1) await gate;
+    await r.fulfill({ json: answer });
+  });
+  await ask(p);
+  await p.getByText(/Checking selected/).waitFor();
+  await p.getByLabel(/alpha/).uncheck();
+  release();
+  await ask(p);
+  await p.getByText('Retry').waitFor();
+  assert.equal(await p.locator('article').count(), 0);
+});
+test('unknown demo question abstains and new chat restores examples', async (t) => {
+  const p = await workspace(t);
+  await ask(p);
+  await p.getByText(/No matching example/).waitFor();
+  assert.equal(await p.locator('article').count(), 0);
+  await p.getByRole('button', { name: 'New chat' }).click();
+  await p.getByText('Try a Northstar example').waitFor();
+});

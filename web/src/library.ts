@@ -1,0 +1,160 @@
+import { Injectable } from '@angular/core';
+
+export interface Source {
+  source_id: string;
+  kind: string;
+  title?: string;
+  file?: string;
+}
+export interface Location {
+  page?: number;
+  line_start?: number;
+  line_end?: number;
+  start_ms?: number;
+  end_ms?: number;
+}
+export interface Claim {
+  text: string;
+  source_id: string;
+  document_id: string;
+  version: string;
+  chunk_id: string;
+  spans: { location: Location }[];
+}
+export interface Answer {
+  status: 'supported' | 'partial' | 'insufficient';
+  claims: Claim[];
+  message: string;
+  missing: string[];
+  simulated: boolean;
+}
+
+const folders: Source[] = [
+  { source_id: 'training', title: 'Training videos', kind: 'folder', file: 'training.vtt' },
+  { source_id: 'manual', title: 'Policy manuals', kind: 'folder', file: 'manual.md' },
+];
+export const examples = [
+  'Who reviews eligibility and which exceptions apply?',
+  'When does the reviewer check eligibility?',
+  'Where do I log the reason for review?',
+];
+
+function excerpt(source_id: string, text: string, location: Location): Claim {
+  const folder = folders.find((f) => f.source_id === source_id)!;
+  return {
+    source_id,
+    document_id: folder.file!,
+    text,
+    version: 'demo',
+    chunk_id: 'demo',
+    spans: [{ location }],
+  };
+}
+
+// Scripted Northstar examples only. Unknown questions never generate guessed answers.
+function sample(question: string, selected: string[]): Answer {
+  const reviewer = excerpt('training', 'The renewal reviewer checks eligibility before the offer goes out.', {
+    start_ms: 4000,
+    end_ms: 10000,
+  });
+  const exceptions = [
+    excerpt('manual', 'An unresolved identity mismatch requires manual review.', {
+      line_start: 5,
+      line_end: 9,
+    }),
+    excerpt('manual', 'A pending cancellation request requires manual review.', {
+      line_start: 10,
+      line_end: 12,
+    }),
+  ];
+  const reason = excerpt('manual', 'Record the reason under NW_REVIEW_REASON.', {
+    line_start: 10,
+    line_end: 12,
+  });
+  const index = examples.findIndex((q) => q.toLowerCase() === question.toLowerCase());
+  const expected = [[reviewer, ...exceptions], [reviewer], [reason]][index] ?? [];
+  const claims = expected.filter((c) => selected.includes(c.source_id));
+  const missing = expected.filter((c) => !selected.includes(c.source_id));
+  return {
+    simulated: true,
+    claims,
+    status: !claims.length ? 'insufficient' : missing.length ? 'partial' : 'supported',
+    message: claims.length
+      ? ''
+      : 'No matching example in your selection. Try a suggested question or change folders.',
+    missing: [
+      ...new Set(
+        missing.map((c) => (c.source_id === 'training' ? 'Reviewer details' : 'Eligibility exceptions')),
+      ),
+    ],
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class Library {
+  readonly demo = new URLSearchParams(location.search).get('mode') !== 'api';
+
+  private async read(path: string, signal: AbortSignal, body?: object) {
+    const response = await fetch('/api/v1/' + path, {
+      method: body ? 'POST' : 'GET',
+      signal,
+      cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  }
+
+  async list(signal: AbortSignal): Promise<Source[]> {
+    if (this.demo) return folders;
+    const { sources } = await this.read('sources', signal);
+    if (
+      !Array.isArray(sources) ||
+      sources.some((s) => typeof s?.source_id !== 'string' || !s.source_id) ||
+      new Set(sources.map((s) => s.source_id)).size !== sources.length
+    )
+      throw new Error('Invalid library');
+    return sources;
+  }
+
+  async ask(question: string, source_ids: string[], signal: AbortSignal): Promise<Answer> {
+    if (this.demo) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return sample(question, source_ids);
+    }
+    const result: Answer = await this.read('answers', signal, { question, source_ids });
+    if (
+      !['supported', 'partial', 'insufficient'].includes(result.status) ||
+      !Array.isArray(result.claims) ||
+      !Array.isArray(result.missing) ||
+      typeof result.simulated !== 'boolean' ||
+      (result.status === 'insufficient') !== (result.claims.length === 0) ||
+      result.claims.some(
+        (c) =>
+          !source_ids.includes(c.source_id) ||
+          !c.version ||
+          !c.chunk_id ||
+          !c.text ||
+          !c.document_id ||
+          !Array.isArray(c.spans) ||
+          !c.spans.length ||
+          c.spans.some((s) => !s.location),
+      )
+    )
+      throw new Error('Invalid response');
+    return result;
+  }
+}
+
+function clock(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  return [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+export function cite(p: Location): string {
+  if (p.start_ms != null && p.end_ms != null) return clock(p.start_ms) + '–' + clock(p.end_ms);
+  if (p.page != null) return 'Page ' + p.page;
+  if (p.line_start != null)
+    return p.line_start === p.line_end ? 'Line ' + p.line_start : 'Lines ' + p.line_start + '–' + p.line_end;
+  return 'Location unavailable';
+}

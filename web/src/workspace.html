@@ -1,0 +1,128 @@
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 32 32">
+    <path d="M4 4v22l11 4V9zM28 4v22l-11 4V9z" fill="currentColor" stroke="none" />
+    <path d="m10 2 6 3 6-3" />
+  </symbol>
+  <symbol id="folder" viewBox="0 0 24 24">
+    <path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18" />
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+</svg>
+<aside>
+  <div class="brand">
+    <svg><use href="#mark" /></svg>KnowledgeIQ
+  </div>
+  <button class="new" (click)="reset()">
+    <svg><use href="#plus" /></svg>New chat
+  </button>
+  <div class="row">
+    <strong>Source library</strong><small>{{selected().length}} / {{sources().length}}</small>
+  </div>
+  @for (source of sources(); track source.source_id) {
+  <label [class.active]="selected().includes(source.source_id)">
+    <svg><use href="#folder" /></svg>
+    <span>{{source.title || source.source_id}}<small>{{source.file || source.kind}}</small></span>
+    <input
+      type="checkbox"
+      [checked]="selected().includes(source.source_id)"
+      (change)="toggle(source.source_id)"
+    />
+  </label>
+  } @if (sources().length) {
+  <p class="hint">Changing folders starts a new chat.</p>
+  }
+  <button class="refresh" (click)="load()" [disabled]="state()==='loading'">↻ &nbsp; Refresh library</button>
+</aside>
+<main>
+  <header>Ask your library <span class="mode">{{library.demo ? 'Offline demo' : 'API mode'}}</span></header>
+  <section aria-live="polite" aria-label="Conversation">
+    @if (state()==='loading') {
+    <p class="notice" role="status">Loading your library…</p>
+    } @else if (state()==='error') {
+    <div class="notice" role="alert">
+      Library unavailable. Check your access or connection.<br /><button (click)="load()">Try again</button>
+    </div>
+    } @else if (!sources().length) {
+    <p class="notice">No folders available. Refresh after a source is registered.</p>
+    } @else if (!selected().length || selected().length>20) {
+    <p class="notice">Select 1–20 folders to ask a question.</p>
+    } @else if (!turns().length) {
+    <div class="welcome">
+      <svg class="art" viewBox="0 0 170 104" aria-hidden="true">
+        <ellipse cx="84" cy="92" rx="60" ry="6" fill="#e2ede8" stroke="none" />
+        <g transform="rotate(-12 65 55)" stroke="#177e71">
+          <rect x="36" y="11" width="56" height="74" rx="7" fill="#e2f7ed" />
+          <path d="M48 26h19m-19 10h32M48 46h32m-32 10h20" />
+        </g>
+        <g transform="rotate(8 105 60)" stroke="#105b55">
+          <rect x="72" y="36" width="66" height="50" rx="8" fill="#178579" />
+          <path d="M100 49v18l15-9z" stroke="none" fill="white" />
+          <path d="M82 76h46" stroke="#ade3d6" />
+        </g>
+        <path d="M122 7q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12" fill="#efb956" stroke="#cf943a" />
+        <path d="M16 48v10m-5-5h10m132 9v8m-4-4h8" stroke="#39877b" />
+      </svg>
+      <h1>What would you like to know?</h1>
+      <p>Ask a question and trace each answer to its source.</p>
+      @if (library.demo) {
+      <div class="eyebrow">Try a Northstar example</div>
+      @for (q of examples; track q) {
+      <button class="example" (click)="ask(q)">
+        {{q}}<svg><use href="#arrow" /></svg>
+      </button>
+      } }
+    </div>
+    } @else {
+    <div class="thread">
+      @for (turn of turns(); track $index; let last = $last) {
+      <p class="question">{{turn.question}}</p>
+      @if (turn.failed) {
+      <div role="alert">
+        Answer unavailable. @if(last){<button (click)="ask(turn.question,true)">Retry</button>}
+      </div>
+      } @else if (turn.answer; as a) {
+      <strong class="answer"
+        ><svg><use href="#mark" /></svg>KnowledgeIQ @if(a.simulated){<small>Simulated</small>}
+      </strong>
+      @if (a.status==='insufficient') {
+      <p>{{a.message || 'Insufficient evidence in the selected folders.'}}</p>
+      } @for (claim of a.claims; track $index) {
+      <article>
+        {{claim.text}}
+        <div>
+          @for (span of claim.spans; track $index) {
+          <span class="cite">{{claim.document_id}} · {{cite(span.location)}}</span>
+          }
+        </div>
+      </article>
+      } @if (a.status==='partial') {
+      <p class="partial">Partial answer · Missing {{a.missing.join(', ') || 'supporting details'}}</p>
+      } } @else {
+      <p role="status">Checking selected folders…</p>
+      } }
+      <div id="bottom"></div>
+    </div>
+    }
+  </section>
+  <footer>
+    <form (submit)="$event.preventDefault(); ask(draft())">
+      <input
+        #query
+        aria-label="Question"
+        placeholder="Ask about your selected folders…"
+        maxlength="2000"
+        [value]="draft()"
+        (input)="draft.set(query.value)"
+        [disabled]="!selected().length || selected().length>20 || busy()"
+      />
+      <button aria-label="Send question" [disabled]="!draft().trim() || busy() || !selected().length">
+        <svg><use href="#arrow" /></svg>
+      </button>
+    </form>
+    <small
+      >{{library.demo ? 'Scripted examples only · No AI requests' : 'Check cited sources before relying on an
+      answer.'}}</small
+    >
+  </footer>
+</main>

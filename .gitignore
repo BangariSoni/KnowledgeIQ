@@ -10,3 +10,7 @@ __pycache__/
 /.local-uploads/
 .ruff_cache/
 *.py[cod]
+
+/web/node_modules/
+/web/dist/
+/web/.angular/
