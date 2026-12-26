@@ -63,7 +63,7 @@ class AnswerTests(unittest.TestCase):  # Synthetic records only.
 
     # Preserve partial coverage and explicit abstention.
     def test_coverage(self):  # Do not inflate a partial answer.
-        self.select.return_value = json.dumps(dict(status="partial", ids=["E2"]))  # Partial support.
+        self.select.return_value = json.dumps(dict(status="partial", ids=["E1"]))  # Partial support.
         self.assertEqual(self.answer().status, "partial")  # Coverage survives.
         self.select.return_value = json.dumps(dict(status="insufficient", ids=[]))  # Explicit abstention.
         self.assertFalse(self.answer().claims)  # No evidence emitted.
@@ -97,6 +97,49 @@ class AnswerTests(unittest.TestCase):  # Synthetic records only.
         huge = replace(self.hit, chunk=replace(self.hit.chunk, text="x" * 501))  # No safe sentence.
         self.assertFalse(excerpts([huge]))  # Skip the oversized input.
         self.assertLessEqual(len(excerpts([self.hit] * 50)), 30)  # Cap the count.
+
+    # A valid ID alone must never establish that a passage answers this question.
+    def test_unrelated(self):  # Include a valid but irrelevant partial selection.
+        self.select.return_value = json.dumps(dict(status="partial", ids=["E2"]))  # A count cannot name the queue.
+        self.assertEqual(self.answer().status, "insufficient")  # Reject even partial overclaims.
+        for question in ("What is the capital of Spain?", "How many queue items?", "Which queue B?"):  # Distractors.
+            result = self.service.answer(question, self.scope.sources)  # Same genuine selection for all three.
+            self.assertEqual(result.status, "insufficient")  # Refuse.
+            self.assertTrue(result.message)  # Explain the limitation.
+            self.assertEqual(result.claims, [])  # No citation leakage.
+
+    # Preserve supported details and name the missing clause even when the provider overclaims.
+    def test_partial_question(self):  # Structured coverage.
+        self.select.return_value = json.dumps(dict(status="supported", ids=["E1", "E2"]))  # Extra unrelated hit.
+        result = self.service.answer("Which queue and what fee?", self.scope.sources)  # Two distinct requests.
+        self.assertEqual(result.status, "partial")  # Server downgrades the selector.
+        self.assertEqual(result.missing, ("what fee",))  # Identify the gap.
+        self.assertEqual([c.text for c in result.claims], ["Use queue A."])  # Exclude unrelated facts.
+
+    # Numbers must be supported in the selected sentence, even with a matching subject.
+    def test_numeric(self):  # Use the real stored quote.
+        self.select.return_value = json.dumps(dict(status="supported", ids=["E2"]))  # Check 15 items.
+        for question in ("Check 50 items?", "Check 5 items?"):  # Digit substitution or substring.
+            self.assertFalse(self.service.answer(question, self.scope.sources).claims)  # No unsupported number.
+        self.assertTrue(self.service.answer("How many items?", self.scope.sources).claims)  # Positive control.
+
+    # Reject invalid source locations before sending any data.
+    def test_bad_location(self):  # A citation needs a complete range.
+        original = self.hit.chunk.spans[0]  # Original line coordinates.
+        bad = replace(original, location=replace(original.location, line_end=None))  # Drop one boundary.
+        chunk = replace(self.hit.chunk, spans=(bad,))  # Broken stored record.
+        self.store.semantic.return_value = [replace(self.hit, chunk=chunk)]  # Simulated corrupt hit.
+        self.assertFalse(self.answer().claims)  # No misleading reference.
+        self.select.assert_not_called()  # No submission.
+
+    # A named draft sponsor does not identify the approver.
+    def test_sponsor(self):  # Q03 hard negative.
+        batch = normalize(self.scope, "shared", "memo", "staff", ".txt", b"The sponsor is the workflow team.")  # Draft.
+        chunk = next(iter(chunk_evidence(batch, self.scope, batch.origin)))  # Real excerpt and spans.
+        self.store.semantic.return_value = [Hit(chunk, 1.0, "r2")]  # Maximum similarity.
+        self.access.return_value = (self.scope, [batch.origin])  # Current version.
+        result = self.service.answer("Who approved the third one?", self.scope.sources)  # No approver named.
+        self.assertEqual(result.status, "insufficient")  # Do not promote the sponsor.
 
     # Default deployments stay unavailable until trusted authentication and services are wired.
     def test_http(self):  # Verify selection, trace IDs and error envelopes.

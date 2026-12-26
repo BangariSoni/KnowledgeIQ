@@ -56,6 +56,17 @@ def verify(client: MongoClient) -> None:  # Local disposable instance only.
         for claim in claims:  # Public sample data only.
             print(claim["document_id"], claim["text"])  # Show the actual assembled response.
 
+        # Keep the same high-ranking Q01 passages and scripted selection for unsupported requests.
+        for query in ("How much is the renewal fee?", "What is the capital of Spain?"):  # Q07 and unrelated.
+            retry = EmbeddingRun(FixedQuery(query, QUERIES["Q01"]), origins[0], max_requests=1)  # Same direction.
+            control = AnswerService(store, lambda: (scope, origins), retry, choose)  # Reuse overconfident selector.
+            app.state.answer_resolver = lambda request: control  # Isolated request only.
+            denied = api.post("/api/v1/answers", json=dict(body, question=query))  # Same trusted scope.
+            require(denied.status_code == 200)  # No provider or storage outage.
+            refusal = denied.json()  # Inspect the public response.
+            require(refusal["status"] == "insufficient" and not refusal["claims"])  # No misleading citation.
+        print("PASS missing fee and unrelated question rejected despite valid IDs")  # Independent evidence checks.
+
 
 if __name__ == "__main__":  # No import-time connections.
     raise SystemExit(local_check(verify))  # Require a local port.
