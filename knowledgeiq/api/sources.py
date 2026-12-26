@@ -12,6 +12,7 @@ from knowledgeiq.chunking import Chunk, ChunkConfig, chunk_evidence  # Preview s
 from knowledgeiq.evidence import Evidence, Gap  # Return typed passage and gap records.
 from knowledgeiq.extraction import Section  # Describe the document preview.
 from knowledgeiq.inventory import Inventory  # Describe the read-only folder preview.
+from knowledgeiq.jobs import Jobs  # Queue saved uploads.
 from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
 from knowledgeiq.storage.catalog import DATABASE  # Use the development catalog.
 from knowledgeiq.storage.client import available  # Require prior database setup.
@@ -45,7 +46,8 @@ class Registration(TracedResponse):  # Confirm the accepted reference.
     source: Source  # Expose only the public projection.
 
 
-class Receipt(TracedResponse):  # A receipt is not an indexing job.
+class Receipt(TracedResponse):  # Track storage and processing separately.
+    job_id: str  # Poll asynchronous processing.
     document_id: str  # Return the same ID for identical retries.
 
 
@@ -87,7 +89,7 @@ def register(request: Request, body: Selection, registry: Registry = Depends(aut
 
 # Stream a single file with a hard limit even when Content-Length is absent.
 @router.post(  # Accept raw bytes without installing a multipart parser.
-    "/documents",  # Register only until durable jobs arrive in R1-22.
+    "/documents",  # Save and enqueue one document.
     openapi_extra={"requestBody": BINARY},  # Advertise the file picker in Swagger.
 )  # No caller-provided filesystem destination.
 async def upload(  # Stream before dispatching blocking work.
@@ -95,7 +97,7 @@ async def upload(  # Stream before dispatching blocking work.
     source_id: str,  # Explicit destination alias.
     x_filename: str = Header(max_length=101),  # Use a restricted display name.
     registry: Registry = Depends(authorized),  # Authenticate before reading the file.
-) -> Receipt:  # Return registration evidence only.
+) -> Receipt:  # Return both handles.
     if source_id != "uploads":  # Reject a read-only destination before reading bytes.
         raise HTTPException(403)  # Never write into a sample folder.
     if request.headers.get("content-type") != "application/octet-stream":  # Accept one explicit wire format.
@@ -107,13 +109,14 @@ async def upload(  # Stream before dispatching blocking work.
         data.extend(chunk)  # Keep accepted bytes in order.
     try:  # Translate service failures without exposing file paths.
         identity = await run_in_threadpool(registry.save, source_id, x_filename, bytes(data))  # Store once.
+        job = await run_in_threadpool(Jobs(registry).enqueue, source_id, identity, identity)  # Retry safely.
     except ValueError as error:  # Invalid filename, encoding or signature.
         raise HTTPException(422) from error  # Return the existing validation envelope.
     except PermissionError as error:  # Require a registered destination.
         raise HTTPException(403) from error  # No implicit write access.
     except (OSError, PyMongoError) as error:  # Handle storage outages.
         raise HTTPException(503) from error  # Caller can retry the same bytes.
-    return Receipt(request_id=request.state.request_id, document_id=identity)  # Keep metadata private.
+    return Receipt(request_id=request.state.request_id, document_id=identity, job_id=job)  # Keep metadata private.
 
 
 class InventoryResponse(TracedResponse):  # Keep the trace ID alongside the scoped result.

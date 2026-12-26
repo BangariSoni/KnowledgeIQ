@@ -20,6 +20,7 @@ FORMATTED += ["tests/test_extraction.py", "tools/extract_documents.py"]  # Check
 FORMATTED += ["tests/test_evidence.py", "tools/evidence.py"]  # Check normalization and its demo.
 FORMATTED += ["tests/test_chunking.py", "tools/chunks.py"]  # Check chunk behavior and sample comparisons.
 FORMATTED += ["tests/test_embeddings.py", "tools/embeddings.py"]  # Check the offline SDK integration.
+FORMATTED += ["tests/test_jobs.py", "tools/worker.py", "tools/job_check.py"]  # Check durable jobs.
 FORMATTED += ["tests/test_conversation.py"]  # Check bounded conversation behavior.
 FORMATTED += ["tests/test_answers.py", "tools/answers.py"]  # Verify grounded selection and the offline API.
 FORMATTED += ["tests/test_hybrid.py", "tools/hybrid.py"]  # Check fusion and the local benchmark.

@@ -103,6 +103,7 @@ class SourceTests(unittest.TestCase):  # No real network or user files.
         self.db.documents.find_one.return_value = row  # Simulate the persisted record.
         second = self.api.post(UPLOAD, headers=self.headers, content=b"lesson")  # Repeat the same operation.
         self.assertEqual(second.json()["document_id"], first.json()["document_id"])  # Stable ID.
+        self.assertEqual(first.json()["job_id"], second.json()["job_id"])  # Reuse the queued upload.
         self.assertEqual(len(list(self.store.iterdir())), 1)  # No duplicate copy.
 
     # Remove the generated file if the database explicitly rejects metadata.

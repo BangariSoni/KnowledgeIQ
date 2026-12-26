@@ -15,6 +15,7 @@ from knowledgeiq.config import offline_mode  # Keep AI offline.
 from knowledgeiq.storage.client import configured_client  # Share one optional database pool.
 
 from .contracts import ApiError  # Share the documented error format.
+from .jobs import router as job_router  # Register durable job controls.
 from .routes import PREFIX, router  # Register only the agreed versioned operations.
 from .sources import router as source_router  # Register source routes separately.
 
@@ -99,6 +100,7 @@ def create_app() -> FastAPI:  # Use an application factory to avoid startup work
                 response.headers[name] = value  # Copy the selected header.
         return response  # The outer middleware adds the request ID.
 
+    app.include_router(job_router)  # Accept and track ingestion separately.
     app.include_router(source_router)  # Gate source operations behind the local token.
     app.include_router(router)  # Attach the versioned API to this instance.
     return app  # Uvicorn and the test client both use this factory.

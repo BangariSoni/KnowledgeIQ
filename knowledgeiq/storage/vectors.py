@@ -124,6 +124,10 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
 
     # Check that all expected chunks are searchable before a single atomic head switch.
     def activate(self, scope: Scope, build: Build) -> bool:  # False means the search index is still catching up.
+        return self.visible(scope, build) and self._publish(scope, build)  # Preserve synchronous activation.
+
+    # Verify visibility before opening a transaction because search runs outside transactions.
+    def visible(self, scope: Scope, build: Build) -> bool:  # Probe without switching heads.
         key = document(scope, build.origin)  # Recheck permissions after staging.
         index = next(iter(self.db.chunks.list_search_indexes(INDEX)), None)  # Read current build state.
         if not index or not index.get("queryable") or index.get("status") != "READY":  # Require readiness.
@@ -143,12 +147,18 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
         visible = {row["_id"] for row in self.db.chunks.aggregate(stages)}  # Check all expected IDs.
         if visible != set(build.row_ids):  # Indexing can lag behind persisted data.
             return False  # Poll later without changing the head.
+        return True  # The complete staged manifest is searchable.
+
+    # Switch a verified head alongside an optional worker checkpoint.
+    def _publish(self, scope: Scope, build: Build, *, session=None) -> bool:  # Internal verified builds only.
+        key = document(scope, build.origin)  # Reconfirm scope.
         head = dict(key, _id=digest(key), origin=asdict(build.origin), space=asdict(self.space))  # Bind the head.
         head.update(revision=uuid4().hex, generation=build.generation, active=True)  # New concurrency token.
         try:  # Reject an older worker if another publication or withdrawal won first.
             result = self.db.vector_heads.replace_one(  # This single-document operation is atomic.
                 dict(key, revision=build.previous),  # Check for a concurrent change.
                 head,  # Publish the checked generation.
+                session=session,  # Join the job transaction when supplied.
                 upsert=build.previous is None,  # Insert only on the first build.
             )  # Never overwrite a newer head.
         except DuplicateKeyError:  # Two workers raced to create the first head.
