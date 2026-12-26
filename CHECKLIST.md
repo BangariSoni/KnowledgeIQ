@@ -2,7 +2,7 @@
 
 **12 of 92 requirements verified · 80 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13 and R1-15 verified. R1-15 used simulated vectors.** **R1-12 and R1-14 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13 and R1-15 verified. R1-15 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -111,6 +111,9 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-15 · [Hybrid lesson](R1_15_HYBRID.html) · [Rankings and timings](R1_15_RESULTS.json) · Implementation 58bf535 on feature/hybrid-retrieval. Compared five methods on four questions. Routed search matched vector-first rankings with 58.443 ms versus 119.761 ms median local latency. Simulated vectors, 153 offline tests, ₹0 and zero Gemini calls. Reassess after real embeddings and broader evaluation.
 
+- [x] R1-16 offline · [Grounded answer check](README.html#grounded-answers) · Implementation 6c0fd21 on feature/grounded-answers. Local MongoDB and FastAPI returned three cited claims from the training captions and manual. Simulated vectors and SDK transport. 162 offline tests passed. ₹0 and zero Gemini calls.
+- [ ] R1-16 hosted · Verify selection quality with an authorized hosted model and authenticated service configuration. Keep Gemini paused.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
@@ -139,7 +142,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 - [x] **R1-13** Verified versioned storage and native vector search locally. Retrieved the expected passage at rank 1 and excluded stale, restricted and other-tenant records.
 - [ ] **R1-14** In progress · Independent retrieval paths implemented. Exact name and identifier verified. Real paraphrase validation pending.
 - [x] **R1-15** Offline comparison verified. Saved rankings, recall, hit rate, MRR and latency. Provisional choice is whole-token keyword search for standalone identifiers and vector retrieval for prose.
-- [ ] **R1-16** Generate concise answers from selected evidence via Gemini. Answer a cross-file question with structured claims and no unverified sources.
+- [ ] **R1-16** In progress · Cross-file extractive answers passed offline with versioned citations. Hosted Gemini selection remains unverified.
 - [ ] **R1-17** Validate evidence and enforce abstention. Reject invented IDs, a missing version number and an unrelated question.
 - [ ] **R1-18** Build Angular library, source selection, chat and status views. User changes folder scope and sees loading, empty, error and success states.
 - [ ] **R1-19** Synchronize player, clickable citations and searchable transcript. Seek to two separate passages, verify highlight and handle unavailable media.
