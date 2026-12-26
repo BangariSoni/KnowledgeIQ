@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KnowledgeIQ · README</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc;overflow-wrap:anywhere}h2{border-top:3px solid #10766e;padding-top:1em}a{color:#075e77}pre,td,th{background:white;padding:12px;border:1px solid #dae5ec}pre{overflow:auto}table{border-collapse:collapse}</style><body><nav><a href="PROJECT_BLUEPRINT.html">Blueprint</a> · <a href="CHECKLIST.md">Checklist</a></nav>
 <h1 id="knowledgeiq">KnowledgeIQ</h1>
-<p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. Hosted validation and the Angular frontend remain pending.</p>
+<p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. The Angular workspace is available offline. Hosted validation remains pending.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch maintenance/html-documentation https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/angular-workspace https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -23,6 +23,15 @@ py -3.11 -m venv .venv
 <p>The extractive-v1 selector receives at most 30 excerpts totaling 6,000 source characters. It can select up to five evidence IDs. The server resolves claim text, document version and chunk-level locations, checks access again and returns coverage, simulation status and a request ID. Exact quotes alone cannot establish relevance or completeness.</p>
 <p>Run <code>python -B -m unittest discover -s tests -p test_answers.py</code> without credentials. For the integration check, follow the <a href="R1_15_HYBRID.html">disposable Docker setup</a> through port discovery. Run <code>python -B -m tools.answers --port $port</code> and stop that disposable container afterward.</p>
 <p>Q01 returned the reviewer cue at 00:04–00:10 and both exceptions from manual lines 5–9 and 10–12. The test uses native local MongoDB, synthetic vectors and a scripted SDK response over in-memory transport. No live model quality has been measured.</p>
+<h2 id="angular-workspace">R1-18 · Angular workspace</h2>
+<p>From the project root use Node.js 24.15 or later in the 24.x line. Verified with Node 24.24.0 and Angular 22.3.4. Use a supported Node runtime before installing dependencies so npm includes the required native bindings. The tests use installed Chrome.</p>
+<pre><code>Set-Location web
+npm.cmd ci --no-audit --no-fund
+npm.cmd run build
+npm.cmd test
+npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
+<p>Open <a href="http://127.0.0.1:4218/">the local demo</a>. Try the first example with both folders, then deselect Policy manuals and repeat. Changing the selection clears the chat. Unknown questions receive an explicit no-match message. This demo uses scripted Northstar answers and no provider or database. Stop the development server with Ctrl+C in its terminal.</p>
+<p>The optional <code>?mode=api</code> client reads GET /api/v1/sources and posts questions to /api/v1/answers. The development proxy targets loopback port 8000. A trusted gateway must supply source authentication and the API must configure an authenticated answer resolver. No keys are bundled. Browser tests intercept both endpoints. Authenticated end-to-end use remains unverified. Source labels are read-only until R1-19 and R1-20.</p>
 <h2 id="evidence-validation">R1-17 · Evidence validation and abstention</h2>
 <p>The R1-16 commands also run the validation checks. The local API preserved all three Q01 claims. Using the same ranked evidence and scripted selection, it returned <code>insufficient</code> with no claims for the missing renewal fee and an unrelated geography question.</p>
 <p>Invalid references or missing provenance withhold the answer. The service filters unrelated quotes and reports uncovered question parts in <code>missing</code>. An unsupported selection returns a scoped message. Access failures and provider outages retain their separate HTTP responses.</p>
