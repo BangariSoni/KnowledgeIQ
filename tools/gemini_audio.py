@@ -13,8 +13,8 @@ from pathlib import Path  # Find the sample relative to this module.
 
 from tools import gemini_generation as api  # Reuse the model and single-request HTTPS transport.
 
-SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "feasibility" / "northstar.wav"  # Fixed eight-second input.
-DIGEST = "28c9ec520431c48d91dc946e439ce6b74fab2204d65158d31b168652f9b501ff"  # Pin the original WAV bytes.
+SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "feasibility" / "cedarline.wav"  # Fixed eight-second input.
+DIGEST = "9f4011ef0e0206e72fff367e6053f5e410331de4212525e03151f541aec81a43"  # Pin the original WAV bytes.
 TOLERANCE = 0.5  # Allow half a second of error per endpoint in this short pilot.
 PROMPT = (  # Keep all reference words and timestamps out of the request.
     "Transcribe the English speech verbatim. Return one entry per continuous speech interval. "  # Capture utterances.

@@ -1,4 +1,4 @@
-# Northstar renewal manual
+# Cedarline renewal manual
 
 Approved edition 2 · Effective 1 March 2025
 

@@ -51,7 +51,7 @@ class ExtractionTests(unittest.TestCase):  # Verify real text and locations toge
         raw = (ROOTS["eligibility"] / "shared/manual.md").read_bytes()  # Read only the approved sample.
         intro, rules = extract(".md", raw)  # One span per heading.
         self.assertEqual((intro.line_start, intro.line_end), (1, 3))  # Top-level section.
-        self.assertEqual(rules.headings, ("Northstar renewal manual", "Eligibility exceptions"))  # Full trail.
+        self.assertEqual(rules.headings, ("Cedarline renewal manual", "Eligibility exceptions"))  # Full trail.
         self.assertEqual((rules.line_start, rules.line_end), (5, 12))  # Count blank source lines.
         self.assertIn("NW_REVIEW_REASON", rules.text)  # The identifier stays inside its source span.
 

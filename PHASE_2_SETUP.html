@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KnowledgeIQ · PHASE_2_SETUP</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc;overflow-wrap:anywhere}h2{border-top:3px solid #10766e;padding-top:1em}a{color:#075e77}pre,td,th{background:white;padding:12px;border:1px solid #dae5ec}pre{overflow:auto}table{border-collapse:collapse}</style><body><nav><a href="PROJECT_BLUEPRINT.html">Blueprint</a> · <a href="CHECKLIST.md">Checklist</a></nav>
+<p>Historical measurements predate the Cedarline fixtures. Existing hosted indexes were not renamed. Verify existing names and free slots before any future index setup to avoid creating duplicates.</p>
 <h1 id="knowledgeiq-phase-2-personal-setup">KnowledgeIQ | Phase 2 personal setup</h1>
 <blockquote>
 <p><strong>Experiments paused.</strong> This guide records prior work. Leave Gemini calls, quota tests, Clip 3 recovery and further batches on hold. Four checkpoints are saved. Phase 3 has not started. Read the <a href="PHASE_2_REVIEW.html">final Phase 2 review</a> or its <a href="PHASE_2_REVIEW.html">HTML edition</a> for current decisions.</p>
@@ -226,8 +227,8 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 <p>Each record also stores the embedding model and formatted input. The script checks for 768 finite numeric coordinates, rejects zero vectors and verifies newly inserted arrays by reading them back. Stable IDs prevent duplicate inserts. A partial run resumes only missing records. If an existing record is incompatible, investigate it instead of dropping the collection. A complete rerun uses no Gemini quota. This is a fixed evaluation cache. Do not persist real user questions under this pattern.</p>
 <p><strong>Checkpoint</strong> — Look for Storage PASS and six records. In Atlas Data Explorer, open knowledgeiq_dev → phase2_vectors_v1. Check one passage and one query. Keeping the paths separate prevents the question from being its own best result.</p>
 <h3 id="step-4-create-one-vector-index">Step 4 · Create one vector index</h3>
-<p>A database record stores the numbers. A <a href="https://www.mongodb.com/docs/vector-search/indexes/vector-search-type/">vector index</a> lets Atlas search those numbers by direction and filter documents before ranking. If a slot is free, type yes to submit northstar_cosine_v1. Creation is asynchronous. The checker polls for about 30 seconds. WAIT means rerun the same command after the build is Ready. Check for an existing build before consenting again.</p>
-<p>If driver creation is unavailable, use the Atlas project owner account in the web UI. Open Search &amp; Vector Search, choose <strong>Vector Search</strong> and its JSON editor, select knowledgeiq_dev.phase2_vectors_v1 and name the index northstar_cosine_v1. Use this exact definition once. Do not create a duplicate if it already exists.</p>
+<p>A database record stores the numbers. A <a href="https://www.mongodb.com/docs/vector-search/indexes/vector-search-type/">vector index</a> lets Atlas search those numbers by direction and filter documents before ranking. If a slot is free, type yes to submit cedarline_cosine_v1. Creation is asynchronous. The checker polls for about 30 seconds. WAIT means rerun the same command after the build is Ready. Check for an existing build before consenting again.</p>
+<p>If driver creation is unavailable, use the Atlas project owner account in the web UI. Open Search &amp; Vector Search, choose <strong>Vector Search</strong> and its JSON editor, select knowledgeiq_dev.phase2_vectors_v1 and name the index cedarline_cosine_v1. Use this exact definition once. Do not create a duplicate if it already exists.</p>
 <pre><code class="language-json">{
   &quot;fields&quot;: [
     {&quot;type&quot;: &quot;vector&quot;, &quot;path&quot;: &quot;embedding&quot;, &quot;numDimensions&quot;: 768, &quot;similarity&quot;: &quot;cosine&quot;},
@@ -275,7 +276,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 <li>On PASS, rerun <code>.\.venv\Scripts\python.exe -m tools.atlas_vectors</code>. On CHECK, keep TLS validation enabled and share only the redacted status line. Review <a href="https://www.mongodb.com/docs/atlas/troubleshoot-connection/">MongoDB troubleshooting</a> for network or DNS issues.</li>
 </ol>
 <h3 id="step-7-live-results-and-repeat-run">Step 7 live results and repeat run</h3>
-<p>The owner reported a successful authenticated retry on the personal Free cluster. The first completed run stored six records, each with 768 coordinates, and built northstar_cosine_v1. All four exact-search result orders matched local cosine for the same permitted records.</p>
+<p>The owner reported a successful authenticated retry on the personal Free cluster. The first completed run stored six records, each with 768 coordinates, and built the original vector index. All four exact-search result orders matched local cosine for the same permitted records.</p>
 <table>
 <thead>
 <tr>
@@ -319,7 +320,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 <p>The earlier overlap baseline counted shared words equally. Atlas <a href="https://www.mongodb.com/docs/search/query/operators-collectors/text/">text search</a> uses BM25 by default. It considers how rare a term is across documents, how often it occurs in a document and document length. An inverted index associates terms with documents, so a search for an identifier can locate matching passages without a new embedding.</p>
 <p>The <a href="tools/atlas_text.py">text experiment</a> reads the same knowledgeiq_dev.phase2_vectors_v1 sample. It checks that the six synthetic records match the previous experiment before provisioning anything. It never inserts or edits documents and never calls Gemini. The only optional write is creating a named Atlas Search index.</p>
 <h3 id="step-2-check-capacity-before-consenting">Step 2 · Check capacity before consenting</h3>
-<p>Confirm the Free cluster is active, your current IP is authorized and an additional slot is available. <a href="https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas">Free clusters allow three combined search and vector indexes</a>. If northstar_cosine_v1 is the only index of those types, northstar_text_v1 will be the second. Leave the vector index intact. Stop if a paid tier is requested or the cluster is full.</p>
+<p>Confirm the Free cluster is active, your current IP is authorized and an additional slot is available. <a href="https://www.mongodb.com/docs/search/deployment/feature-compatibility/?deployment-type=atlas">Free clusters allow three combined search and vector indexes</a>. If cedarline_cosine_v1 is the only index of those types, cedarline_text_v1 will be the second. Leave the vector index intact. Stop if a paid tier is requested or the cluster is full.</p>
 <h3 id="step-3-run-the-experiment">Step 3 · Run the experiment</h3>
 <pre><code class="language-powershell">Set-Location D:\KnowledgeIQ
 .\.venv\Scripts\python.exe -m tools.atlas_text
@@ -328,7 +329,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 <li>Confirm the unbilled development cluster with yes. Enter the hostname, database username and password only at hidden prompts. No Gemini key is needed.</li>
 <li>If the named text index is missing, verify the free slot and type yes to create it. Press Enter to decline. This is a MongoDB Search index, separate from a traditional text index and the existing Vector Search index.</li>
 <li>The <a href="tools/atlas_indexes.py">shared index helper</a> waits for Ready and queryable. If WAIT appears, check the build in Atlas and repeat the same command after it is ready. Do not create another index for a pending build.</li>
-<li>If the driver cannot create the index, an authorized project owner can use Atlas Search, JSON editor, the same collection and the name northstar_text_v1. Use the following definition only if that index is absent.</li>
+<li>If the driver cannot create the index, an authorized project owner can use Atlas Search, JSON editor, the same collection and the name cedarline_text_v1. Use the following definition only if that index is absent.</li>
 </ol>
 <pre><code class="language-json">{
   &quot;mappings&quot;: {
@@ -379,7 +380,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 <p><strong>Offline evidence</strong> — <a href="tests/test_atlas_text.py">Six text tests</a> cover rankings, role filters, query exclusion, identifier collisions, consent and reuse, mapping errors and an incomplete fixture. All 26 project tests passed offline. The owner subsequently supplied the live rankings below.</p>
 <p><strong>Teach back</strong> — Why does the employee need zero matches on Q3 while the reviewer needs one? Why could keyword retrieval miss the renewal passage even when the scope filter is correct?</p>
 <h3 id="live-text-results">Live text results</h3>
-<p>After the initial build wait, the second run used northstar_text_v1 successfully. The following are the owner’s observed rankings, ordered by Atlas score.</p>
+<p>After the initial build wait, the second run used the original text index successfully. The following are the owner’s observed rankings, ordered by Atlas score.</p>
 <table>
 <thead>
 <tr>
@@ -454,15 +455,15 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 <h2 id="10-gemini-audio-transcription">10. Gemini audio transcription</h2>
 <p><strong>Goal</strong> — Can Gemini hear the correct words and locate them precisely enough to start playback? A correct sentence with an incorrect start time can still send the viewer to silence.</p>
 <ol>
-<li>Use the <a href="samples/feasibility/northstar.wav">eight-second WAV</a> extracted from the synthetic <a href="samples/feasibility/northstar.mp4">video</a>. It is mono 16 kHz PCM. To reproduce the extraction with FFmpeg, use <code>ffmpeg -i samples/feasibility/northstar.mp4 -vn -ac 1 -ar 16000 -t 8 -c:a pcm_s16le preview.wav</code>. Keep the committed WAV unchanged. The <a href="tools/gemini_audio.py">probe</a> checks its exact bytes before any upload.</li>
+<li>Use the <a href="samples/feasibility/cedarline.wav">eight-second WAV</a> extracted from the synthetic <a href="samples/feasibility/cedarline.mp4">video</a>. It is mono 16 kHz PCM. To reproduce the extraction with FFmpeg, use <code>ffmpeg -i samples/feasibility/cedarline.mp4 -vn -ac 1 -ar 16000 -t 8 -c:a pcm_s16le preview.wav</code>. Keep the committed WAV unchanged. The <a href="tools/gemini_audio.py">probe</a> checks its exact bytes before any upload.</li>
 <li>In the active virtual environment at the repository root run <code>python -m tools.gemini_audio</code>. Expect 256044 bytes and READY. This local check passed. All 38 offline project tests passed, including <a href="tests/test_gemini_audio.py">six audio tests</a>.</li>
 <li>Verify the key belongs to an unbilled Free Tier project with remaining <a href="https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</a> quota in AI Studio. Review <a href="https://ai.google.dev/gemini-api/docs/pricing">pricing</a>. Skip if uncertain. Use only synthetic content. The program cannot verify account billing.</li>
 <li>Run <code>python -m tools.gemini_audio --live</code> in a private terminal. Review the prompt, type <code>yes</code> only after step 3 and paste the key into the hidden prompt. Press Enter to cancel. One request sends the <a href="https://ai.google.dev/gemini-api/docs/audio">inline audio</a> and instructions. The reference caption stays local. No Atlas writes or automatic retries occur.</li>
-<li>Compare the single returned interval against <a href="samples/feasibility/northstar.vtt">the reference</a>. Expect “At Northstar, Priya checks fifteen renewals.” from 1.100 to 4.000 seconds. The verifier accepts 15, ignores case and punctuation, and rejects fifty. It requires a positive reported token count and both boundaries within 0.5 seconds. This tolerance is a pilot choice for this clip.</li>
+<li>Compare the single returned interval against <a href="samples/feasibility/cedarline.vtt">the reference</a>. Expect “At Cedarline, Priya checks fifteen renewals.” from 1.100 to 4.000 seconds. The verifier accepts 15, ignores case and punctuation, and rejects fifty. It requires a positive reported token count and both boundaries within 0.5 seconds. This tolerance is a pilot choice for this clip.</li>
 <li>Report only the synthetic transcript, model, tokens, boundary errors and final status. For CHECK inspect the failed criterion before spending more quota. For HTTP 429 wait for free quota. Never share keys or enable billing.</li>
 </ol>
 <h3 id="live-transcription-result">Live transcription result</h3>
-<p>The owner confirmed READY locally and PASS with <code>gemini-3.1-flash-lite</code> in one live request using 296 total tokens. The single returned cue read “At Northstar, Priya checks 15 renewals.” Both critical words matched after numeric normalization.</p>
+<p>The owner confirmed READY locally and PASS with <code>gemini-3.1-flash-lite</code> in one live request using 296 total tokens. The historical cue was recorded before the Cedarline rename. The new clip has only been tested offline. Both critical words matched after numeric normalization.</p>
 <table>
 <thead>
 <tr>
@@ -509,7 +510,7 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
 </thead>
 <tbody>
 <tr>
-<td>Northstar MP4</td>
+<td>Cedarline MP4</td>
 <td style="text-align: right;">34,705</td>
 <td style="text-align: right;">256,000</td>
 <td style="text-align: right;">8</td>

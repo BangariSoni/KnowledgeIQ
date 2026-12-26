@@ -23,7 +23,19 @@
               "scripts": true,
               "styles": true,
               "fonts": false
-            }
+            },
+            "assets": [
+              {
+                "glob": "training.mp4",
+                "input": "public",
+                "output": "/"
+              },
+              {
+                "glob": "training.vtt",
+                "input": "public",
+                "output": "/"
+              }
+            ]
           }
         },
         "serve": {

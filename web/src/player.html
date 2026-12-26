@@ -1,0 +1,74 @@
+<dialog #dialog aria-labelledby="media-title" (close)="dismissed.emit()">
+  <div class="bar">
+    <div>
+      <small>{{target().claim.document_id}} · {{cite(target().location)}}</small>
+      <h2 id="media-title">{{available() ? 'Renewal walkthrough' : 'Cited passage'}}</h2>
+    </div>
+    <button aria-label="Close player" (click)="dialog.close()">×</button>
+  </div>
+  <div class="panels">
+    <div>
+      @if (available()) {
+      <video
+        #video
+        controls
+        playsinline
+        preload="auto"
+        src="training.mp4"
+        [hidden]="failed()"
+        (loadedmetadata)="loaded(video)"
+        (error)="failed.set(true)"
+        (timeupdate)="time.set(video.currentTime)"
+        (seeked)="time.set(video.currentTime)"
+      >
+        <track
+          #captions
+          kind="captions"
+          label="English"
+          srclang="en"
+          src="training.vtt"
+          default
+          (load)="readTrack(captions.track)"
+          (error)="captionsFailed.set(true)"
+        />
+      </video>
+      } @if (!available() || failed()) {
+      <p role="alert">Video unavailable. The cited excerpt is still available below.</p>
+      }
+      <blockquote>{{target().claim.text}}</blockquote>
+      @if (available() && !failed()) {
+      <button class="back" (click)="seek(target().location.start_ms! / 1000)">↺ Return to citation</button>
+      }
+    </div>
+    <div>
+      <h3>Transcript</h3>
+      @if (cues().length) {
+      <input
+        type="search"
+        #search
+        placeholder="Search transcript"
+        aria-label="Search transcript"
+        (input)="filter.set(search.value)"
+      />
+      <div class="cues">
+        @for (cue of matches(); track $index) {
+        <button
+          class="cue"
+          [disabled]="failed()"
+          (click)="seek(cue.startTime)"
+          [attr.aria-current]="time() >= cue.startTime && time() < cue.endTime ? 'true' : null"
+        >
+          <small>{{clock(cue.startTime*1000)}}</small> {{cue.text}}
+        </button>
+        } @empty {
+        <p role="status">No matching passages.</p>
+        }
+      </div>
+      } @else if (captionsFailed() || failed() || !available()) {
+      <p>Transcript unavailable.</p>
+      } @else {
+      <p role="status">Loading transcript…</p>
+      }
+    </div>
+  </div>
+</dialog>

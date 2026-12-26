@@ -9,7 +9,7 @@ from http.client import HTTPException, HTTPSConnection  # Use HTTPS and handle H
 MODEL = "gemini-3.1-flash-lite"  # Pin the model for repeatable comparisons.
 EXPECTED = "NW_REVIEW_REASON"  # Use the manual’s field name as the grading reference.
 PROMPT = (  # Join these adjacent strings into one fixed prompt.
-    "Use only the Northstar manual excerpt below.\n"  # Restrict the model to the excerpt.
+    "Use only the Cedarline manual excerpt below.\n"  # Restrict the model to the excerpt.
     "An unresolved identity mismatch requires manual review.\n"  # Give the first review condition.
     "A pending cancellation request requires manual review.\n"  # Give the second review condition.
     "Record the reason under NW_REVIEW_REASON.\n\n"  # Include the field to extract.

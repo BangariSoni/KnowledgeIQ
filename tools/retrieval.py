@@ -1,4 +1,4 @@
-# Demonstrate independent retrieval on the Northstar manual and supplied captions with no AI service.
+# Demonstrate independent retrieval on the Cedarline manual and supplied captions with no AI service.
 import json  # Read the blueprint question verbatim.
 from pathlib import Path  # Resolve only repository samples.
 from time import monotonic, sleep  # Bound asynchronous text indexing.

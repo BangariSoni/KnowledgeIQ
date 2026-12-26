@@ -37,11 +37,11 @@ class FeasibilityTests(unittest.TestCase):  # Group local feasibility checks.
     @unittest.skipUnless(FFMPEG, "Install the media dependencies or configure KIQ_FFMPEG")  # Require an accessible FFmpeg binary.
     # Compare the caption’s time range with detected speech boundaries.
     def test_caption_boundaries_against_silence(self):  # Check timing on the eight-second sample.
-        caption = (SAMPLES / "northstar.vtt").read_text(encoding="utf-8")  # Read the reference captions.
+        caption = (SAMPLES / "cedarline.vtt").read_text(encoding="utf-8")  # Read the reference captions.
         times = re.findall(r"00:00:(\d{2}\.\d{3})", caption)  # Extract seconds with millisecond precision.
         self.assertEqual(len(times), 2)  # Require one start and one end time.
         process = subprocess.run(  # Run FFmpeg and capture its diagnostics.
-            [FFMPEG, "-hide_banner", "-nostdin", "-i", str(SAMPLES / "northstar.mp4"),  # Read the clip without waiting for terminal input.
+            [FFMPEG, "-hide_banner", "-nostdin", "-i", str(SAMPLES / "cedarline.mp4"),  # Read the clip without waiting for terminal input.
              "-vn", "-af", "silencedetect=n=-40dB:d=0.6", "-f", "null", "-"],  # Ignore video and detect quiet periods without saving audio.
             capture_output=True, text=True, timeout=20, check=True,  # Capture output, enforce a deadline and reject nonzero exits.
         )  # Wait for the analyzer to finish.

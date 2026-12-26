@@ -4,7 +4,9 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
-    "test": "node --test tests/workspace.mjs"
+    "test": "node --test tests/workspace.mjs",
+    "prebuild": "node prepare-media.mjs",
+    "prestart": "node prepare-media.mjs"
   },
   "dependencies": {
     "@angular/core": "22.3.4",

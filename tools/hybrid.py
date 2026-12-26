@@ -15,7 +15,7 @@ from knowledgeiq.storage.catalog import Scope  # Restrict the employee to shared
 from knowledgeiq.storage.keywords import INDEX, provision_keywords, ready  # Check text readiness.
 from knowledgeiq.storage.vector_schema import FIXTURE_DB, provision_vectors  # Require local synthetic storage.
 from knowledgeiq.storage.vectors import Hit, VectorStore  # Execute both independent baselines.
-from tools.retrieval import FIELD, ROOT, Replay  # Reuse the Northstar question and evidence files.
+from tools.retrieval import FIELD, ROOT, Replay  # Reuse the Cedarline question and evidence files.
 from tools.vector_search import SPACE, fixture, local_check, publish, require, stage_sample  # Local setup.
 
 METHODS = ("keyword", "vector", "rrf", "vector_first", "routed")  # Same questions for every method.

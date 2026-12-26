@@ -1,7 +1,7 @@
 # Measure local audio extraction on Windows without saving or uploading the decoded audio.
 [CmdletBinding()]
 param(
-    [string]$InputFile = (Join-Path $PSScriptRoot '..\samples\feasibility\northstar.mp4'),
+    [string]$InputFile = (Join-Path $PSScriptRoot '..\samples\feasibility\cedarline.mp4'),
     [string]$FFmpeg = 'ffmpeg.exe'
 )
 

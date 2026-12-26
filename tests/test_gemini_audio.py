@@ -11,7 +11,7 @@ from tools import gemini_audio as audio  # Import without sending any requests.
 
 
 # Create a response with optional recognition and timing errors.
-def response(text="At Northstar, Priya checks 15 renewals.", start=1.1, end=4):  # Supply a known good example by default.
+def response(text="At Cedarline, Priya checks 15 renewals.", start=1.1, end=4):  # Supply a known good example by default.
     cue = {"start": start, "end": end, "text": text}  # Represent the detected utterance.
     part = {"text": json.dumps([cue])}  # Gemini returns the structured result as a string.
     candidate = {"finishReason": "STOP", "content": {"parts": [part]}}  # Simulate normal completion.
@@ -44,14 +44,14 @@ class AudioTests(unittest.TestCase):  # Cover safe operation and both accuracy c
         request = audio.payload(audio.load_audio())  # Build the real request offline.
         media = request["contents"][0]["parts"][1].pop("inlineData")  # Separate the encoded audio.
         self.assertEqual(media["mimeType"], "audio/wav")  # Match the actual format.
-        for clue in ("priya", "northstar", "fifteen", "1.100", "4.000"):  # Avoid supplying the expected answer.
+        for clue in ("priya", "cedarline", "fifteen", "1.100", "4.000"):  # Avoid supplying the expected answer.
             self.assertNotIn(clue, json.dumps(request).lower())  # Check the prompt and schema.
 
     # Accept equivalent numeric spelling but reject changed quantities and names.
     def test_recognition(self):  # Distinguish transcription from formatting.
         self.assertIn("PASS", audio.evaluate(response()))  # Accept the numeral 15.
-        self.assertIn("PASS", audio.evaluate(response("at NORTHSTAR Priya checks fifteen renewals")))  # Ignore case.
-        for text in ("At Northstar, Priya checks fifty renewals.", "At Northstar, Pia checks 15 renewals."):  # Critical errors.
+        self.assertIn("PASS", audio.evaluate(response("at CEDARLINE Priya checks fifteen renewals")))  # Ignore case.
+        for text in ("At Cedarline, Priya checks fifty renewals.", "At Cedarline, Pia checks 15 renewals."):  # Critical errors.
             self.assertIn("CHECK", audio.evaluate(response(text)))  # Never accept changed facts.
 
     # Require a valid span that excludes the surrounding silence within tolerance.

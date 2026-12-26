@@ -10,7 +10,7 @@ from tools import atlas_vectors as baseline  # Reuse the existing synthetic coll
 from tools import check_connections  # Authenticate without storing credentials.
 from tools.atlas_indexes import ensure_index  # Share the consent and polling workflow.
 
-INDEX = "northstar_text_v1"  # Keep this search index independent of the vector index.
+INDEX = "cedarline_text_v1"  # Keep this search index independent of the vector index.
 FIELDS = {  # Explicitly limit indexing to the text and its visibility label.
     "input": {"type": "string", "analyzer": "lucene.standard"},  # Split the input into searchable terms.
     "scope": {"type": "token"},  # Match a whole access label in the filter.

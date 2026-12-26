@@ -66,7 +66,7 @@
       <h1>What would you like to know?</h1>
       <p>Ask a question and trace each answer to its source.</p>
       @if (library.demo) {
-      <div class="eyebrow">Try a Northstar example</div>
+      <div class="eyebrow">Try a Cedarline example</div>
       @for (q of examples; track q) {
       <button class="example" (click)="ask(q)">
         {{q}}<svg><use href="#arrow" /></svg>
@@ -92,7 +92,12 @@
         {{claim.text}}
         <div>
           @for (span of claim.spans; track $index) {
-          <span class="cite">{{claim.document_id}} · {{cite(span.location)}}</span>
+          @if (span.location.start_ms != null) {
+            <button class="cite" (click)="playback.set({claim,location:span.location,demo:library.demo})">
+              ▶ {{claim.document_id}} · {{cite(span.location)}}
+            </button>
+          } @else {
+          <span class="cite">{{claim.document_id}} · {{cite(span.location)}}</span> }
           }
         </div>
       </article>
@@ -126,3 +131,7 @@
     >
   </footer>
 </main>
+
+@if (playback(); as target) {
+  <kiq-player [target]="target" (dismissed)="playback.set(null)" />
+}

@@ -1,6 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 let browser;
@@ -27,7 +28,25 @@ async function workspace(t, api, width = 1280) {
       return route.abort();
     }
     const name = url.pathname.slice(1) || 'index.html';
-    if (!/^[\w.-]+\.(html|css|js)$/.test(name)) return route.abort();
+    if (!/^[\w.-]+\.(html|css|js|mp4|vtt)$/.test(name)) return route.abort();
+    // Serve byte ranges just like a seekable HTTP media server.
+    if (name === 'training.mp4') {
+      const bytes = await readFile(resolve('dist/web/browser', name));
+      const range = route
+        .request()
+        .headers()
+        ['range']?.match(/^bytes=(\d+)-(\d*)$/);
+      const start = Number(range?.[1] || 0);
+      const end = Number(range?.[2] || bytes.length - 1);
+      const headers = { 'Accept-Ranges': 'bytes' };
+      if (range) headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + bytes.length;
+      return route.fulfill({
+        status: range ? 206 : 200,
+        headers,
+        contentType: 'video/mp4',
+        body: bytes.subarray(start, end + 1),
+      });
+    }
     await route.fulfill({ path: resolve('dist/web/browser', name) });
   });
   await page.goto('http://localhost/' + (api ? '?mode=api' : ''));
@@ -133,5 +152,50 @@ test('unknown demo question abstains and new chat restores examples', async (t) 
   await p.getByText(/No matching example/).waitFor();
   assert.equal(await p.locator('article').count(), 0);
   await p.getByRole('button', { name: 'New chat' }).click();
-  await p.getByText('Try a Northstar example').waitFor();
+  await p.getByText('Try a Cedarline example').waitFor();
+});
+
+test('two timestamp citations, synchronized playback and transcript search', async (t) => {
+  const p = await workspace(t);
+  await p.locator('.example').first().click();
+  await p.getByRole('button', { name: /00:04–00:10/ }).click();
+  const video = p.locator('video');
+  const active = p.locator('.cue[aria-current=true]');
+  await active.filter({ hasText: 'renewal reviewer' }).waitFor();
+  await p.waitForFunction(() => Math.abs(document.querySelector('video').currentTime - 4) < 0.1);
+  const search = p.getByRole('searchbox');
+  await search.fill('xyz');
+  await p.getByText('No matching passages.').waitFor();
+  await search.fill('MANUAL');
+  await p.locator('.cue').click();
+  await p.waitForFunction(() => Math.abs(document.querySelector('video').currentTime - 10) < 0.1);
+  await search.fill('');
+  await active.filter({ hasText: 'current manual' }).waitFor();
+  await p.getByText('Return to citation', { exact: false }).click();
+  await active.filter({ hasText: 'renewal reviewer' }).waitFor();
+  await video.evaluate((v) => {
+    v.muted = true;
+    v.currentTime = 9.8;
+    return v.play();
+  });
+  await active.filter({ hasText: 'current manual' }).waitFor();
+  await p.keyboard.press('Escape');
+  await p.locator('dialog').waitFor({ state: 'detached' });
+  await p.getByRole('button', { name: 'New chat' }).click();
+  await p.getByText('What should I open to check exceptions?').click();
+  await p.getByRole('button', { name: /00:10–00:15/ }).click();
+  await active.filter({ hasText: 'current manual' }).waitFor();
+  await p.waitForFunction(() => Math.abs(document.querySelector('video').currentTime - 10) < 0.1);
+  await p.getByRole('button', { name: 'Close player' }).click();
+  await p.locator('dialog').waitFor({ state: 'detached' });
+});
+
+test('missing video leaves citation readable on mobile', async (t) => {
+  const p = await workspace(t, null, 375);
+  await p.route('**/training.mp4', (r) => r.fulfill({ status: 404 }));
+  await p.locator('.example').first().click();
+  await p.getByRole('button', { name: /00:04–00:10/ }).click();
+  await p.getByText(/Video unavailable/).waitFor();
+  await p.locator('blockquote').filter({ hasText: 'reviewer' }).waitFor();
+  assert.ok(await p.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth));
 });

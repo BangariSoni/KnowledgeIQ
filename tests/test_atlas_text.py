@@ -26,7 +26,7 @@ class TextTests(unittest.TestCase):  # Exercise the six-query benchmark.
         self.assertIn("employee Q3 EXCLUDED", self.out.getvalue())  # Validate the empty result.
         for i, call in enumerate(self.db.aggregate.call_args_list):  # Check query construction independently.
             stage = call.args[0][0]["$search"]  # Require search as the first stage.
-            self.assertEqual(stage["index"], "northstar_text_v1")  # Keep the vector index untouched.
+            self.assertEqual(stage["index"], "cedarline_text_v1")  # Keep the vector index untouched.
             scopes = ["shared"] if i < 3 else ["shared", "restricted"]  # Determine the expected role.
             self.assertEqual(stage["compound"]["filter"], [{"in": {"path": "scope", "value": scopes}}])  # Enforce scope.
             self.assertEqual(stage["compound"]["must"][0]["text"]["query"], lab.CASES[i % 3][0])  # Use plain questions.

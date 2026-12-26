@@ -12,7 +12,7 @@ from tools import check_connections as connections  # Reuse the existing hidden 
 from tools import gemini_embeddings as gemini  # Use the same inputs and math as the in-memory experiment.
 
 COLLECTION = "phase2_vectors_v1"  # Isolate this exercise from application data.
-INDEX = "northstar_cosine_v1"  # Use one predictable name across repeat runs.
+INDEX = "cedarline_cosine_v1"  # Use one predictable name across repeat runs.
 FIELDS = [  # Declare the only two fields involved in vector search.
     {"type": "vector", "path": "embedding", "numDimensions": gemini.DIMENSIONS, "similarity": "cosine"},  # Rank passage directions.
     {"type": "filter", "path": "scope"},  # Apply visibility before nearest-neighbor selection.

@@ -37,6 +37,7 @@ export const examples = [
   'Who reviews eligibility and which exceptions apply?',
   'When does the reviewer check eligibility?',
   'Where do I log the reason for review?',
+  'What should I open to check exceptions?',
 ];
 
 function excerpt(source_id: string, text: string, location: Location): Claim {
@@ -51,7 +52,7 @@ function excerpt(source_id: string, text: string, location: Location): Claim {
   };
 }
 
-// Scripted Northstar examples only. Unknown questions never generate guessed answers.
+// Scripted Cedarline examples only. Unknown questions never generate guessed answers.
 function sample(question: string, selected: string[]): Answer {
   const reviewer = excerpt('training', 'The renewal reviewer checks eligibility before the offer goes out.', {
     start_ms: 4000,
@@ -71,8 +72,12 @@ function sample(question: string, selected: string[]): Answer {
     line_start: 10,
     line_end: 12,
   });
+  const manualCue = excerpt('training', 'Open the current manual to check which exceptions apply.', {
+    start_ms: 10000,
+    end_ms: 15000,
+  });
   const index = examples.findIndex((q) => q.toLowerCase() === question.toLowerCase());
-  const expected = [[reviewer, ...exceptions], [reviewer], [reason]][index] ?? [];
+  const expected = [[reviewer, ...exceptions], [reviewer], [reason], [manualCue]][index] ?? [];
   const claims = expected.filter((c) => selected.includes(c.source_id));
   const missing = expected.filter((c) => !selected.includes(c.source_id));
   return {
@@ -147,7 +152,7 @@ export class Library {
   }
 }
 
-function clock(ms: number): string {
+export function clock(ms: number): string {
   const seconds = Math.floor(ms / 1000);
   return [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }

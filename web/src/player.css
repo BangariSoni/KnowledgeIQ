@@ -1,0 +1,98 @@
+dialog {
+  width: min(990px, 95vw);
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 20px;
+  padding: 24px;
+  color: #192f31;
+  box-shadow: 0 18px 60px #08272438;
+}
+dialog::backdrop {
+  background: #08272585;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+h2,
+h3 {
+  margin: 0;
+}
+.bar button {
+  font-size: 26px;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+}
+.panels {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  background: #103d3c;
+}
+blockquote {
+  border-left: 3px solid #188275;
+  margin: 18px 0 10px;
+  padding-left: 14px;
+}
+.back {
+  font-size: 13px;
+}
+input {
+  width: 100%;
+  border: 1px solid #b7cfca;
+  padding: 10px;
+  border-radius: 9px;
+  margin: 12px 0;
+}
+.cues {
+  max-height: 45vh;
+  overflow: auto;
+}
+.cue {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 7px;
+  text-align: left;
+  border-radius: 10px;
+  padding: 12px 10px;
+  width: 100%;
+  font-size: 14px;
+  color: #24403e;
+  font-weight: 400;
+}
+.cue[aria-current='true'] {
+  background: #e1f5eb;
+  box-shadow: inset 3px 0 #12776b;
+  font-weight: 600;
+}
+.cue small {
+  color: #106e63;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  dialog {
+    padding: 16px;
+  }
+  .panels {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .bar {
+    margin-bottom: 12px;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  .cues {
+    max-height: 30vh;
+  }
+}

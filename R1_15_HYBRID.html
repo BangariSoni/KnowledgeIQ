@@ -6,7 +6,7 @@
 <p><strong>Offline comparison verified · Local MongoDB · Simulated vectors · ₹0 · Zero Gemini calls</strong></p>
 <p><a href="CHECKLIST.md">Checklist</a> · <a href="PROJECT_BLUEPRINT.html#R1-15">Blueprint</a> · <a href="R1_14_RETRIEVAL.html">R1-14</a> · <a href="R1_15_RESULTS.json">Saved rankings and timings</a></p>
 <h2 id="1-decide-what-we-want-to-learn">1. Decide what we want to learn</h2>
-<p>Does combining keyword and semantic search help a reader reach the right evidence faster? On four fictional Northstar queries, routing exact field names to keyword search and prose to vectors produced the same top five as vector-first fusion at about half the median local latency. This is the provisional default in <a href="knowledgeiq/hybrid.py">hybrid.py</a>.</p>
+<p>Does combining keyword and semantic search help a reader reach the right evidence faster? On four fictional Cedarline queries, routing exact field names to keyword search and prose to vectors produced the same top five as vector-first fusion at about half the median local latency. This is the provisional default in <a href="knowledgeiq/hybrid.py">hybrid.py</a>.</p>
 <p>The comparison used real MongoDB Search and Vector Search on Docker. Passage and question directions were hand-assigned. These measurements test ranking behavior under controlled inputs. They cannot establish model quality, hosted latency or a production winner.</p>
 <h2 id="2-follow-one-question">2. Follow one question</h2>
 <p>Q08 asks “When does someone check if the customer qualifies?” The expected <a href="samples/eligibility/library/shared/training.vtt">caption</a> says the reviewer checks eligibility before the offer goes out at 00:04–00:10. A survey passage shares several words with the question.</p>
