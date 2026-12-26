@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**14 of 92 requirements verified · 78 pending · Personal spend ₹0**
+**15 of 92 requirements verified · 77 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17 and R1-18 verified. R1-15 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18 and R1-19 verified. R1-15 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -12,7 +12,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 
 | Stage | Done | Remaining | Achievement so far |
 |---|---:|---:|---|
-| Release 1 | 14 | 13 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking, local vector search, offline hybrid comparison, evidence validation and Angular workspace verified |
+| Release 1 | 15 | 12 | Discovery, design, setup, API, catalog, registration, file discovery, extraction, evidence, chunking, local vector search, offline hybrid comparison, evidence validation, Angular workspace and transcript playback verified |
 | Release 2 | 0 | 65 | Scope agreed. Enterprise and public release work remains pending |
 
 ## Phase 1 evidence
@@ -56,7 +56,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Atlas driver — owner verified one synthetic insert, matching read and cleanup in knowledgeiq_dev. Index checks are tracked separately.
 - [x] Prepared the [Atlas vector experiment](tools/atlas_vectors.py) and [step 7 guide](PHASE_2_SETUP.html#7-mongodb-vector-storage-and-exact-vector-search). Five offline tests passed, including scope rejection and repeat runs.
 - [x] Atlas storage — [live runs](PHASE_2_SETUP.html#step-7-live-results-and-repeat-run) confirmed six 768-dimensional records, then zero new inserts and no Gemini key prompt on rerun.
-- [x] Atlas Vector Search — northstar_cosine_v1 returned the expected rankings on all four role/query combinations. Restricted status appeared for reviewers only.
+- [x] Atlas Vector Search — the original index returned the expected rankings on all four role/query combinations. Restricted status appeared for reviewers only.
 - [x] Prepared [full-text search](tools/atlas_text.py) and verified the shared index helper and keyword checks offline. All 26 tests passed.
 - [x] Atlas keyword search — [owner’s live results](PHASE_2_SETUP.html#live-text-results) confirmed Q2 and Q3 visibility for both roles. Q1 ranked the correct passage second in both cases.
 - [x] [Offline fusion replay](PHASE_2_SETUP.html#9-compare-rankings-with-reciprocal-rank-fusion) — equal-weight RRF tied review and survey on Q1 and selected field on Q2. All 30 offline tests passed.
@@ -118,6 +118,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-18 · [Angular workspace](README.html#angular-workspace) · af42768 on feature/angular-workspace. Production build and five offline Chrome tests passed. Verified folder selection, scoped chat, loading, empty, error, retry and success states. Scripted examples and intercepted HTTP responses only. Live authenticated integration remains pending. ₹0 and zero Gemini calls.
 
+- [x] R1-19 · [Player](README.html#transcript-player) · 3f25ad1 on feature/transcript-player. Verified 00:04 and 00:10 seeks, caption highlighting, search and missing media fallback with Cedarline fixtures. Seven Chrome and 167 Python tests passed. ₹0 and zero Gemini calls.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. Answer generation and the end-user source viewer remain pending.
@@ -149,7 +151,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 - [ ] **R1-16** In progress · Cross-file extractive answers passed offline with versioned citations. Hosted Gemini selection remains unverified.
 - [x] **R1-17** Verified evidence checks, partial coverage and abstention offline. Broader relevance evaluation remains pending.
 - [x] **R1-18** Angular library, folder selection and chat verified offline, including loading, empty, error and success states. Changing selection clears previous answers and cancels outstanding requests.
-- [ ] **R1-19** Synchronize player, clickable citations and searchable transcript. Seek to two separate passages, verify highlight and handle unavailable media.
+- [x] **R1-19** Verified citation seeks, synchronized highlighting, searchable transcript and unavailable video handling on local media.
 - [ ] **R1-20** Open document citations with highlighted excerpts. Jump to the correct PDF page and text lines, including a navigation fallback.
 - [ ] **R1-21** Support bounded conversation and follow-up questions. Resolve “what happens next?” and reset context on new chat or scope change.
 - [ ] **R1-22** Persist worker jobs, progress and basic failure recovery. Return a job ID immediately and resume a stopped worker without duplicate active chunks.

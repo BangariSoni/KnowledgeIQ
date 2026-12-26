@@ -6,7 +6,7 @@ td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03
 <h2>Enterprise AI Knowledge Assistant</h2>
 <p><strong>Project blueprint · Edition 1.2 · Two releases · 92 delivery milestones</strong></p>
 <p>Product requirements, system design, implementation sequence, evaluation and release acceptance for a beginner-friendly enterprise knowledge assistant.</p>
-<p><strong>Status</strong> — 14 of 92 milestones verified. 78 remain pending. R1-18 Angular workspace verified offline. R1-17 verified offline. R1-15 offline comparison verified with simulated vectors. Routing is provisional. R1-13 verified locally. R1-14 keyword search and simulated semantic integration passed. Real paraphrase validation is pending. R1-12 offline SDK checks passed. Hosted verification remains paused. G1 remains open. <a href="#s14">Phase 1</a> · <a href="#s15">Phase 2</a> · <a href="PHASE_3_SETUP.html">Phase 3</a> · <a href="R1_04_API.html">R1-04 API</a> · <a href="R1_05_MONGODB.html">R1-05 MongoDB</a> · <a href="R1_06_SOURCES.html">R1-06 sources</a> · <a href="R1_07_INVENTORY.html">R1-07 inventory</a> · <a href="R1_08_EXTRACTION.html">R1-08 extraction</a> · <a href="R1_10_EVIDENCE.html">R1-10 evidence</a> · <a href="R1_11_CHUNKING.html">R1-11 chunking</a> · <a href="R1_12_EMBEDDINGS.html">R1-12 embeddings</a> · <a href="R1_13_VECTORS.html">R1-13 vector search</a> · <a href="R1_14_RETRIEVAL.html">R1-14 retrieval</a> · <a href="R1_15_HYBRID.html">R1-15 hybrid</a> · <a href="#s07">Release 1 checklist</a> · <a href="#s08">Release 2 checklist</a></p>
+<p><strong>Status</strong> — 15 of 92 milestones verified. 77 remain pending. R1-19 verified locally. R1-18 Angular workspace verified offline. R1-17 verified offline. R1-15 offline comparison verified with simulated vectors. Routing is provisional. R1-13 verified locally. R1-14 keyword search and simulated semantic integration passed. Real paraphrase validation is pending. R1-12 offline SDK checks passed. Hosted verification remains paused. G1 remains open. <a href="#s14">Phase 1</a> · <a href="#s15">Phase 2</a> · <a href="PHASE_3_SETUP.html">Phase 3</a> · <a href="R1_04_API.html">R1-04 API</a> · <a href="R1_05_MONGODB.html">R1-05 MongoDB</a> · <a href="R1_06_SOURCES.html">R1-06 sources</a> · <a href="R1_07_INVENTORY.html">R1-07 inventory</a> · <a href="R1_08_EXTRACTION.html">R1-08 extraction</a> · <a href="R1_10_EVIDENCE.html">R1-10 evidence</a> · <a href="R1_11_CHUNKING.html">R1-11 chunking</a> · <a href="R1_12_EMBEDDINGS.html">R1-12 embeddings</a> · <a href="R1_13_VECTORS.html">R1-13 vector search</a> · <a href="R1_14_RETRIEVAL.html">R1-14 retrieval</a> · <a href="R1_15_HYBRID.html">R1-15 hybrid</a> · <a href="#s07">Release 1 checklist</a> · <a href="#s08">Release 2 checklist</a></p>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -19,9 +19,9 @@ td.id+td{min-width:90px;font-weight:600;color:#596673}#R1-01+td,#R1-02+td,#R1-03
 <tbody>
 <tr>
 <td>Release 1</td>
-<td>14 / 27</td>
-<td>13</td>
-<td>R1-18 verified offline · Hosted validation pending · G1 open</td>
+<td>15 / 27</td>
+<td>12</td>
+<td>R1-19 verified offline · Hosted validation pending · G1 open</td>
 </tr>
 <tr>
 <td>Release 2</td>
@@ -781,7 +781,7 @@ STORAGE     Originals stay in approved source storage
 </tr>
 <tr>
 <td class="id" id="R1-19">R1-19</td>
-<td>Pending</td>
+<td>Verified</td>
 <td>Synchronize player, clickable citations and searchable transcript</td>
 <td>Seek to two separate passages, verify highlight and handle unavailable media</td>
 </tr>
@@ -1688,7 +1688,7 @@ STORAGE     Originals stay in approved source storage
 <li><a href="https://learn.microsoft.com/en-us/graph/api/driveitem-delta?view=graph-rest-1.0">Microsoft Graph change tracking</a> and <a href="https://learn.microsoft.com/en-us/graph/permissions-selected-overview">selected SharePoint permissions</a></li>
 <li><a href="https://developers.cloudflare.com/pages/platform/limits/">Cloudflare Pages limits</a> and <a href="https://render.com/docs/free">Render free service behavior</a></li>
 </ul>
-<p><strong>Next action</strong> — Continue with R1-19 player and transcript synchronization using local fixtures. R1-09 audio remains open. The <a href="README.html">R1-16 cross-file check</a> passed with simulated selection. Hosted work remains paused.</p>
+<p><strong>Next action</strong> — Continue with R1-20 document citation navigation. R1-09 audio remains open. The <a href="README.html">R1-16 cross-file check</a> passed with simulated selection. Hosted work remains paused.</p>
 <h2 id="s14"><span>14</span> Phase 1 — Product discovery</h2>
 <p><strong>R1-01 · Verified for discovery</strong> — The scope, users, constraints, baseline task, data rights and unresolved assumptions are recorded. Three authored sources, five evidence locations and eight cases make the story in section 01 repeatable. This was the first discovery milestone.</p>
 <h3>Step 1 · Decide what counts as success</h3>
@@ -1944,7 +1944,7 @@ python -B -m unittest discover -s tests -p test_discovery.py -v
 <p><strong>Design check</strong> — Q06 should expose the same evidence as Q01, even if the earlier Q02 answer is cached. A client-side role switch is a demonstration aid only. Enforce real authorization in the API. Later tests must exercise direct requests, not just hidden buttons.</p>
 <h3>Step 5 · Try controlled local experiments</h3>
 <p><strong>PDF</strong> — Open <a href="samples/feasibility/review.pdf">the three-page review sample</a>. Read the first column before the second, verify the two codes, then try selecting the reference on page 3. Using pypdf 6.21.4, page 1 retained the intended column order and page 2 produced Identity mismatch → Review → NR-15 and Cancellation → Policy → NR-50. Page 3 visibly contains SCAN-63 but yielded no text. The test confirms an image exists there. Flag it for OCR. This one controlled file does not establish general table reconstruction.</p>
-<p><strong>Audio</strong> — <a href="samples/feasibility/northstar.mp4">The MP4</a> contains synthetic Windows narration over a plain background. Compare <a href="samples/feasibility/northstar.vtt">its captions</a> with the sound. The spoken line is “At Northstar, Priya checks fifteen renewals.” FFmpeg 9.0.2 detected speech boundaries at 1.101224 and 4.000590 seconds using a −40 dB silence threshold and 0.6 second minimum duration. The caption specifies 1.100 and 4.000 seconds. Both differences were below 2 ms. The 100 ms test tolerance checks this file only. Silence boundaries cannot establish whether a model heard fifteen or fifty.</p>
+<p><strong>Audio</strong> — <a href="samples/feasibility/cedarline.mp4">The MP4</a> contains synthetic Windows narration over a training slide. Compare <a href="samples/feasibility/cedarline.vtt">its captions</a> with the sound. The spoken line is “At Cedarline, Priya checks fifteen renewals.” FFmpeg 9.0.2 detected speech boundaries at 1.101224 and 4.000590 seconds using a −40 dB silence threshold and 0.6 second minimum duration. The caption specifies 1.100 and 4.000 seconds. Both differences were below 2 ms. The 100 ms test tolerance checks this file only. Silence boundaries cannot establish whether a model heard fifteen or fifty.</p>
 <p><strong>Workload</strong> — Decode mono audio at 16 kHz and discard the output. One Windows run used the 34,705-byte MP4 once, then looped it 450 times for a nominal hour of audio. Wall time includes process startup. Peak working set was sampled from the FFmpeg process. No tokens or provider requests were used.</p>
 <div class="scroll" tabindex="0"><table>
 <thead>
@@ -2028,8 +2028,8 @@ python -B -m unittest discover -s tests -p test_discovery.py -v
 <h3>Step 7 · Reproduce and maintain the checklist</h3>
 <p>From the project root, use Python 3.11 or 3.12 with pypdf 6.21.4, Pillow for image inspection and FFmpeg on PATH. The <a href="tests/test_feasibility.py">offline probes</a> make no network requests. The two optional probes report a skip if their respective prerequisites are unavailable. A skip is pending work on that machine.</p>
 <pre><code class="language-text">python -B -m unittest discover -s tests -v
-ffmpeg -hide_banner -i samples/feasibility/northstar.mp4 -af silencedetect=n=-40dB:d=0.6 -f null -
-ffmpeg -v error -stream_loop 449 -i samples/feasibility/northstar.mp4 -vn -ar 16000 -ac 1 -f null -
+ffmpeg -hide_banner -i samples/feasibility/cedarline.mp4 -af silencedetect=n=-40dB:d=0.6 -f null -
+ffmpeg -v error -stream_loop 449 -i samples/feasibility/cedarline.mp4 -vn -ar 16000 -ac 1 -f null -
 </code></pre>
 <p>All six tests passed with Python 3.12.14 and both optional probes enabled. The first command checks discovery, sample extraction, cue timing and the 92-row checklist. The second prints the silence intervals. The third repeats the clip without saving an hour of audio. On failure, inspect the exact cue, installed decoder and extracted page before changing expected values.</p>
 <p><strong>Decision D02</strong> — Use direct extraction before hosted inference, preserve physical locations, and expose partial coverage. Revisit the extractor if real examples lose row associations. Keep hosted calls disabled until account eligibility is verified.</p>
