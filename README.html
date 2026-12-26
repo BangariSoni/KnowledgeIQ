@@ -3,7 +3,7 @@
 <p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. The Angular workspace is available offline. Hosted validation remains pending.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/transcript-player https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/document-citations https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -31,10 +31,13 @@ npm.cmd run build
 npm.cmd test
 npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <p>Open <a href="http://127.0.0.1:4218/">the local demo</a>. Try the first example with both folders, then deselect Policy manuals and repeat. Changing the selection clears the chat. Unknown questions receive an explicit no-match message. This demo uses scripted Cedarline answers and no provider or database. Stop the development server with Ctrl+C in its terminal.</p>
-<p>The optional <code>?mode=api</code> client reads GET /api/v1/sources and posts questions to /api/v1/answers. The development proxy targets loopback port 8000. A trusted gateway must supply source authentication and the API must configure an authenticated answer resolver. No keys are bundled. Browser tests intercept both endpoints. Authenticated end-to-end use remains unverified. Document navigation remains pending.</p>
+<p>The optional <code>?mode=api</code> client reads GET /api/v1/sources and posts questions to /api/v1/answers. The development proxy targets loopback port 8000. A trusted gateway must supply source authentication and the API must configure an authenticated answer resolver. No keys are bundled. Browser tests intercept both endpoints. Authenticated end-to-end use remains unverified. Private document delivery remains pending.</p>
 <h2 id="transcript-player">R1-19 · Cedarline playback</h2>
 <p>Choose the first example and click the timestamp to open the narrated training video at 00:04. Search the transcript for “manual” and click the matching cue to jump to 00:10. Playback updates the highlighted cue. Return to citation restores the original position. The fourth example opens 00:10 directly.</p>
 <p>The npm build and start scripts copy the approved WebVTT fixture into the public asset directory. Use a server with byte-range support. Only the bundled demonstration can open the local MP4. Unavailable media and API citations without an authorized stream retain the excerpt. Never place private media in the public directory.</p>
+<h2 id="document-citations">R1-20 · Document citations</h2>
+<p>Keep Policy manuals selected. Ask the suggested cancellation queue question and click review.pdf to open page 2. Check the three highlighted table cells. Navigate to another page and choose Return to cited page. Start a new chat and choose the logging question. The manual citation highlights the exact instruction on line 12.</p>
+<p>The build copies only the approved PDF and manual. PDF.js loads on demand with a local worker. Source hashes must match the pinned demo versions. Changed or missing files and API responses without approved file access retain the cited excerpt and location. Highlighting uses unambiguous horizontal text runs in the demo PDF and exact single-line manual quotes. An image-only scan cannot provide searchable text without OCR.</p>
 <h2 id="evidence-validation">R1-17 · Evidence validation and abstention</h2>
 <p>The R1-16 commands also run the validation checks. The local API preserved all three Q01 claims. Using the same ranked evidence and scripted selection, it returned <code>insufficient</code> with no claims for the missing renewal fee and an unrelated geography question.</p>
 <p>Invalid references or missing provenance withhold the answer. The service filters unrelated quotes and reports uncovered question parts in <code>missing</code>. An unsupported selection returns a scoped message. Access failures and provider outages retain their separate HTTP responses.</p>
