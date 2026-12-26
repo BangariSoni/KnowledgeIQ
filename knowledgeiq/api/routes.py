@@ -1,9 +1,13 @@
-# Expose versioned health probes and a validation-only question endpoint.
-from fastapi import APIRouter, HTTPException, Request  # Route requests and signal temporary unavailability.
+# Expose versioned health probes and question validation and grounded answers.
+from fastapi import APIRouter, Depends, HTTPException, Request  # Route requests and signal temporary unavailability.
 
+from pymongo.errors import PyMongoError  # Normalize storage failures.
+
+from knowledgeiq.answers import Answer, AnswerService  # Structured answer and trusted orchestration.
+from knowledgeiq.embeddings import Paused, ProviderError  # Handle budget and provider failures.
 from knowledgeiq.storage.client import available  # Check the optional database separately from liveness.
 
-from .contracts import ApiError, Health, QuestionRequest, Validated  # Keep JSON contracts in one place.
+from .contracts import ApiError, Health, QuestionRequest, TracedResponse, Validated  # Keep JSON contracts in one place.
 
 PREFIX = "/api/v1"  # Keep product routes versioned from the start.
 TRACE = {"X-Request-ID": {"schema": {"type": "string", "format": "uuid"}}}  # Document the server-generated ID.
@@ -42,3 +46,35 @@ def ready(request: Request) -> Health:  # Run blocking driver work in the thread
 )  # Pydantic rejects malformed data before this function runs.
 async def validate_question(body: QuestionRequest, request: Request) -> Validated:  # Accept only the declared fields.
     return Validated(source_count=len(body.source_ids), request_id=request.state.request_id)  # No echo.
+
+
+# Keep the default app offline until an authorized operator wires a request-scoped resolver.
+def resolve_answers(request: Request) -> AnswerService:  # The deployment supplies authentication and grants.
+    resolver = getattr(request.app.state, "answer_resolver", None)  # No ambient credentials.
+    if resolver is None:  # Disabled by default.
+        raise HTTPException(503)  # Never fabricate a public answer.
+    return resolver(request)  # Trusted resolver must authenticate each request.
+
+
+class AnswerResponse(TracedResponse, Answer):  # Add the server request ID to grounded evidence.
+    pass  # Inherit both response contracts.
+
+
+# Keep prompt construction and database work inside the synchronous service.
+@router.post(  # Reuse the validated question shape and standard errors.
+    "/answers",  # Versioned answer operation.
+    tags=["Questions"],  # Group with validation.
+    responses={code: {"model": ApiError} for code in (401, 403, 422, 503)},  # Safe failures.
+)  # FastAPI runs the sync handler in its thread pool.
+def answer(  # Only the server supplies identity and provider configuration.
+    body: QuestionRequest,  # Selected logical source IDs and question.
+    request: Request,  # Obtain the server-generated trace ID.
+    service: AnswerService = Depends(resolve_answers),  # Resolve fresh grants for each request.
+) -> AnswerResponse:  # No raw provider response.
+    try:  # Normalize failures without leaking private information.
+        result = service.answer(body.question, frozenset(body.source_ids))  # Deduplicate requested sources.
+    except PermissionError:  # Revoked or denied scope.
+        raise HTTPException(403) from None  # No protected names.
+    except (Paused, ProviderError, PyMongoError, RuntimeError, ValueError):  # Unavailable dependencies.
+        raise HTTPException(503) from None  # No fabricated claims.
+    return AnswerResponse(request_id=request.state.request_id, **result.model_dump())  # Trace every answer.

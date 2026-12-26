@@ -1,0 +1,131 @@
+# Verify the grounded answer boundary without a database, credentials or network calls.
+import json  # Inspect only synthetic payloads.
+import unittest  # Discover with the offline suite.
+from dataclasses import replace  # Simulate a changed policy.
+from unittest.mock import MagicMock  # Control repository and provider behavior.
+
+import httpx2  # Simulate SDK responses.
+from fastapi.testclient import TestClient  # Exercise the application in memory.
+
+from knowledgeiq.answers import AnswerService, excerpts  # Selection and citation assembly.
+from knowledgeiq.api.app import create_app  # Verify the HTTP boundary.
+from knowledgeiq.chunking import chunk_evidence  # Real evidence coordinates.
+from knowledgeiq.embeddings import ProviderError  # Safe failure signal.
+from knowledgeiq.evidence import normalize  # Version synthetic text.
+from knowledgeiq.gemini_answers import select_evidence  # Official SDK adapter.
+from knowledgeiq.storage.catalog import Scope  # Trusted access.
+from knowledgeiq.storage.vectors import Hit, VectorStore  # Repository interface.
+from tools.embeddings import offline_provider  # In-memory transport only.
+
+URL = "/api/v1/answers"  # Versioned API.
+BODY = dict(question="Which queue?", source_ids=["shared"])  # No client-provided permissions.
+
+
+class AnswerTests(unittest.TestCase):  # Synthetic records only.
+    # Assemble an active document with two independent claims.
+    def setUp(self):  # Fresh mocks per test.
+        self.scope = Scope("demo", frozenset({"shared"}))  # Only one allowed source.
+        batch = normalize(self.scope, "shared", "manual", "staff", ".txt", b"Use queue A. Check 15 items.")  # Data.
+        self.origin = batch.origin  # Verified version.
+        chunk = next(iter(chunk_evidence(batch, self.scope, self.origin)))  # Original citation.
+        self.hit = Hit(chunk, 0.8, "r1")  # Active ranking.
+        self.store = MagicMock(spec=VectorStore)  # Reuse actual routing with a fake repository.
+        self.store.semantic.return_value = [self.hit]  # One permitted match.
+        self.store.still_active.return_value = True  # Stable by default.
+        self.access = MagicMock(return_value=(self.scope, [self.origin]))  # Fresh policy callback.
+        self.select = MagicMock(return_value=json.dumps(dict(status="supported", ids=["E1"])))  # One selected ID.
+        self.service = AnswerService(self.store, self.access, MagicMock(), self.select)  # No real providers.
+
+    # Use the same question throughout the service tests.
+    def answer(self):  # Isolate the changing test condition.
+        return self.service.answer(BODY["question"], self.scope.sources)  # Normal selection.
+
+    # Resolve exact evidence and keep private metadata out of the submitted data.
+    def test_claim(self):  # Verify structured provenance.
+        result = self.answer()  # Use one provider selection.
+        claim = result.claims[0]  # Returned application-owned claim.
+        self.assertEqual(claim.text, "Use queue A.")  # No generated wording.
+        self.assertEqual(claim.version, self.origin.version)  # Trusted source version.
+        self.assertEqual(claim.spans[0].location.line_start, 1)  # Real location.
+        payload = json.loads(self.select.call_args.args[0])  # Check the actual model input.
+        self.assertEqual(payload["evidence"], {"E1": "Use queue A.", "E2": "Check 15 items."})  # No metadata.
+        self.assertEqual(set(payload), {"question", "evidence"})  # No policy identifiers.
+
+    # Reject an entire response with any invalid reference or additional factual text.
+    def test_invalid_output(self):  # Do not release a valid subset of a corrupt answer.
+        for ids in ([], ["E1", "E9"], ["E1", "E1"], [1], ["E1"] * 6):  # Invalid references or shape.
+            self.select.return_value = json.dumps(dict(status="supported", ids=ids))  # Untrusted output.
+            self.assertEqual(self.answer().claims, [])  # No claims.
+        self.select.return_value = '{"status":"supported","ids":["E2"],"text":"Check 50 items."}'  # Altered number.
+        self.assertEqual(self.answer().status, "insufficient")  # No invented facts.
+        self.select.return_value = "invalid"  # Malformed JSON.
+        self.assertFalse(self.answer().claims)  # No parser details.
+
+    # Preserve partial coverage and explicit abstention.
+    def test_coverage(self):  # Do not inflate a partial answer.
+        self.select.return_value = json.dumps(dict(status="partial", ids=["E2"]))  # Partial support.
+        self.assertEqual(self.answer().status, "partial")  # Coverage survives.
+        self.select.return_value = json.dumps(dict(status="insufficient", ids=[]))  # Explicit abstention.
+        self.assertFalse(self.answer().claims)  # No evidence emitted.
+
+    # Do not submit a question or source text if the reader has no usable evidence.
+    def test_empty(self):  # Avoid wasted requests.
+        self.store.semantic.return_value = []  # No matches.
+        self.assertFalse(self.answer().claims)  # Empty response.
+        self.select.assert_not_called()  # No generation.
+
+    # Never send an unversioned passage to the selector.
+    def test_missing_version(self):  # Simulate a malformed repository row.
+        chunk = replace(self.hit.chunk, origin=replace(self.origin, version=""))  # No traceable version.
+        self.store.semantic.return_value = [replace(self.hit, chunk=chunk)]  # Unusable evidence.
+        self.assertFalse(self.answer().claims)  # No disclosure.
+        self.select.assert_not_called()  # No submission.
+
+    # Check grants both before submission and after provider work.
+    def test_revocation(self):  # A changed version invalidates the whole response.
+        active = (self.scope, [self.origin])  # Approved.
+        changed = (self.scope, [replace(self.origin, version="next")])  # Policy snapshot changed.
+        self.access.side_effect = [active, changed]  # Change before generation.
+        self.assertRaises(PermissionError, self.answer)  # No release.
+        self.select.assert_not_called()  # No submission.
+        self.access.side_effect = [active, active, changed]  # Change during response.
+        self.assertRaises(PermissionError, self.answer)  # Withhold even a valid ID.
+        self.select.assert_called_once()  # No retry.
+
+    # Bound context and skip oversized excerpts without manufacturing truncated quotes.
+    def test_bounds(self):  # Large fixture outside the normal chunk size.
+        huge = replace(self.hit, chunk=replace(self.hit.chunk, text="x" * 501))  # No safe sentence.
+        self.assertFalse(excerpts([huge]))  # Skip the oversized input.
+        self.assertLessEqual(len(excerpts([self.hit] * 50)), 30)  # Cap the count.
+
+    # Default deployments stay unavailable until trusted authentication and services are wired.
+    def test_http(self):  # Verify selection, trace IDs and error envelopes.
+        app = create_app()  # No providers by default.
+        with TestClient(app) as api:  # Local HTTP only.
+            self.assertEqual(api.post(URL, json=BODY).status_code, 503)  # Disabled.
+            app.state.answer_resolver = lambda request: self.service  # Test-only employee.
+            denied = dict(BODY, source_ids=["private"])  # Attempt an unauthorized source.
+            self.assertEqual(api.post(URL, json=denied).status_code, 403)  # Deny.
+            self.select.assert_not_called()  # No provider activity.
+            response = api.post(URL, json=BODY)  # Allowed.
+            self.assertEqual(response.json()["request_id"], response.headers["X-Request-ID"])  # Traceability.
+            self.assertTrue(response.json()["simulated"])  # Clearly marked.
+            self.select.side_effect = ProviderError(429)  # Simulate quota exhaustion.
+            self.assertEqual(api.post(URL, json=BODY).status_code, 503)  # No false abstention.
+
+    # Inspect real SDK serialization and reject incomplete responses.
+    def test_sdk(self):  # No live model or API key.
+        content = dict(role="model", parts=[dict(text=self.select.return_value)])  # Simulated content.
+        candidate = dict(finishReason="STOP", content=content)  # Complete response.
+
+        # Respond without opening any sockets.
+        def handler(request):  # Only in-memory SDK calls.
+            body = json.loads(request.content)  # Inspect the serialized payload.
+            self.assertIn("responseJsonSchema", body["generationConfig"])  # Structured selection.
+            self.assertIn("systemInstruction", body)  # Keep instructions separate.
+            return httpx2.Response(200, json={"candidates": [candidate]})  # Fixed reply.
+
+        with offline_provider(handler) as adapter:  # Only the injected mock transport.
+            self.assertEqual(select_evidence(adapter.client, "{}"), self.select.return_value)  # Completed result.
+            candidate["finishReason"] = "MAX_TOKENS"  # Truncated output.
+            self.assertRaises(ProviderError, select_evidence, adapter.client, "{}")  # Fail closed.
