@@ -64,4 +64,8 @@ class FeasibilityTests(unittest.TestCase):  # Group local feasibility checks.
             if href.startswith("#"):  # Handle navigation within the document.
                 self.assertIn(f'id="{href[1:]}"', html)  # Look for the destination anchor.
             elif not href.startswith("https://"):  # Treat other non-HTTPS links as local files.
-                self.assertTrue((ROOT / href).is_file(), href)  # Check that the referenced file exists.
+                name, _, anchor = href.partition("#")  # Separate a section link from the file name.
+                target = ROOT / name  # Resolve relative to the project handbook.
+                self.assertTrue(target.is_file(), href)  # Require the linked file.
+                if anchor:  # Validate the specific section too.
+                    self.assertIn(f'id="{anchor}"', target.read_text(encoding="utf8"), href)  # Check the destination.

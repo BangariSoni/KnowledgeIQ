@@ -322,14 +322,14 @@ test('private pilot requires review before indexing and seeks to the answer', as
     if (action !== 'approve') assert.deepEqual(data, { action, free_unbilled: true });
     if (action === 'audio') {
       record.revision = 1;
-      record.text += '00:00:01.139 --> 00:00:03.739\n' + quote.replace('Cedarline', 'CetaLine');
+      record.text += '00:00:00.947 --> 00:00:03.967\n' + quote.replace('Cedarline', 'C-line');
     } else if (action === 'approve') {
       assert.ok(data.text.endsWith(quote));
       record.state = 'completed';
       record.text = data.text;
     } else if (action === 'index') record.indexed = true;
     else if (action === 'ask') return reply({
-      status: 'supported', claims: [{ text: quote, spans: [{ location: { start_ms: 1139 } }] }],
+      status: 'supported', claims: [{ text: quote, spans: [{ location: { start_ms: 947, end_ms: 3967 } }] }],
     });
     return reply({});
   }, 1280, 'local');
@@ -338,14 +338,29 @@ test('private pilot requires review before indexing and seeks to the answer', as
   await page.getByText('Transcribe sample with Gemini').click();
   await page.getByText(/Check names/).waitFor();
   const editor = page.locator('textarea');
-  await editor.fill((await editor.inputValue()).replace('CetaLine', 'Cedarline'));
+  await editor.fill((await editor.inputValue()).replace('C-line', 'Cedarline'));
   await page.getByText('Approve and index locally').click();
   const ask = page.getByText(/Ask Gemini/);
   await ask.waitFor();
   assert.ok(await ask.isDisabled());
   await page.getByText('Index with Gemini').click();
   await ask.click();
-  await page.locator('dialog article button').click();
-  await page.waitForFunction(() => Math.abs(document.querySelector('dialog video').currentTime - 1.139) < 0.01);
+  const answer = page.locator('dialog article button');
+  await answer.waitFor();
+  assert.equal((await answer.innerText()).trim(), '00:00 · ' + quote);
+  const player = page.locator('dialog video');
+  await player.evaluate(video => { video.currentTime = 6; });
+  await page.waitForFunction(() => {
+    const video = document.querySelector('dialog video');
+    return !video.seeking && Math.abs(video.currentTime - 6) < 0.01;
+  });
+  await answer.click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('dialog video');
+    return !video.seeking && Math.abs(video.currentTime - 0.947) < 0.01;
+  });
+  await player.evaluate(video => { video.muted = true; return video.play(); });
+  await page.waitForFunction(() => document.querySelector('dialog video').currentTime >= 3.967);
+  await player.evaluate(video => video.pause());
   assert.deepEqual(steps, ['audio', 'approve', 'index', 'ask']);
 });
