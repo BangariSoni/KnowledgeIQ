@@ -1,6 +1,16 @@
 # Manual offline review. Use a child PowerShell process so settings expire at exit.
-param([switch]$Benchmark)
+param(
+    [switch]$Benchmark,
+    [ValidatePattern('^kiqverify[0-9a-f]{32}$')][string]$VerifiedBuild,
+    [ValidatePattern('^[0-9a-f]{64}$')][string]$RuntimeId,
+    [ValidatePattern('^[0-9a-f]{64}$')][string]$WebId
+)
 $ErrorActionPreference = 'Stop'
+if ($VerifiedBuild -or $RuntimeId -or $WebId) {
+    if ($Benchmark -or !$VerifiedBuild -or !$RuntimeId -or !$WebId) {
+        throw 'Specify VerifiedBuild, RuntimeId and WebId together without Benchmark'
+    }
+}
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 if ($root -ne 'D:\KnowledgeIQ' -or (Get-Location).Path -ne $root) { throw 'Run from D:\KnowledgeIQ' }
 $python = Join-Path $root '.venv\Scripts\python.exe'
@@ -24,10 +34,21 @@ if ($Benchmark) {
 
 # Resolve only the operator's matching local image set. Never build, pull or retag.
 $cached = [ordered]@{ api = '8183077b5243'; worker = '60e94a0e98ae'; web = 'a59955468120' }
+if ($VerifiedBuild) {
+    $cached = [ordered]@{ api = $RuntimeId; worker = $RuntimeId; web = $WebId }
+}
 $expected = @{}
 $override = @('services:')
 foreach ($service in $cached.Keys) {
     $tag = "kiq25check6077f80f-${service}:latest"
+    if ($VerifiedBuild) {
+        $role = if ($service -eq 'web') { 'web' } else { 'runtime' }
+        $tag = "$VerifiedBuild-${role}:local"
+        $labels = docker --context default image inspect --format '{{json .Config.Labels}}' $tag | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $labels.'org.opencontainers.image.revision' -ne $head) {
+            throw "HOLD revision mismatch for $service"
+        }
+    }
     $id = docker --context default image inspect --format '{{.Id}}' $tag
     if ($LASTEXITCODE -ne 0 -or $id -notmatch '^sha256:[0-9a-f]{64}$' -or !$id.StartsWith("sha256:$($cached[$service])")) {
         throw "HOLD missing or changed cached image for $service"
@@ -42,7 +63,11 @@ if (@($mongo).Count -ne 1) { throw 'HOLD missing pinned Mongo image reference' }
 $mongoRef = $mongo.Matches[0].Groups[1].Value
 $expected['mongo'] = docker --context default image inspect --format '{{.Id}}' $mongoRef
 if ($LASTEXITCODE -ne 0) { throw 'HOLD pinned Mongo image unavailable locally' }
-Write-Output 'Cached image rehearsal only. Source revision of cached assets is unverified.'
+if ($VerifiedBuild) {
+    Write-Output "PASS verified image IDs and revision $head"
+} else {
+    Write-Output 'Cached image rehearsal only. Source revision of cached assets is unverified.'
+}
 
 # Compose reads only these manifests. No real library, default project or published Mongo port.
 $env:KIQ_SOURCE_TOKEN = [guid]::NewGuid().ToString('N')
@@ -67,7 +92,8 @@ function Start-ReviewStack {
         $actual = docker --context default inspect --type container --format '{{.Image}}' $container
         if ($LASTEXITCODE -ne 0 -or $actual -ne $expected[$name]) { throw "HOLD unexpected image for $name" }
     }
-    Write-Output 'PASS cached image identities'
+    if ($VerifiedBuild) { Write-Output 'PASS current-source image identities' }
+    else { Write-Output 'PASS cached image identities' }
 }
 
 $passed = $false
@@ -94,13 +120,23 @@ try {
     if ($first -cne 'PASS') { throw 'HOLD initial private workspace checks incomplete' }
     Invoke-ReviewCompose down
     Start-ReviewStack
-    Write-Output 'Reload and reconnect. Without scanning, verify saved jobs, both files, answers and links again.'
+    Set-Clipboard -Value $env:KIQ_SOURCE_TOKEN
+    Write-Output 'Reload and reconnect using the refreshed clipboard token. Without scanning, verify saved jobs, both files, answers, links and refusal again.'
     $second = Read-Host 'Type PASS only if persistence and repeated checks succeeded'
     $passed = $first -ceq 'PASS' -and $second -ceq 'PASS'
 } finally {
     Invoke-ReviewCompose down
 }
 if (!$passed) { throw 'HOLD manual workspace review incomplete' }
+if ($VerifiedBuild) {
+    Write-Output "PASS private workspace and persistence (operator reported, $head)"
+    if ($report -ne 'HOLD operator') {
+        Write-Output 'HOLD unexpected private bundle findings'
+        exit 1
+    }
+    Write-Output 'PASS private bundle excluded from public use. Deployment remains on hold.'
+    exit 0
+}
 Write-Output 'PASS private workspace and persistence (operator reported, cached images only)'
 if ($screen -ne 0) {
     Write-Output 'HOLD public bundle review'
