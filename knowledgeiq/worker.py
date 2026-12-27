@@ -7,6 +7,9 @@ from pydantic import TypeAdapter  # Restore typed receipts from MongoDB.
 from pymongo.errors import PyMongoError  # Separate database outages from input failures.
 
 from .chunking import chunk_evidence  # Preserve source locations.
+from .embeddings import Paused, ProviderError  # Report provider stops separately from extraction failures.
+from .indexing import PassageIndexer  # Require both indexes for mixed retrieval.
+from .storage import keywords  # Check exact-search readiness too.
 from .inventory import KINDS  # Identify uploaded media.
 from .jobs import Jobs, LeaseLost  # Enforce worker ownership.
 from .transcription import process  # Lease-aware audio and caption processing.
@@ -83,7 +86,10 @@ class Worker:  # One lease at a time per worker.
         build = RECEIPT.validate_python(row["receipt"])  # Restore the exact generation.
         if self.embed is None and not self.store.db.chunks.find_one({"_id": build.row_ids[0]}, {"_id": 1}):  # Upgrade.
             return jobs.save(row, stage="stage", receipt=None, polls=0)  # Restage an old fixture receipt.
-        if not self.store.visible(jobs.scope, build):  # Search indexing is asynchronous.
+        visible = self.store.visible(jobs.scope, build)  # Require all staged rows.
+        if visible and isinstance(self.embed, PassageIndexer):  # Hybrid reads need both native indexes.
+            visible = keywords.visible(self.store.db, jobs.scope, build.generation, build.row_ids)  # Same manifest.
+        if not visible:  # Search indexing is asynchronous.
             if row["polls"] >= 90:  # Bound the wait.
                 raise TimeoutError("Index delayed.")  # Keep the receipt for retry.
             sleep(1)  # Avoid a busy loop.
@@ -113,6 +119,10 @@ class Worker:  # One lease at a time per worker.
                     row = self.step(row)  # Continue only after persistence.
                 except (LeaseLost, PyMongoError):  # Never overwrite uncertain transaction results.
                     raise  # Let storage errors reach the operator.
+                except (Paused, ProviderError) as error:  # No automatic quota retries.
+                    code = "embedding_paused" if isinstance(error, Paused) else "embedding_failed"  # Public reason.
+                    self.jobs.save(row, state="failed", error=code)  # Preserve completed documents and checkpoints.
+                    return  # Wait for an explicit retry.
                 except TimeoutError:  # Reuse staged vectors after index delays.
                     self.jobs.save(row, state="failed", error="index_timeout", polls=0)  # Retry explicitly.
                     return  # Release the worker.

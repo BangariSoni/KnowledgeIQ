@@ -136,7 +136,9 @@
           }
         </div>
       </article>
-      } @if (a.status==='partial') {
+      } @if (a.status==='partial' && a.message) {
+      <p class="partial" role="status">{{a.message}}</p>
+      } @if (a.status==='partial' && (a.missing.length || !a.message)) {
       <p class="partial">Partial answer · Missing {{a.missing.join(', ') || 'supporting details'}}</p>
       }
       @if(last && a.conversation_id){

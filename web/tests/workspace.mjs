@@ -134,6 +134,26 @@ test('API scope, failed request, retry, citation, denied access', async (t) => {
   assert.equal(await p.locator('article').count(), 0);
 });
 
+test('conflicting facts keep both citations and show a warning until scope changes', async (t) => {
+  const page = await workspace(t, (route, path) => {
+    if (path.endsWith('/sources')) return route.fulfill({ json: { sources } });
+    const claims = sources.map(({source_id}, i) => ({
+      ...answer.claims[0], source_id, document_id: 'manual' + i,
+      chunk_id: 'chunk' + i, text: 'Check ' + (15 + i * 5) + ' items.',
+    }));
+    return route.fulfill({json: {...answer, status: 'partial', claims,
+      message: 'Sources disagree. Check both citations.'}});
+  });
+  await page.getByRole('textbox').fill('How many items?');
+  await page.getByRole('textbox').press('Enter');
+  await page.getByText(/Sources disagree/).waitFor();
+  assert.equal(await page.locator('article .cite').count(), 2);
+  assert.equal(await page.getByText(/Missing supporting details/).count(), 0);
+  await page.getByLabel(/beta/).uncheck();
+  assert.equal(await page.locator('article').count(), 0);
+  assert.equal(await page.getByText(/Sources disagree/).count(), 0);
+});
+
 test('stale and out-of-scope answers never render', async (t) => {
   let release;
   const gate = new Promise((resolve) => (release = resolve));

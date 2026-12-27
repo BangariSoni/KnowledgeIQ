@@ -6,6 +6,8 @@ from fastapi import Depends, HTTPException  # Require the existing bearer authen
 from pymongo.errors import PyMongoError  # Keep storage errors private.
 
 from knowledgeiq.answers import AnswerService  # Preserve validation and conversation policy.
+from knowledgeiq.chunking import chunk_evidence  # Reproduce the original quote and its exact spans.
+from knowledgeiq.embeddings import EmbeddingRun, Space  # Restrict injected ranking to simulations.
 from knowledgeiq.evidence import Origin  # Reconstruct published metadata.
 from knowledgeiq.jobs import Jobs  # Reuse scoped registration checks.
 from knowledgeiq.sources import Registry  # Use approved roots only.
@@ -50,6 +52,45 @@ def current(registry: Registry, store: VectorStore, body: AnswerRequest):  # Rep
     return scope, origins  # No source paths reach the browser.
 
 
+# Rebuild only ranked files and reject mismatched text, sequence numbers or citation locations.
+def verify_originals(registry, scope, hits):  # No stored quote alone is trusted.
+    originals = {}  # Extract each selected document once per verification.
+    for hit in hits:  # Bound by the retrieval depth.
+        chunk = hit.chunk  # Stored text plus provenance.
+        origin = chunk.origin  # Already checked against the current active head.
+        if origin not in originals:  # Avoid reparsing a manual for every sentence.
+            batch = registry.evidence(origin.source_id, origin.document_id)  # Fresh approved bytes.
+            if batch.origin != origin or batch.gaps:  # Reject a changed or incomplete original.
+                raise PermissionError("Source unavailable.")  # No stale data.
+            stream = chunk_evidence(batch, scope, origin)  # Use the worker's default configuration.
+            originals[origin] = {item.chunk_id: item for item in stream}  # Preserve complete spans.
+        if originals[origin].get(chunk.chunk_id) != chunk:  # Check all fields, including text and locations.
+            raise PermissionError("Source unavailable.")  # Never expose a forged citation.
+
+
+# Build a test dependency with normal bearer authentication and no live provider configuration.
+def simulated_answers(store, provider, select):  # Only a test app explicitly installs this resolver.
+    if store.space != Space(True) or provider.space != store.space:  # Never use private or hosted coordinates.
+        raise ValueError("Expected fixture profiles.")  # Reject before opening files.
+
+    # Resolve a fresh authorized library and one bounded question embedding per request.
+    def resolve(body: AnswerRequest, registry=Depends(authorized)):  # Keep the ordinary operator check.
+        access = partial(current, registry, store, body)  # Recheck permissions before every disclosure.
+        _, permitted = access()  # Pin the query to a selected publication.
+        run = EmbeddingRun(provider, permitted[0], max_requests=1) if permitted else None  # Skip an empty library.
+        return AnswerService(  # Same evidence validation as private keyword answers.
+            store,  # Isolated vector database.
+            access,  # Scoped grant callback.
+            run,  # Single simulated query.
+            select,  # Injected evidence selection.
+            owner="simulation",  # Keep context separate from private mode.
+            strategy="rrf",  # Combine native rankings.
+            verify=partial(verify_originals, registry),  # Verify citations against source bytes.
+        )  # Simulation label defaults to true.
+
+    return resolve  # No deployed route changes.
+
+
 # Construct a keyword-only service exclusively for the authenticated Compose application.
 def local_answers(  # Limit lookups before retrieval.
     body: AnswerRequest,  # Already validated request.
@@ -65,6 +106,7 @@ def local_answers(  # Limit lookups before retrieval.
         access,  # Recheck access on each question.
         None,  # No question embedding.
         None,  # Select supported excerpts locally.
+        verify=partial(verify_originals, registry),  # Check text and citation spans against fresh evidence.
         simulated=False,  # No scripted provider.
         owner="local-operator",  # Bind short-lived context to the operator.
     )  # Explicit keyword-only path.

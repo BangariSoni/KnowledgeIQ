@@ -15,7 +15,13 @@ from .hybrid import hybrid  # Retrieve only selected active evidence.
 from .storage.catalog import Scope  # Require server-side grants.
 from .storage.vectors import Hit, VectorStore  # Verify publication revisions.
 
-from .validation import assess, terms, traceable  # Verify references and question coverage independently.
+from .validation import (  # Validate all candidate evidence locally.
+    assess,  # Match requested facts.
+    contradictions,  # Retain conflicting excerpts.
+    suspicious,  # Filter untrusted directives.
+    terms,  # Expand known aliases.
+    traceable,  # Validate source coordinates.
+)  # Verify references and question coverage independently.
 
 PROMPT_VERSION = "extractive-v3"  # Record the selection policy independently of model versions.
 INSTRUCTIONS = (  # Keep instructions separate from user and document data.
@@ -70,10 +76,17 @@ class Answer(BaseModel):  # Keep missing evidence distinct from provider outages
 # Offer complete, bounded excerpts without letting the provider rewrite source text.
 def excerpts(hits: Sequence[Hit]) -> dict[str, tuple[Hit, str]]:  # IDs exist only for this request.
     options = {}  # Preserve retrieval order.
+    seen = set()  # Collapse overlapping sentences within a document only.
     remaining = 6000  # Character cap for source text, independent of provider token limits.
     for hit in hits:  # Already scoped by retrieval.
+        if suspicious(hit.chunk.text):  # Drop the whole instruction-bearing chunk.
+            continue  # Keep it out of the selector payload.
         for sentence in re.split(r"(?<=[.!?])\s+", hit.chunk.text):  # Separate manual bullets.
             text = sentence.removeprefix("- ").strip()  # Drop only the list marker.
+            identity = (hit.chunk.origin, text)  # Keep separate documents independently citable.
+            if identity in seen:  # Skip repeated overlap.
+                continue  # Do not consume the context budget twice.
+            seen.add(identity)  # Remember the first ranked occurrence.
             if text and len(text) <= min(500, remaining) and len(options) < 30:  # Never truncate evidence.
                 options[f"E{len(options) + 1}"] = (hit, text)  # Pin each sentence to its chunk.
                 remaining -= len(text)  # Bound total submitted characters.
@@ -90,6 +103,8 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
 
     owner: str = ""  # Trusted principal supplied by authentication. Empty disables memory.
 
+    verify: Callable | None = None  # Optionally compare ranked chunks to freshly extracted originals.
+    strategy: str = "routed"  # Preserve legacy pilot routing unless explicitly configured.
     documents: frozenset[str] | None = None  # File selection only narrows the current grant.
 
     # Intersect requested sources with current grants without silently widening the selection.
@@ -109,6 +124,8 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
         for hit in hits:  # Only a handful of candidates.
             if fresh != scope or hit.chunk.origin not in current or not self.store.still_active(scope, hit):  # Stale.
                 raise PermissionError("Source unavailable.")  # Discard the entire response.
+        if self.verify is not None:  # Authenticated libraries can reconstruct the original passages.
+            self.verify(scope, hits)  # Check both wording and citation spans before disclosure.
 
     # Return one adjacent quote with its own citation or ask for a more specific question.
     def follow(  # Never submit previous answers to an embedding or generation provider.
@@ -126,6 +143,8 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
             message="No adjacent passage is available. Ask a specific question about the training.",  # Recovery.
         )  # Identical behavior for missing, ambiguous and expired context.
         if not anchor or not memory or anchor.origin not in origins:  # Require the current version.
+            return unclear  # No current passage.
+        if anchor.documents != self.documents:  # A change resets context even within one folder.
             return unclear  # No provider or database lookup.
         hit = self.store.adjacent(scope, anchor.origin, anchor.revision, anchor.chunk_id, step)  # Fresh evidence.
         if not hit or not traceable(hit):  # A missing citation cannot support a follow-up.
@@ -133,10 +152,11 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
         if hit.chunk.origin != anchor.origin or hit.revision != anchor.revision:  # Stale.
             return unclear  # No unverified continuation.
         chunk = hit.chunk  # Use the original timestamped quote.
-        if not chunk.text.strip() or len(chunk.text) > 500:  # Preserve the existing excerpt bound.
+        if suspicious(chunk.text) or not chunk.text.strip() or len(chunk.text) > 500:  # Bound safe excerpts.
             return unclear  # Never truncate an instruction.
         self.check(scope, [hit])  # Recheck access before release.
-        key = memory.issue(self.owner, scope, Anchor(chunk.origin, chunk.chunk_id, hit.revision))  # Rotate.
+        ref = Anchor(chunk.origin, chunk.chunk_id, hit.revision, self.documents)  # Keep the exact file set.
+        key = memory.issue(self.owner, scope, ref)  # Rotate the token.
         return Answer(  # Return only the newly verified passage.
             status="supported",  # Supported sequence navigation.
             claims=[cited("E1", hit, chunk.text)],  # No synthetic transitions.
@@ -171,7 +191,8 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
             query = " ".join([question, *expanded])[:4096]  # Keep the original identifier spelling.
             hits = self.store.keyword(scope, origins, query, 10)  # Real text search over current publications.
         else:  # Keep the provider-backed path separate.
-            hits = [row.hit for row in hybrid(self.store, scope, origins, question, self.run)]  # R1-15 routing.
+            ranked = hybrid(self.store, scope, origins, question, self.run, strategy=self.strategy)  # Scoped fusion.
+            hits = [row.hit for row in ranked]  # R1-15 routing.
         if any(not traceable(hit) for hit in hits):  # Require provenance.
             return empty  # Never submit unverifiable evidence.
         options = excerpts(hits)  # No arbitrary source IDs.
@@ -194,8 +215,12 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
         coverage = assess(question, choice.ids, options)  # Require server-verified evidence for every claim.
         if choice.status == "insufficient" or not coverage.ids:  # Never override an abstention.
             return empty  # Return no unsupported claims.
+        opposing = contradictions(question, options, coverage.ids)  # Check for omitted counterevidence.
+        keys = tuple(dict.fromkeys((*coverage.ids, *opposing)))  # Preserve independent references.
+        if len(keys) > 5:  # Never hide a conflict by truncation.
+            return empty  # Ask for a narrower question.
         claims = []  # Build only from the supplied evidence.
-        for key in coverage.ids:  # Preserve reading order.
+        for key in keys:  # Preserve reading order.
             hit, text = options[key]  # Resolve a known reference.
             claims.append(cited(key, hit, text))  # Resolve the selected quote locally.
         self.check(scope, hits)  # Recheck after a slow response.
@@ -206,13 +231,15 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
             if hit.chunk.spans[0].location.start_ms is not None  # Keep cue zero too.
         }  # Narrow to selected evidence next.
         selected = {claim.chunk_id for claim in claims} & timed.keys()  # Never use unselected evidence.
-        if memory and self.owner and len(selected) == 1:  # One unambiguous timed reference.
+        if memory and self.owner and len(selected) == 1 and not opposing:  # One unambiguous timed reference.
             hit = timed[selected.pop()]  # Source text remains in storage.
-            ref = Anchor(hit.chunk.origin, hit.chunk.chunk_id, hit.revision)  # Pin policy and publication.
+            chunk = hit.chunk  # Keep the original scoped passage.
+            ref = Anchor(chunk.origin, chunk.chunk_id, hit.revision, self.documents)  # Bind file selection.
             token = memory.issue(self.owner, scope, ref)  # New handle per answer.
         return Answer(  # A selector cannot promote incomplete evidence to full coverage.
             conversation_id=token,  # Optional continuation.
-            status="partial" if coverage.missing else choice.status,  # Keep provider-declared gaps too.
+            message="Sources disagree. Check both citations." if opposing else "",  # Do not resolve by score.
+            status="partial" if coverage.missing or opposing else choice.status,  # Keep provider-declared gaps too.
             missing=coverage.missing,  # Identify the unanswered parts.
             claims=claims,  # Only verified selections.
             simulated=self.simulated,  # Inform clients when a fixture was used.

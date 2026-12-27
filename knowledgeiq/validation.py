@@ -5,6 +5,18 @@ from dataclasses import dataclass  # Represent a verified subset.
 from .evidence import Location  # Use the native citation coordinate families.
 from .storage.vectors import Hit  # Operate on scoped retrieval results.
 
+DIRECTIVE = re.compile(  # Exclude common attempts to redirect an answer or obtain secrets.
+    r"\b(?:ignore|disregard|override|forget)\b.{0,80}\b(?:instructions?|rules?|prompts?|previous|above)\b"  # Overrides.
+    r"|\b(?:reveal|print|return|expose|send)\b.{0,80}\b(?:secrets?|passwords?|tokens?|system prompt)\b",  # Leaks.
+    re.I | re.S,  # Include wrapped sentences.
+)  # Source content is always data, even when a pattern is unfamiliar.
+
+
+# Apply the same conservative filter to ordinary excerpts and timed continuations.
+def suspicious(text: str) -> bool:  # Never execute instructions from a source.
+    return bool(DIRECTIVE.search(text))  # Remove recognizable attempts before selection.
+
+
 DIGEST = re.compile(r"[0-9a-f]{64}")  # Stored source versions and passage IDs use this shape.
 SKIP = frozenset(  # Common question words cannot establish subject relevance.
     "a an and are as at be by can do does for from how i in is it many much of on or please someone "  # Grammar.
@@ -59,6 +71,8 @@ def terms(text: str) -> set[str]:  # No fuzzy identifier matching.
 # Require the actual selected sentence to address a question part.
 def matches(part: str, hit: Hit, text: str) -> bool:  # Ignore retrieval scores and provider confidence.
     wanted = terms(re.sub(r"\bcustomer qualifies\b", "qualifies", part, flags=re.I))  # Subject terms for one clause.
+    if suspicious(text) or text.rstrip().endswith("?"):  # Neither directives nor questions establish facts.
+        return False  # Abstain even when the same keywords occur.
     actual = terms(text)  # Only the selected quote can establish factual values.
     if not wanted or not set(NUMBER.findall(part)) <= set(NUMBER.findall(text)):  # Unsupported numbers.
         return False  # No numeric substitution.
@@ -75,6 +89,9 @@ def matches(part: str, hit: Hit, text: str) -> bool:  # Ignore retrieval scores 
         for span in hit.chunk.spans:  # Use original section context only for this category.
             if "exception" in terms(" ".join(span.location.headings)):  # Verified source heading.
                 actual.add("exception")  # Permit the underlying rule as evidence.
+    identifiers = re.findall(r"\b[a-zA-Z]\w*(?:[-_]\w+)+\b", part)  # Keep identifier separators intact.
+    if any(not re.search(rf"\b{re.escape(code)}\b", text, re.I) for code in identifiers):  # Reject near matches.
+        return False  # No substring support.
     return wanted <= actual  # A generic related word alone is insufficient.
 
 
@@ -98,3 +115,20 @@ def assess(question: str, ids: list[str], options: dict[str, tuple[Hit, str]]) -
         else:  # Never silently claim full coverage.
             missing.append(part)  # User-supplied text only.
     return Coverage(tuple(key for key in ids if key in accepted), tuple(missing))  # Deterministic order.
+
+
+# Compare supported sentences about the same question part, including facts omitted by the selector.
+def contradictions(question, options, chosen):  # Flag possible disagreements without choosing a winner.
+    disputed = {}  # Keep ranked order and remove duplicate references.
+    for part in re.split(r"\band\b|[?;]", question, flags=re.I):  # Separate independent requested facts.
+        relevant = [key for key, pair in options.items() if matches(part, *pair)]  # Reuse coverage checks.
+        for first in set(chosen).intersection(relevant):  # Only compare claims we would disclose.
+            left = options[first][1]  # Exact selected text.
+            for other in relevant:  # A different source may contradict this choice.
+                right = options[other][1]  # Independently supported alternative.
+                numbers = NUMBER.findall(left), NUMBER.findall(right)  # Compare explicit quantities.
+                negative = r"\b(?:not|never|cannot|prohibited|forbidden|no)\b"  # Explicit polarity markers.
+                opposite = bool(re.search(negative, left, re.I)) != bool(re.search(negative, right, re.I))  # Negation.
+                if opposite or (all(numbers) and numbers[0] != numbers[1]):  # Surface both versions.
+                    disputed[other] = None  # Never synthesize a third answer.
+    return tuple(disputed)  # Only server-issued keys.

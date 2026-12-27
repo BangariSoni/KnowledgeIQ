@@ -47,6 +47,16 @@ class ConversationTests(unittest.TestCase):  # No raw chat history in server mem
         self.assertIsNone(self.memory.take(self.token, "alice", self.scope))  # Cannot restore the consumed token.
         self.assertRaises(PermissionError, self.memory.issue, "", self.scope, self.anchor)  # Anonymous.
 
+    # Changing files inside one source invalidates even a still-selected anchor.
+    def test_file_scope(self):  # Bind the exact document selection.
+        prior = replace(self.anchor, documents=frozenset({"demo", "other"}))  # Previous file set.
+        token = self.memory.issue("alice", self.scope, prior)  # Authorized reference.
+        service = replace(self.service, documents=frozenset({"demo"}))  # Remove only the other file.
+        answer = service.answer("Next?", self.scope.sources, self.memory, token)  # Same source.
+        self.assertFalse(answer.claims)  # Require fresh context.
+        self.store.adjacent.assert_not_called()  # Never look up an old neighbor.
+        self.assertIsNone(self.memory.take(token, "alice", self.scope))  # Reject replay too.
+
     # Verify both time and space bounds.
     def test_bounds(self):  # Expired or evicted handles cannot be revived.
         self.now = TTL  # Exactly at the cutoff.

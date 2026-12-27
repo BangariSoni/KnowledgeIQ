@@ -28,6 +28,7 @@ class Anchor:  # Last unambiguous timed citation.
     origin: Origin  # Immutable authorized version.
     chunk_id: str  # Look up exact passage membership again.
     revision: str  # Prevent reuse after withdrawal and republication.
+    documents: frozenset[str] | None = None  # Invalidate context even when the original file stays selected.
 
 
 class Conversations:  # One bounded in-memory store for the local application.
