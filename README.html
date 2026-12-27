@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KnowledgeIQ · README</title><style>body{font:17px/1.6 system-ui;color:#152f42;max-width:960px;margin:auto;padding:3vw;background:#f5f9fc;overflow-wrap:anywhere}h2{border-top:3px solid #10766e;padding-top:1em}a{color:#075e77}pre,td,th{background:white;padding:12px;border:1px solid #dae5ec}pre{overflow:auto}table{border-collapse:collapse}</style><body><nav><a href="PROJECT_BLUEPRINT.html">Blueprint</a> · <a href="CHECKLIST.md">Checklist</a></nav>
 <h1 id="knowledgeiq">KnowledgeIQ</h1>
-<p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. The Angular workspace is available offline. Hosted validation remains pending.</p>
+<p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. The <a href="#pre-preview">private workspace</a> searches real indexed sources locally. Synthetic hosted embedding and answer selection checks passed separately. Audio review remains open.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/compose-local-stack https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/pre-preview-integration https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -38,6 +38,22 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <h2 id="document-citations">R1-20 · Document citations</h2>
 <p>Keep Policy manuals selected. Ask the suggested cancellation queue question and click review.pdf to open page 2. Check the three highlighted table cells. Navigate to another page and choose Return to cited page. Start a new chat and choose the logging question. The manual citation highlights the exact instruction on line 12.</p>
 <p>The build copies only the approved PDF and manual. PDF.js loads on demand with a local worker. Source hashes must match the pinned demo versions. Changed or missing files and API responses without approved file access retain the cited excerpt and location. Highlighting uses unambiguous horizontal text runs in the demo PDF and exact single-line manual quotes. An image-only scan cannot provide searchable text without OCR.</p>
+<h2 id="pre-preview">Private library and pre-preview review</h2>
+<p>After <a href="#compose">Compose startup</a>, choose <strong>Open local library</strong> on the loopback demo. The local route is <code>/?mode=local</code>. Enter the operator token generated in your terminal. Never enter a Gemini key here. The field clears on Connect and the operator credential stays in page memory only. Disconnect or reload to clear it.</p>
+<ol>
+<li>Select <strong>Index sample library</strong> and wait for six passages. Select eligibility and ask “Who reviews eligibility and which exceptions apply?” Open a citation to read its version-checked passage.</li>
+<li>Upload a small public test document or reviewed transcript. The local picker accepts TXT, MD, searchable PDF, VTT and SRT up to 4 MiB. Use a simple ASCII filename. The worker stores and indexes content locally. Wait for completion and select the relevant source. Every file under uploads shares one source.</li>
+<li>Ask about words in your text. Native MongoDB Search ranks current passages. Server-side checks filter quotes and withhold unsupported claims. Text indexing may lag publication briefly. This pilot checks at most 50 active documents, ten search hits and five matching quotes. It may miss paraphrases or incomplete lists. A new version or withdrawn source can invalidate a citation.</li>
+</ol>
+<p>Private mode uses keyword excerpts, with simulated vectors isolated from ranking. The default sample screen still uses scripted examples and bundled video playback. Private citations open source text with line, page or cue locations. Automatic transcription of private video and playback of arbitrary uploaded video are not connected. No browser action sends private material to a hosted model.</p>
+<h3>Six approved Gemini calls on synthetic data</h3>
+<table><thead><tr><th>Check</th><th>Result</th><th>Limit</th></tr></thead><tbody>
+<tr><td>R1-12 · Three embedding calls</td><td>Two batches of three passages plus a separate question. All seven vectors had 768 dimensions.</td><td>No retries. The SDK omitted usage for each request, so total token consumption is unknown.</td></tr>
+<tr><td>R1-14 · Local scoring</td><td>Q08 ranked the 00:04–00:10 cue first at cosine 0.7721.</td><td>One paraphrase on six passages. The hosted vectors were ranked in memory.</td></tr>
+<tr><td>R1-16 · Two selections</td><td>The first Q01 run gave four claims. The exact extra ID was not logged. The revised validator excludes count summaries and navigation from exception lists. The second run returned E6, E3 and E4 with the required citations.</td><td>Fixed evidence with live Gemini selection. No live end-to-end hosted search session was tested.</td></tr>
+<tr><td>R1-09 · One audio call</td><td>297 reported tokens. Priya and 15 matched. The cue ran from 1.139 to 3.739 seconds. Boundary errors were 0.039 and 0.261 seconds.</td><td>The transcript said CetaLine instead of Cedarline. The raw word check failed. Keep the original available for review and verify the name against the approved source before indexing a corrected caption.</td></tr>
+</tbody></table>
+<p>The owner confirmed free quota and disabled billing. The six-call allowance is exhausted. Live CLI execution is disabled. MP4, MOV and WebM decode, long silence, corrupt input and drift passed offline with generated files. These checks do not establish transcription accuracy on long recordings. Keep public deployment on hold until video ingestion and quality review are resolved. Keep any future public preview separate from the private operator and use only approved public material.</p>
 <h2 id="compose">R1-25 · Local Docker Compose stack</h2>
 <p>Use Docker Desktop with Linux x86-64 containers and Compose v5.8.1 (tested). The first build needs registry and package access for pinned base images, Python wheels and Angular dependencies. Start from the repository root. No local Node installation, Python environment, Atlas account or Gemini key is required to run the stack.</p>
 <pre><code class="language-powershell"># Generate a new temporary operator token in this PowerShell session.
@@ -45,7 +61,7 @@ $env:KIQ_SOURCE_TOKEN = [guid]::NewGuid().ToString('N')
 docker compose up -d --build --wait --wait-timeout 240
 docker compose ps
 Start-Process http://127.0.0.1:8080/</code></pre>
-<p>Open the <a href="http://127.0.0.1:8080/">Angular demo</a>, try the first suggested question and select the 00:04 citation. Close the video with Escape. Start a new chat and ask how much the renewal fee is. The demo should decline. The browser uses scripted public samples. Private uploads and jobs are available through the authenticated API. The default answer resolver stays disabled, so newly uploaded files do not generate interactive browser answers.</p>
+<p>Open the <a href="http://127.0.0.1:8080/">Angular demo</a>, try the first suggested question and select the 00:04 citation. Close the video with Escape. Start a new chat and ask how much the renewal fee is. The demo should decline. The browser uses scripted public samples. Private uploads and jobs are available through the authenticated API. Choose Open local library for authenticated keyword excerpts from uploaded documents.</p>
 <p>Only the web proxy publishes a loopback port. If 8080 is occupied, set <code>$env:KIQ_WEB_PORT = '8081'</code> before startup and change the URL below. The worker and API share MongoDB's network namespace to retain loopback-only storage checks. The API receives the token as a Compose secret. Never put it in Angular, a URL, an image or a tracked file. Use only synthetic data on a trusted local Docker engine.</p>
 <h3>Follow a real ingestion job</h3>
 <pre><code class="language-powershell">$base = 'http://127.0.0.1:8080/api/v1'
@@ -122,11 +138,11 @@ docker ps --filter name=kiq-job-demo
 <h2 id="compare-retrieval-strategies">Compare retrieval strategies</h2>
 <p>Read the <a href="R1_15_HYBRID.html">hybrid retrieval lesson</a>, <a href="R1_15_HYBRID.html">HTML walkthrough</a> and <a href="R1_15_RESULTS.json">saved benchmark</a>. The local trial uses real MongoDB indexes and simulated vectors. Run <code>python -B -m unittest discover -s tests -p test_hybrid.py</code> without Docker or credentials.</p>
 <h2 id="try-semantic-and-keyword-retrieval">Try semantic and keyword retrieval</h2>
-<p>Run <code>python -B -m unittest discover -s tests -p test_retrieval.py</code> offline. The <a href="R1_14_RETRIEVAL.html">retrieval lesson</a> and <a href="R1_14_RETRIEVAL.html">HTML walkthrough</a> show how to test both indexes locally with Docker. No keys are required. Hosted paraphrase quality remains unverified.</p>
+<p>Run <code>python -B -m unittest discover -s tests -p test_retrieval.py</code> offline. The <a href="R1_14_RETRIEVAL.html">retrieval lesson</a> and <a href="R1_14_RETRIEVAL.html">HTML walkthrough</a> show how to test both indexes locally with Docker. No keys are required. The separate Q08 hosted-vector pilot passed on six sample passages.</p>
 <h2 id="verify-vector-storage-and-search">Verify vector storage and search</h2>
 <p>Run <code>python -B -m unittest discover -s tests -p test_vectors.py</code> offline. Follow the <a href="R1_13_VECTORS.html">vector lesson</a> or <a href="R1_13_VECTORS.html">HTML walkthrough</a> for the optional disposable MongoDB test. No Gemini key or Atlas account is needed.</p>
 <h2 id="check-the-hosted-embedding-integration-offline">Check the hosted embedding integration offline</h2>
-<p>Run <code>python -B -m tools.embeddings</code> after installing the updated lock. The official SDK uses a mock HTTP transport and synthetic vector fixtures in this walkthrough. No real API key, provider request or database is required. Hosted verification remains paused.</p>
+<p>Run <code>python -B -m tools.embeddings</code> after installing the updated lock. The official SDK uses a mock HTTP transport and synthetic vector fixtures in this walkthrough. No real API key, provider request or database is required. The bounded hosted verification is recorded above. Further calls remain paused.</p>
 <h2 id="local-api">Local API</h2>
 <pre><code class="language-powershell">.\.venv\Scripts\python.exe -B -m uvicorn knowledgeiq.api.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 </code></pre>

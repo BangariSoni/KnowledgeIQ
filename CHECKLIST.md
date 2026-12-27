@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**21 of 92 requirements verified · 71 pending · Personal spend ₹0**
+**24 of 92 requirements verified · 68 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20, R1-21, R1-22, R1-23, R1-24 and R1-25 verified. R1-15, R1-22, R1-23, R1-24 and R1-25 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Hold R1-26.** R1-01 through R1-08 and R1-10 through R1-25 verified against their scoped checks. R1-09 remains in progress. G1 remains open. All six approved synthetic Gemini requests were used. Further calls, lecture processing and public deployment remain paused. The browser uses authenticated MongoDB keyword search in local mode. Hosted checks ran separately.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -101,18 +101,18 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 - [x] R1-10 · [Evidence lesson](R1_10_EVIDENCE.html) · Implementation ef27c16 on feature/evidence-normalization. One reader returned eight passages with source locations and kept the image-only PDF page separate. Verified private API repeatability on disposable MongoDB 8 and 113 offline tests. No Gemini or Atlas calls.
 - [x] R1-11 · [Chunking lesson](R1_11_CHUNKING.html) · Implementation a6e684f on feature/intelligent-chunking. The 160-character pilot with zero overlap preserved six of six reference quotes in 11 chunks. Verified spans, long inputs, topic boundaries, split cues, private API repeatability and 122 offline tests. No Gemini or Atlas calls.
 - [x] R1-12 offline · [Embedding lesson](R1_12_EMBEDDINGS.html) · Implementation f10d317 on feature/hosted-embeddings. Official SDK tested through an in-memory transport. Verified passage and query formatting, 768 dimensions, batching, reuse, scope, retries, quota stops and usage accounting. All 130 tests passed in two environments. ₹0 and no Gemini or Atlas calls.
-- [ ] R1-12 hosted · Keep Gemini paused. Actual account eligibility, provider response and semantic checks with this adapter remain pending until authorized.
+- [x] R1-12 hosted · Gemini Embedding 2 returned six passage vectors and one independent query vector at 768 dimensions in three attempts. No retries. All three token totals were unavailable.
 
 - [x] R1-13 · [Vector lesson](R1_13_VECTORS.html) · Implementation 3721500 on feature/vector-storage-search. Local MongoDB ranked the approved passage first with its citation. Stale and restricted rows were excluded. Incomplete refresh, restart and withdrawal checks passed. 137 offline tests passed. ₹0 and zero Gemini requests.
 
 - [x] R1-14 keyword · [Retrieval lesson](R1_14_RETRIEVAL.html) · Implementation f4a2d4e on feature/semantic-keyword-retrieval. Local MongoDB found the heading on line 5 and NW_REVIEW_REASON on lines 10–12. Excluded obsolete, restricted and withdrawn evidence.
 - [x] R1-14 semantic integration · Q08 with simulated vectors returned the training cue at 00:04–00:10. Verified zero-budget keyword access and 145 offline tests. ₹0 and no Gemini calls.
-- [ ] R1-14 relevance · Once authorized, validate Q08 using independently generated passage and query embeddings. Keep hosted checks paused.
+- [x] R1-14 relevance · Q08 ranked the expected 00:04–00:10 training cue first at cosine 0.7721 across the six sample passages. Local cosine scoring of hosted vectors, one paraphrase only.
 
 - [x] R1-15 · [Hybrid lesson](R1_15_HYBRID.html) · [Rankings and timings](R1_15_RESULTS.json) · Implementation 58bf535 on feature/hybrid-retrieval. Compared five methods on four questions. Routed search matched vector-first rankings with 58.443 ms versus 119.761 ms median local latency. Simulated vectors, 153 offline tests, ₹0 and zero Gemini calls. Reassess after real embeddings and broader evaluation.
 
 - [x] R1-16 offline · [Grounded answer check](README.html#grounded-answers) · Implementation 6c0fd21 on feature/grounded-answers. Local MongoDB and FastAPI returned three cited claims from the training captions and manual. Simulated vectors and SDK transport. 162 offline tests passed. ₹0 and zero Gemini calls.
-- [ ] R1-16 hosted · Verify selection quality with an authorized hosted model and authenticated service configuration. Keep Gemini paused.
+- [x] R1-16 hosted · Q01 on fixed evidence initially produced four claims. After tightening list validation, one authorized retest passed with E6, E3 and E4. No hosted browser traffic.
 
 - [x] R1-17 · [Evidence validation](README.html#evidence-validation) · d448c63 on feature/evidence-validation. Rejected fabricated IDs, missing versions, invalid locations and unrelated evidence. The offline API kept all three Q01 claims and declined Q07 and an unrelated question. 167 tests passed. ₹0 and zero Gemini calls.
 
@@ -132,6 +132,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-25 · [Docker Compose](README.html#compose) · 75664b4 and 1b77eae on feature/compose-local-stack. Built Angular, API, MongoDB and worker from a fresh clone. Verified authentication, two sample documents, six chunks and one separate upload. Both job IDs, counters and upload text survived full container recreation. Chrome confirmed scripted playback at 00:04 and missing-fee refusal. 186 offline tests passed. ₹0 and zero Gemini calls.
 
+- [x] [Pre-preview integration](README.html#pre-preview) · 2f249b4 on feature/pre-preview-integration. The private browser indexed real sample and uploaded content, matched three claims, opened source text and declined an unsupported fee question. Search worked before and after Compose recreation. 192 offline tests and 12 Chrome regression tests passed. Synthetic hosted pilot only, billing disabled by owner confirmation. No private content sent.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. The local demo supports citation viewers and recoverable document jobs. Hosted generation remains pending.
@@ -148,7 +150,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 - [x] **R1-06** Registered the approved fictional library and private upload destination. Verified an individual upload, retry and rejection of unapproved paths.
 - [x] **R1-07** Matched the nested inventory fixture, preserving relative paths and stable location IDs across repeat scans and edits. Reported unsupported and inaccessible entries.
 - [x] **R1-08** Extracted searchable PDF, TXT and Markdown content with physical pages, original lines and heading ancestry. Flagged empty and image-only pages.
-- [ ] **R1-09** Extract audio and produce time-aligned transcripts. Test MP4, MOV and WebM samples, a silent segment, corrupt media and boundary drift.
+- [ ] **R1-09** In progress · MP4, MOV, WebM, silence, corruption and drift checks passed locally. Gemini returned CetaLine for Cedarline. Keep this transcript under review. Automatic video-to-index processing and long-recording recovery remain open.
 - [x] **R1-10** Unified PDF, TXT, Markdown and supplied caption results with versioned IDs, access scope, original wording and precise page, line, heading or time citations.
 - [x] **R1-11** Split at natural boundaries with configurable overlap. Verified long sentences, separate headings and one fact across two caption passages with both original citations.
 
@@ -156,11 +158,11 @@ Define what a correct answer looks like and make every passage traceable to the 
 
 Find evidence, answer only what it supports and let a user inspect each source.
 
-- [ ] **R1-12** In progress · Passage and query embedding integration passed simulated SDK checks. Live hosted validation is pending.
+- [x] **R1-12** Verified hosted passage and query batches, dimensions and honest reporting of unknown token totals. Retry behavior covered offline.
 - [x] **R1-13** Verified versioned storage and native vector search locally. Retrieved the expected passage at rank 1 and excluded stale, restricted and other-tenant records.
-- [ ] **R1-14** In progress · Independent retrieval paths implemented. Exact name and identifier verified. Real paraphrase validation pending.
+- [x] **R1-14** Verified the keyword path and the hosted-vector Q08 paraphrase on the reviewed corpus.
 - [x] **R1-15** Offline comparison verified. Saved rankings, recall, hit rate, MRR and latency. Provisional choice is whole-token keyword search for standalone identifiers and vector retrieval for prose.
-- [ ] **R1-16** In progress · Cross-file extractive answers passed offline with versioned citations. Hosted Gemini selection remains unverified.
+- [x] **R1-16** Verified hosted structured selection on fixed cross-file evidence. Three claims matched the original citation rubric.
 - [x] **R1-17** Verified evidence checks, partial coverage and abstention offline. Broader relevance evaluation remains pending.
 - [x] **R1-18** Angular library, folder selection and chat verified offline, including loading, empty, error and success states. Changing selection clears previous answers and cancels outstanding requests.
 - [x] **R1-19** Verified citation seeks, synchronized highlighting, searchable transcript and unavailable video handling on local media.
