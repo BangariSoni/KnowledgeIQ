@@ -150,7 +150,7 @@ def extract(suffix: str, data: bytes) -> list[Section]:  # This pure entry point
 
 
 # Read only a server-selected regular file and verify it did not change during the read.
-def read_document(path: Path) -> bytes:  # This boundary never accepts an HTTP path.
+def read_document(path: Path, *, limit: int = MAX_BYTES) -> bytes:  # This boundary never accepts an HTTP path.
     info = inspect_path(path)  # Reuse the inventory checks for links and redirected ancestors.
     if info is None or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:  # Reject devices and aliases.
         raise PermissionError("Unsafe document")  # Do not expose the location.
@@ -158,7 +158,7 @@ def read_document(path: Path) -> bytes:  # This boundary never accepts an HTTP p
         opened = os.fstat(stream.fileno())  # Observe the actual handle.
         if not os.path.samestat(info, opened) or opened.st_nlink != 1:  # Reject a swapped file.
             raise PermissionError("Document changed")  # Require a fresh lookup.
-        data = stream.read(MAX_BYTES + 1)  # One extra byte lets extract reject an oversized file.
+        data = stream.read(limit + 1)  # One extra byte lets extract reject an oversized file.
         final = os.fstat(stream.fileno())  # Check for edits during the read.
         if final.st_size != opened.st_size or final.st_mtime_ns != opened.st_mtime_ns:  # Avoid mixed snapshots.
             raise OSError("Document changed")  # Retry against a stable source.

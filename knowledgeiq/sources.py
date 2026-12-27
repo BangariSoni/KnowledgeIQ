@@ -91,7 +91,14 @@ class Registry:  # One private local demonstration workspace.
         return normalize(self.scope, alias, external, "local-demo", suffix, data)  # Derive version and passages.
 
     # Resolve an opaque document ID under the current source policy before reading any bytes.
-    def snapshot(self, alias: str, external: str, *, subtitles: bool = False) -> tuple[str, bytes]:  # Shared read.
+    def snapshot(  # Read authorized bytes.
+        self,  # Use the scoped registry.
+        alias: str,  # Registered source.
+        external: str,  # Opaque document identity.
+        *,  # Require explicit flags.
+        subtitles: bool = False,  # Allow timed text.
+        video: bool = False,  # Choose the source representation.
+    ) -> tuple[str, bytes]:  # Shared read.
         allowed = KINDS["document"] | (KINDS["subtitle"] if subtitles else set())  # Never read video here.
         fingerprint = None  # Folder files have no saved content version yet.
         if alias == "uploads":  # Check the scoped catalog and the generated storage name.
@@ -107,6 +114,18 @@ class Registry:  # One private local demonstration workspace.
             if not match:  # Only visible entries can be selected.
                 raise PermissionError("Unknown document")  # Hide other sources.
             path = self.root(alias) / match.path  # Use only the freshly enumerated name.
+        if alias == "uploads" and path.suffix.lower() in KINDS["video"]:  # Bind playback to the original upload.
+            raw = read_document(path, limit=LIMIT)  # Bounded media snapshot with link checks.
+            if len(raw) > LIMIT or sha256(raw).hexdigest() != fingerprint:  # Check the registered version.
+                raise PermissionError("Video changed.")  # Never attach captions to replacement media.
+            if video:  # Only authenticated playback and worker processing request bytes.
+                return path.suffix.lower(), raw  # The name stays private.
+            if subtitles:  # Normalize only explicitly accepted captions.
+                key = dict(tenant=self.scope.tenant, source_id=alias, upload=external)  # Bind to the same file.
+                row = self.db.jobs.find_one(dict(key, reviewed={"$exists": True}), {"reviewed": 1})  # No draft.
+                if row:  # Derive the indexed version from the approved transcript.
+                    return ".vtt", bytes(row["reviewed"])  # Preserve the video document ID.
+            raise PermissionError("Video requires transcript review.")  # Never feed raw bytes to a text parser.
         if path.suffix.lower() not in allowed:  # Do not load media files.
             raise PermissionError("Unsupported document")  # No fallback to AI.
         data = read_document(path)  # Limit file input and reject links.

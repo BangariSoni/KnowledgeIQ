@@ -16,3 +16,8 @@
 !web/public/training.mp4
 !web/src/**
 !web/nginx.conf
+!tools/lecture_chunks.py
+!tools/lecture_merge.py
+!tools/lecture_audio.py
+!tools/gemini_generation.py
+!tools/gemini_audio.py

@@ -17,6 +17,7 @@ from knowledgeiq.storage.client import configured_client  # Share one optional d
 from .contracts import ApiError  # Share the documented error format.
 from .jobs import router as job_router  # Register durable job controls.
 from .routes import PREFIX, router  # Register only the agreed versioned operations.
+from .videos import router as video_router  # Private review and playback.
 from .sources import router as source_router  # Register source routes separately.
 
 ERRORS = {  # Keep messages independent of user input, exception details and private data.
@@ -100,6 +101,7 @@ def create_app() -> FastAPI:  # Use an application factory to avoid startup work
                 response.headers[name] = value  # Copy the selected header.
         return response  # The outer middleware adds the request ID.
 
+    app.include_router(video_router)  # Require authenticated media access.
     app.include_router(job_router)  # Accept and track ingestion separately.
     app.include_router(source_router)  # Gate source operations behind the local token.
     app.include_router(router)  # Attach the versioned API to this instance.

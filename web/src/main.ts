@@ -3,6 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { Answer, Citation, cite, examples, Library, Source } from './library';
 
 import { DocumentViewer } from './document';
+import { VideoReview } from './video-review';
 import { Player } from './player';
 
 interface Turn {
@@ -14,7 +15,7 @@ interface Turn {
 @Component({
   selector: 'kiq-root',
   standalone: true,
-  imports: [Player, DocumentViewer],
+  imports: [Player, DocumentViewer, VideoReview],
   templateUrl: './workspace.html',
 })
 class Workspace {
@@ -32,6 +33,7 @@ class Workspace {
   private expiry?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
 
+  readonly recording = signal<{id:string; start:number} | null>(null);
   readonly indexing = signal(false);
   readonly progress = signal('');
   readonly excerpt = signal('');
@@ -44,7 +46,12 @@ class Workspace {
     this.progress.set('Indexing…');
     const {signal} = (this.pending = new AbortController());
     try {
-      const count = await this.library.ingest(file, signal);
+      const {chunks: count, video} = await this.library.ingest(file, signal);
+      if (video) {
+        this.progress.set('Upload the same file again to reopen its review.');
+        this.recording.set({id:video, start:0});
+        return;
+      }
       this.progress.set(count + (count === 1 ? ' passage' : ' passages') + ' indexed. Select the folders to search.');
       await this.load();
     } catch {
@@ -55,6 +62,14 @@ class Workspace {
   }
 
   async open(target: Citation) {
+    if (this.library.local && target.location.start_ms != null && target.claim.source_id === 'uploads') {
+      try {
+        const signal = new AbortController().signal;
+        await this.library.video(target.claim.document_id, '', signal);
+        this.recording.set({id:target.claim.document_id, start:target.location.start_ms});
+        return;
+      } catch { /* Standalone captions have no recording. */ }
+    }
     this.citation.set(target);
     if (!this.library.local) return;
     this.reading?.abort();
@@ -74,6 +89,7 @@ class Workspace {
 
   reset() {
     this.reading?.abort();
+    this.recording.set(null);
     this.excerpt.set('');
     this.citation.set(null);
     clearTimeout(this.expiry);

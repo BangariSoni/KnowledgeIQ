@@ -3,6 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.linux.lock ./
 RUN pip install --disable-pip-version-check --no-cache-dir -r requirements.linux.lock && pip check
+RUN ln -s "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg && ffmpeg -version
 RUN mkdir .local-uploads && chown 10001:10001 .local-uploads
 COPY knowledgeiq/ knowledgeiq/
 COPY tools/ tools/

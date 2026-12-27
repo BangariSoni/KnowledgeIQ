@@ -12,7 +12,7 @@ after(async () => {
   await browser?.close();
 });
 
-async function workspace(t, api, width = 1280) {
+async function workspace(t, api, width = 1280, mode = 'api') {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
   t.after(() => page.close());
   page.setDefaultTimeout(5000);
@@ -49,7 +49,7 @@ async function workspace(t, api, width = 1280) {
     }
     await route.fulfill({ path: resolve('dist/web/browser', name) });
   });
-  await page.goto('http://localhost/' + (api ? '?mode=api' : ''));
+  await page.goto('http://localhost/' + (api ? '?mode=' + mode : ''));
   return page;
 }
 
@@ -303,4 +303,49 @@ test('API sends only the opaque reference and clears idle conversation state', a
   await p.clock.fastForward(901000);
   await p.getByText('What would you like to know?').waitFor();
   assert.equal(await p.locator('article').count(), 0);
+});
+
+test('private pilot requires review before indexing and seeks to the answer', async (t) => {
+  const file = await readFile(new URL('../../samples/feasibility/cedarline.mp4', import.meta.url));
+  const steps = [];
+  const record = { state: 'review', job_id: 'job', text: 'WEBVTT\n\n', revision: 0, clips: 1, pilot: true };
+  const quote = 'At Cedarline, Priya checks 15 renewals.';
+  const page = await workspace(t, async (route, path) => {
+    const reply = (json) => route.fulfill({ json });
+    if (path.endsWith('/sources')) return reply({ sources: [] });
+    if (path.endsWith('/documents')) return reply({ job_id: 'job', document_id: 'clip' });
+    if (path.endsWith('/job') || path.endsWith('/clip')) return reply(record);
+    if (path.endsWith('/media')) return route.fulfill({ contentType: 'video/mp4', body: file });
+    const action = path.split('/').pop();
+    steps.push(action);
+    const data = route.request().postDataJSON();
+    if (action !== 'approve') assert.deepEqual(data, { action, free_unbilled: true });
+    if (action === 'audio') {
+      record.revision = 1;
+      record.text += '00:00:01.139 --> 00:00:03.739\n' + quote.replace('Cedarline', 'CetaLine');
+    } else if (action === 'approve') {
+      assert.ok(data.text.endsWith(quote));
+      record.state = 'completed';
+      record.text = data.text;
+    } else if (action === 'index') record.indexed = true;
+    else if (action === 'ask') return reply({
+      status: 'supported', claims: [{ text: quote, spans: [{ location: { start_ms: 1139 } }] }],
+    });
+    return reply({});
+  }, 1280, 'local');
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.locator('input[type=file]').setInputFiles({ name: 'cedarline.mp4', mimeType: 'video/mp4', buffer: file });
+  await page.getByText('Transcribe sample with Gemini').click();
+  await page.getByText(/Check names/).waitFor();
+  const editor = page.locator('textarea');
+  await editor.fill((await editor.inputValue()).replace('CetaLine', 'Cedarline'));
+  await page.getByText('Approve and index locally').click();
+  const ask = page.getByText(/Ask Gemini/);
+  await ask.waitFor();
+  assert.ok(await ask.isDisabled());
+  await page.getByText('Index with Gemini').click();
+  await ask.click();
+  await page.locator('dialog article button').click();
+  await page.waitForFunction(() => Math.abs(document.querySelector('dialog video').currentTime - 1.139) < 0.01);
+  assert.deepEqual(steps, ['audio', 'approve', 'index', 'ask']);
 });

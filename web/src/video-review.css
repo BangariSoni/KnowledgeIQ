@@ -1,0 +1,12 @@
+dialog{width:min(720px,94vw);border:0;border-radius:16px;padding:20px;color:#163732;max-height:92dvh}
+dialog::backdrop{background:#102d38aa}
+header{display:flex;align-items:center;justify-content:space-between;font-size:1.2rem}
+video{display:block;width:100%;max-height:34dvh;background:#091e23;border-radius:10px;margin-top:12px}
+textarea,input{display:block;width:100%;padding:12px;border:1px solid #9ebeb8;border-radius:8px;margin:14px 0}
+textarea{height:130px;font:14px/1.45 monospace}
+button{border:1px solid #aed1c9;border-radius:8px;color:#11554b;background:white;padding:9px 14px;margin:3px}
+button:disabled{opacity:.5}
+.primary{background:#126556;color:white}
+.cue{width:100%;text-align:left;overflow-wrap:anywhere}
+.cue:hover,article{background:#e8f7f3}
+article{padding:10px;margin:12px 0}

@@ -20,10 +20,10 @@
     <a class="switch" href="/">Disconnect and return to demo</a>
     @if (state()==='ready') {
     <button [disabled]="indexing() || busy()" (click)="ingest()">Index sample library</button>
-    <input #file hidden type="file" accept=".txt,.md,.pdf,.vtt,.srt" (change)="file.files?.length && ingest(file.files![0]); file.value=''">
-    <button [disabled]="indexing() || busy()" (click)="file.click()">Upload document or captions</button>
+    <input #file hidden type="file" accept=".txt,.md,.pdf,.vtt,.srt,.mp4,.mov,.webm" (change)="file.files?.length && ingest(file.files![0]); file.value=''">
+    <button [disabled]="indexing() || busy()" (click)="file.click()">Upload video or document</button>
     }
-    <small role="status">{{progress() || 'TXT, MD, PDF, reviewed VTT or SRT · Up to 4 MB'}}</small>
+    <small role="status">{{progress() || 'MP4, MOV, WebM ≤ 16 MiB · TXT, MD, PDF, VTT, SRT ≤ 4 MiB'}}</small>
   </div>
   } @else if (library.demo && library.loopback) {
     <a class="switch" href="?mode=local">Open local library</a>
@@ -167,4 +167,8 @@
   } @else {
   <kiq-document [target]="target" (dismissed)="citation.set(null)" />
   }
+}
+
+@if(recording(); as target) {
+  <kiq-video-review [target]="target" (dismissed)="recording.set(null); $event && load()" />
 }

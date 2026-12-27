@@ -15,6 +15,7 @@ from knowledgeiq.embeddings import EmbeddingRun  # Limit each simulated query.
 from knowledgeiq.sources import ROOTS  # Isolate the upload destination.
 from knowledgeiq.storage.catalog import Scope  # Limit reads to uploaded documents.
 
+from . import video_check  # Exercise review and traced playback on the same private stack.
 from .evaluation import simulated_selection  # Use only local evidence IDs.
 from .hybrid import FixedQuery  # Generate synthetic query coordinates.
 from .worker import local_worker  # Reuse the simulated ingestion adapter.
@@ -117,4 +118,5 @@ def verify(client):  # Called after catalog and queue checks on the disposable d
         api.headers["Authorization"] = "Bearer " + token  # Authenticate the operator.
         origin = ingest(api, worker)  # Use the job produced by the API.
         answers(api, worker, origin)  # Exercise the actual publication.
+        video_check.verify(api, worker)  # Mock only external AI requests.
     print("PASS upload, extraction, retrieval, citations, access changes and API failure contracts")  # Safe summary.

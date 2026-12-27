@@ -1,0 +1,9 @@
+# Explicit operator-only overlay. The default deployment never receives a Gemini key.
+services:
+  api:
+    secrets:
+      - operator_token
+      - pilot_key
+secrets:
+  pilot_key:
+    environment: KIQ_PILOT_KEY

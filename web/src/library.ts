@@ -140,17 +140,35 @@ export class Library {
   }
 
   async ingest(file: File | undefined, signal: AbortSignal) {
-    if (file && (file.size > 4 * 1024 * 1024 || !/\.(txt|md|pdf|vtt|srt)$/i.test(file.name))) {
+    const video = file && /\.(mp4|mov|webm)$/i.test(file.name);
+    if (file && (file.size > (video ? 16 : 4) * 1024 * 1024 || !/\.(txt|md|pdf|vtt|srt|mp4|mov|webm)$/i.test(file.name))) {
       throw new Error('Unsupported file');
     }
     const source_id = file ? 'uploads' : 'eligibility';
     await this.read('sources', signal, {source_id});
-    const {job_id} = file
+    const {job_id, document_id} = file
       ? await this.read('documents?source_id=uploads', signal, file)
       : await this.read('sources/eligibility/sync', signal, undefined, crypto.randomUUID());
-    for (let attempt = 0; attempt < 150; attempt++) {
+    const chunks = await this.wait(job_id, signal);
+    return {chunks, video: video ? document_id as string : undefined};
+  }
+
+  video(id: string, path: string, signal: AbortSignal, body?: object) {
+    return this.read('videos/' + encodeURIComponent(id) + path, signal, body);
+  }
+
+  async media(id: string, signal: AbortSignal) {
+    const response = await fetch('/api/v1/videos/' + encodeURIComponent(id) + '/media', {
+      headers: {Authorization: 'Bearer ' + this.token}, signal, cache: 'no-store', redirect: 'error'
+    });
+    if (!response.ok) throw new Error('Unavailable');
+    return response.blob();
+  }
+
+  async wait(job_id: string, signal: AbortSignal) {
+    for (let attempt = 0; attempt < 360; attempt++) {
       const job = await this.read('jobs/' + job_id, signal);
-      if (job.state === 'completed') return job.chunks;
+      if (['completed','review'].includes(job.state)) return job.chunks;
       if (!['running','queued'].includes(job.state)) throw new Error('Stopped');
       await new Promise(resolve => setTimeout(resolve, 1000));
     }

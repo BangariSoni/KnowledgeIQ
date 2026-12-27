@@ -28,6 +28,7 @@ def work():  # Only use the loopback database shared with the local MongoDB serv
     with MongoClient("127.0.0.1", 27017, directConnection=True, timeoutMS=15000) as client:  # No cloud URI.
         provision(client[DATABASE])  # Idempotent catalog initialization.
         worker = local_worker(client)  # Prepare the isolated vector fixture.
+        worker.jobs.duration = 360_000  # Allow the bounded FFmpeg decode to finish under one lease.
         provision_keywords(worker.store.db, worker.store.space)  # Enable local keyword retrieval.
         while True:  # Termination leaves an expiring MongoDB lease for takeover.
             row = worker.jobs.claim()  # Take one queued or abandoned job.

@@ -7,7 +7,9 @@ from pydantic import TypeAdapter  # Restore typed receipts from MongoDB.
 from pymongo.errors import PyMongoError  # Separate database outages from input failures.
 
 from .chunking import chunk_evidence  # Preserve source locations.
+from .inventory import KINDS  # Identify uploaded media.
 from .jobs import Jobs, LeaseLost  # Enforce worker ownership.
+from .media import prepare  # Local-only video planning.
 from .storage.vectors import MAX_BATCH, Build, VectorStore  # Publish immutable generations.
 
 RECEIPT = TypeAdapter(Build)  # Validate the saved publication manifest.
@@ -55,6 +57,18 @@ class Worker:  # One lease at a time per worker.
             return self.discover(row)  # Scan once.
         identity = row["manifest"][row["done"]]  # Skip committed documents.
         if row["stage"] == "stage":  # Replays upsert deterministic chunks.
+            if row["upload"] and "reviewed" not in row:  # Check uploaded media before text extraction.
+                suffix, raw = jobs.registry.snapshot(source, identity, subtitles=True, video=True)  # Verify bytes.
+                if suffix in KINDS["video"]:  # Never submit a recording automatically.
+                    duration, windows = prepare(suffix, raw)  # Detect pauses and plan recoverable clips.
+                    return jobs.save(  # Release the lease until the operator reviews the transcript.
+                        row,  # Fence stale workers.
+                        stage="review",  # Wait outside the queue.
+                        state="review",  # No automatic provider request.
+                        duration=duration,  # Bound reviewed cues.
+                        windows=windows,  # Store offsets only.
+                        next_clip=0,  # Checkpoint progress before the first request.
+                    )  # Silent recordings can still accept manual captions.
             batch = jobs.registry.evidence(source, identity)  # Read fresh authorized evidence.
             stream = chunk_evidence(batch, jobs.scope, batch.origin)  # Keep citations.
             chunks = list(islice(stream, MAX_BATCH + 1))  # Detect overflow.

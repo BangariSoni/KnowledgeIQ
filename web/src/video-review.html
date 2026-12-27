@@ -1,0 +1,35 @@
+<dialog #dialog (cancel)="$event.preventDefault(); close()" aria-label="Video transcript">
+  <header><strong>Video transcript</strong><button (click)="close()">Close</button></header>
+  <video #player controls preload="metadata" (loadedmetadata)="seek(target().start / 1000)"
+    (error)="message.set('Video codec unavailable in this browser. Review the transcript separately.')"></video>
+  <p role="status">{{message()}}</p>
+  @if(info(); as record) {
+    @if(record.state==='review') {
+      <p>{{record.clips}} audio windows · {{record.revision}} transcribed · {{record.conflicts}} overlap conflicts</p>
+      @if(record.pilot && record.revision < record.clips) {
+        <button class="primary" [disabled]="busy()" (click)="act('audio')">Transcribe sample with Gemini</button>
+      }
+      <p>Listen before approving. Edit or paste WebVTT with absolute times. No draft is searchable.</p>
+      @if(record.pilot) { <p>Check the sample against playback before publishing. Expected wording is “At Cedarline, Priya checks 15 renewals.”</p> }
+      <textarea #editor aria-label="Review WebVTT" [value]="text()" (input)="text.set(editor.value)" [disabled]="busy()"></textarea>
+      <button class="primary" [disabled]="busy() || !cues().length" (click)="act('approve')">Approve and index locally</button>
+    } @else if(record.pilot && record.state==='completed') {
+      <p>Approved Cedarline pilot · Four requests maximum across all steps</p>
+      <button [disabled]="busy() || record.indexed" (click)="act('index')">Index with Gemini</button>
+      <button [disabled]="busy() || !record.indexed" (click)="act('ask')">Ask Gemini · Who checks renewals?</button>
+      @if(answer(); as result) {
+        <article>{{result.status}} {{result.message}}
+          @for(claim of result.claims; track claim.chunk_id){
+            <button class="cue" (click)="seek((claim.spans[0].location.start_ms ?? 0)/1000)">
+              {{clock(claim.spans[0].location.start_ms ?? 0)}} · {{claim.text}}
+            </button>
+          }
+        </article>
+      }
+    }
+    <input #search type="search" aria-label="Search transcript" placeholder="Find a phrase" (input)="filter.set(search.value)">
+    @for(cue of cues(); track $index) {
+      <button class="cue" (click)="seek(cue.start)">{{clock(cue.start*1000)}} · {{cue.text}}</button>
+    }
+  }
+</dialog>
