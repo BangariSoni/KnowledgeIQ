@@ -3,7 +3,7 @@
 <p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. The Angular workspace is available offline. Hosted validation remains pending.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/answer-evaluation-baseline https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/automated-release-checks https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -38,6 +38,17 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <h2 id="document-citations">R1-20 · Document citations</h2>
 <p>Keep Policy manuals selected. Ask the suggested cancellation queue question and click review.pdf to open page 2. Check the three highlighted table cells. Navigate to another page and choose Return to cited page. Start a new chat and choose the logging question. The manual citation highlights the exact instruction on line 12.</p>
 <p>The build copies only the approved PDF and manual. PDF.js loads on demand with a local worker. Source hashes must match the pinned demo versions. Changed or missing files and API responses without approved file access retain the cited excerpt and location. Highlighting uses unambiguous horizontal text runs in the demo PDF and exact single-line manual quotes. An image-only scan cannot provide searchable text without OCR.</p>
+<h2 id="release-checks">R1-24 · Automated release checks</h2>
+<p>Run from the project root after the Windows setup above. Start Docker Desktop with the local default engine. The full check requires a cached <code>mongodb/mongodb-atlas-local:latest</code> image with Search and replica set support. The runner disables image pulls. No API key, hosted database or existing test database is needed.</p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -B -m tools.release_check</code></pre>
+<ol>
+<li>The offline setup suite checks dependencies, formatting and Python behavior. A failure or skipped test stops the run before Docker starts. Use <code>python -B -m tools.check_setup</code> in the active environment for just this stage.</li>
+<li>A fresh container binds a random loopback port. A stopped worker resumes from a checkpoint. A stale owner cannot publish and a failed transaction leaves both progress and the active version unchanged.</li>
+<li>FastAPI rejects anonymous access and invalid bytes. A temporary text upload goes through extraction, publication, native retrieval and a cited answer. The check compares its source, version, quote and line to the original input. It verifies trace IDs, mixed-source denial before search, a simulated storage outage, recovery and withdrawal during selection.</li>
+<li>The <a href="#evaluation">ten development cases</a> run against the local database. The runner closes the client and stops its disposable container on success or a handled failure. The final PASS appears only after cleanup.</li>
+</ol>
+<p><strong>Verified locally</strong> — 184 offline tests passed. Worker recovery, upload-to-answer checks and 10/10 development cases passed. The exercise uses simulated vectors and selection with a test-only resolver. Hosted quality, browser tests and GitHub Actions are separate from this command.</p>
+<p><strong>Recovery</strong> — A nonzero exit means the run failed. Check the last reported stage. For Docker errors, run <code>docker --context default info</code> and <code>docker --context default image inspect mongodb/mongodb-atlas-local:latest</code>. Check engine readiness and local image availability before retrying. A missing image requires separate setup. Each rerun uses a fresh database.</p>
 <h2 id="evaluation">R1-23 · Answer evaluation baseline</h2>
 <p><strong>10 of 10 development cases passed in two simulated runs.</strong> The employee can read the shared <a href="samples/eligibility/library/shared/manual.md">renewal manual</a> and <a href="samples/eligibility/library/shared/training.vtt">training captions</a>. The <a href="samples/eligibility/baseline.json">answer key</a> pins both sources and references <a href="samples/eligibility/evidence.json">exact quotes</a>. Q01, Q05, Q07 and Q08 reuse the discovery questions. B01–B06 add six checks.</p>
 <table><thead><tr><th>Case</th><th>Question focus</th><th>Required outcome and citation</th></tr></thead><tbody>

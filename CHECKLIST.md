@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**19 of 92 requirements verified · 73 pending · Personal spend ₹0**
+**20 of 92 requirements verified · 72 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20, R1-21, R1-22 and R1-23 verified. R1-15, R1-22 and R1-23 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20, R1-21, R1-22, R1-23 and R1-24 verified. R1-15, R1-22, R1-23 and R1-24 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -128,6 +128,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-23 · [Answer evaluation](README.html#evaluation) · fb2be07 on feature/answer-evaluation-baseline. Checked ten employee cases against the sample manual and captions. Local MongoDB and FastAPI replay passed 10/10 with simulated vectors and selection. Verified exact claims, versions, lines, timestamps, refusals and partial coverage. 181 offline tests passed. ₹0 and zero Gemini calls. Held-out evaluation and capacity measurements remain open.
 
+- [x] R1-24 · [Automated release checks](README.html#release-checks) · 52b0bdb on feature/automated-release-checks. One command passed 184 offline tests, worker recovery and rollback, a new upload through local MongoDB retrieval and FastAPI, denial before search, withdrawal during selection, safe error contracts and 10/10 simulated evaluation cases. Confirmed container cleanup. ₹0 and zero Gemini calls.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. The local demo supports citation viewers and recoverable document jobs. Hosted generation remains pending.
@@ -169,7 +171,7 @@ Find evidence, answer only what it supports and let a user inspect each source.
 Establish repeatable evaluation, deployment and an independently accessible preview.
 
 - [x] **R1-23** Verified ten development cases with source locations across supported, missing, unrelated, cross-source and partial answers. Simulated replay passed 10/10.
-- [ ] **R1-24** Automate unit, integration and API checks. Verify extraction, retrieval, authorization boundaries, failures and response contracts.
+- [x] **R1-24** Automated local unit, integration and API checks for extraction, retrieval, authorization changes, recovery and response contracts. GitHub Actions remains R2-57.
 - [ ] **R1-25** Package Angular, API and worker for Docker Compose. Start from a clean checkout with external credentials supplied securely. Restart and check persistence.
 - [ ] **R1-26** Publish a safe initial preview after deployment authorization. Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI.
 - [ ] **R1-27** Consolidate both editions of the first-release lessons. Reproduce the demo using the documentation and record known limitations.
