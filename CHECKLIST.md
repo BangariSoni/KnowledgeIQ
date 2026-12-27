@@ -2,7 +2,7 @@
 
 **25 of 92 requirements verified · 67 pending · Personal spend ₹0**
 
-**Integration plan · 8 of 10 verified locally · Next R1-25I** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
+**Integration plan · 8 of 10 verified locally · R1-25I–J pending manual checks** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
 
 **Current decision · Hold R1-26.** R1-01 through R1-25 passed their scoped checks. G1 remains open. The six earlier attempts and four Cedarline browser attempts are exhausted. The owner confirmed Free Tier and disabled billing. No more Gemini calls, private lecture processing or public deployment without approval.
 
@@ -225,9 +225,11 @@ Use synthetic inputs and simulated provider responses for development. Keep priv
 - [ ] **R1-25I** · End-to-end evaluation
   - Prepare 50 labeled questions. Separate development from held-out cases and simulated from live results. Record failures, elapsed time and measured resource use.
   - **Acceptance** — Report Recall@5, citation correctness, grounded claim precision, refusal rate and raw counts. Review every failure and reproduce the benchmark from a clean Docker start.
+  - [Offline runner](README.html#readiness) prepared with 20 development and 30 held-out questions. Targeted fixture and scoring checks only. Pending two clean runs, raw counts, resources and review of every failure.
 - [ ] **R1-25J** · Release readiness review
   - From a fresh checkout run Docker, ingest a mixed synthetic library with an unsupported file, inspect progress, ask free-form questions and verify cross-source citations, navigation, refusal, restart and persistence.
   - **Acceptance** — Check the public build contains no private data, credentials or operator routes. Resolve or explicitly document feasibility risks. Record a go or hold decision before requesting deployment authorization.
+  - [HOLD](README.html#readiness) · Current Angular code contains operator controls and the proxy targets private services. Fresh checkout, mixed ingestion, browser review, persistence and exported build inspection pending. No public clearance or deployment authorization.
 
 **[R1-25A evidence](README.html#private-workspace)** — R1-25A passed in an isolated Docker workspace. All 199 Python and 15 Chrome tests passed. Compose recreation preserved access checks, uploads and job progress. One Chrome session indexed the sample folder, opened a cited excerpt, searched an uploaded text file, declined an unsupported fee question and opened an approved video at 1.100 s. The upgrade check rebuilt the reviewed source and excluded withdrawn evidence. Hosted chat was disabled.
 
