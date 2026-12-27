@@ -2,7 +2,7 @@
 
 **24 of 92 requirements verified · 68 pending · Personal spend ₹0**
 
-**Current decision · Hold R1-26.** R1-01 through R1-08 and R1-10 through R1-25 verified against their scoped checks. R1-09 remains in progress. G1 remains open. All six approved synthetic Gemini requests were used. Further calls, lecture processing and public deployment remain paused. The browser uses authenticated MongoDB keyword search in local mode. Hosted checks ran separately.
+**Current decision · Hold R1-26.** R1-01 through R1-08 and R1-10 through R1-25 verified against their scoped checks. R1-09 remains in progress. G1 remains open. The earlier six requests are exhausted. The separate Cedarline browser verification permits four synthetic requests only. Owner confirmed Free Tier, billing disabled and quota. No lecture or public deployment.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -134,9 +134,12 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] [Pre-preview integration](README.html#pre-preview) · 2f249b4 on feature/pre-preview-integration. The private browser indexed real sample and uploaded content, matched three claims, opened source text and declined an unsupported fee question. Search worked before and after Compose recreation. 192 offline tests and 12 Chrome regression tests passed. Synthetic hosted pilot only, billing disabled by owner confirmation. No private content sent.
 
+- [x] [R1-09 browser pipeline](README.html#video-review) · 5df9fc1 on feature/video-transcription-pipeline. Authenticated video upload, bounded decoding, clip planning, draft review, correction, indexing and linked playback. Chrome verified a 1.100 s seek with manual captions. 195 Python and 13 Chrome tests passed. Simulated transcription, embedding and selection returned a 1.139 s citation and blocked repeated calls. Local release replay passed 10/10 with simulated providers.
+- [ ] Live Cedarline browser verification · Record raw speech, reviewed timing, selected quote and playback seek. Four attempts maximum across transcription, passage embedding, question embedding and selection. Stop on error. Keep private recordings local.
+
 ## Release 1
 
-**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. The local demo supports citation viewers and recoverable document jobs. Hosted generation remains pending.
+**Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. The local demo supports citation viewers and recoverable document jobs. Hosted selection is restricted to the separately authorized fictional pilot.
 
 ### Foundation and ingestion
 
@@ -150,7 +153,7 @@ Define what a correct answer looks like and make every passage traceable to the 
 - [x] **R1-06** Registered the approved fictional library and private upload destination. Verified an individual upload, retry and rejection of unapproved paths.
 - [x] **R1-07** Matched the nested inventory fixture, preserving relative paths and stable location IDs across repeat scans and edits. Reported unsupported and inaccessible entries.
 - [x] **R1-08** Extracted searchable PDF, TXT and Markdown content with physical pages, original lines and heading ancestry. Flagged empty and image-only pages.
-- [ ] **R1-09** In progress · MP4, MOV, WebM, silence, corruption and drift checks passed locally. Gemini returned CetaLine for Cedarline. Keep this transcript under review. Automatic video-to-index processing and long-recording recovery remain open.
+- [ ] **R1-09** In review · MP4, MOV, WebM, silence, corruption and drift checks passed locally. Reviewed browser indexing and citation playback passed. Live end-to-end confirmation is pending. The earlier CetaLine spelling error remains recorded. Private lecture recovery is separate.
 - [x] **R1-10** Unified PDF, TXT, Markdown and supplied caption results with versioned IDs, access scope, original wording and precise page, line, heading or time citations.
 - [x] **R1-11** Split at natural boundaries with configurable overlap. Verified long sentences, separate headings and one fact across two caption passages with both original citations.
 
