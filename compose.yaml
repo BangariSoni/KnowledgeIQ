@@ -1,0 +1,78 @@
+name: knowledgeiq
+x-runtime: &runtime
+  build: .
+  network_mode: service:mongo
+  environment:
+    KIQ_MODE: offline
+    KIQ_STORAGE: local
+    KIQ_LOCAL_PORT: "27017"
+  restart: on-failure:3
+  volumes:
+    - uploads:/app/.local-uploads
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  mongo:
+    image: mongodb/mongodb-atlas-local@sha256:db2837cf73c51510939b832edd4a6a78e0fec7c2395a08e10f2b3aa0b90ebab6
+    hostname: mongo
+    volumes:
+      - database:/data/db
+      - config:/data/configdb
+      - search:/data/mongot
+
+  worker:
+    <<: *runtime
+    command: ["worker"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "tools.stack", "check"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+
+  api:
+    <<: *runtime
+    command: ["api"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+    secrets:
+      - operator_token
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 6
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "127.0.0.1:${KIQ_WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/api/v1/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 6
+
+secrets:
+  operator_token:
+    environment: KIQ_SOURCE_TOKEN
+
+volumes:
+  database:
+  config:
+  search:
+  uploads:

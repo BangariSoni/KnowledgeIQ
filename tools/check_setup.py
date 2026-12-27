@@ -20,6 +20,7 @@ FORMATTED += ["tests/test_extraction.py", "tools/extract_documents.py"]  # Check
 FORMATTED += ["tests/test_evidence.py", "tools/evidence.py"]  # Check normalization and its demo.
 FORMATTED += ["tests/test_chunking.py", "tools/chunks.py"]  # Check chunk behavior and sample comparisons.
 FORMATTED += ["tests/test_embeddings.py", "tools/embeddings.py"]  # Check the offline SDK integration.
+FORMATTED += ["tools/stack.py", "tools/compose_check.py", "tests/test_stack.py"]  # Verify container tools.
 FORMATTED += ["tools/api_check.py", "tools/release_check.py", "tests/test_release_check.py"]  # Release suite.
 FORMATTED += ["tests/test_evaluation.py", "tools/evaluation.py"]  # Check baseline and regression scoring.
 FORMATTED += ["tests/test_jobs.py", "tools/worker.py", "tools/job_check.py"]  # Check durable jobs.
