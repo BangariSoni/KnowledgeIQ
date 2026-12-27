@@ -69,7 +69,7 @@ def verify_originals(registry, scope, hits):  # No stored quote alone is trusted
 
 
 # Build a test dependency with normal bearer authentication and no live provider configuration.
-def simulated_answers(store, provider, select):  # Only a test app explicitly installs this resolver.
+def simulated_answers(store, provider, select, budget):  # Only a test app explicitly installs this resolver.
     if store.space != Space(True) or provider.space != store.space:  # Never use private or hosted coordinates.
         raise ValueError("Expected fixture profiles.")  # Reject before opening files.
 
@@ -77,12 +77,31 @@ def simulated_answers(store, provider, select):  # Only a test app explicitly in
     def resolve(body: AnswerRequest, registry=Depends(authorized)):  # Keep the ordinary operator check.
         access = partial(current, registry, store, body)  # Recheck permissions before every disclosure.
         _, permitted = access()  # Pin the query to a selected publication.
-        run = EmbeddingRun(provider, permitted[0], max_requests=1) if permitted else None  # Skip an empty library.
+
+        class Query:  # A request-local wrapper charges only after authorization and active-head checks.
+            space = provider.space  # Preserve the simulated profile.
+            reserved = False  # Literal identifiers do not need a query vector.
+
+            # Estimate one embedding plus one selection before any prose request.
+            def submit(self, texts):  # EmbeddingRun caps this at a single attempt.
+                budget.reserve(2)  # Fail before submitting a partial question.
+                self.reserved = True  # The possible selection is already paid for.
+                return budget.submit(provider.submit, texts)  # Respect the shared quota latch.
+
+        query = Query()  # No cross-request state.
+
+        # Exact identifiers bypass query embeddings, so reserve selection separately in that case.
+        def choose(payload):  # Invoked only for authorized excerpts.
+            if not query.reserved:  # Literal lookup.
+                budget.reserve(1)  # One evidence selection only.
+            return budget.submit(select, payload)  # Never retry a failed selection.
+
+        run = EmbeddingRun(query, permitted[0], max_requests=1) if permitted else None  # Skip an empty library.
         return AnswerService(  # Same evidence validation as private keyword answers.
             store,  # Isolated vector database.
             access,  # Scoped grant callback.
             run,  # Single simulated query.
-            select,  # Injected evidence selection.
+            choose,  # Budgeted evidence selection.
             owner="simulation",  # Keep context separate from private mode.
             strategy="rrf",  # Combine native rankings.
             verify=partial(verify_originals, registry),  # Verify citations against source bytes.

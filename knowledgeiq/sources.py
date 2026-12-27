@@ -31,6 +31,8 @@ def validate_file(name: str, data: bytes) -> str:  # Return a supported lowercas
     if not 0 < len(data) <= LIMIT:  # Bound direct service use as well as HTTP.
         raise ValueError("Invalid size")  # Reject empty files.
     suffix = name.rsplit(".", 1)[1].lower()  # Select a format check.
+    if suffix not in {"mov", "mp4", "webm"} and len(data) > MAX_BYTES:  # Mirror HTTP document limits.
+        raise ValueError("Invalid size")  # Do not queue a document the extractor cannot read.
     if suffix in {"txt", "md"}:  # Require readable UTF-8 text.
         text = data.decode("utf-8-sig")  # Reject broken encoding.
         valid = bool(text.strip()) and "\x00" not in text  # Reject empty or binary text.

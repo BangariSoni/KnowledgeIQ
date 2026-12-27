@@ -10,3 +10,4 @@ button:disabled{opacity:.5}
 .cue{width:100%;text-align:left;overflow-wrap:anywhere}
 .cue:hover,article{background:#e8f7f3}
 article{padding:10px;margin:12px 0}
+button.cue.current {background:#d6f5ea;color:#104638;box-shadow:inset 4px 0 #08765e;font-weight:600}

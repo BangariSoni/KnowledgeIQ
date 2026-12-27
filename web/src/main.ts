@@ -35,7 +35,7 @@ class Workspace {
   private expiry?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
 
-  readonly recording = signal<{id:string; start:number} | null>(null);
+  readonly recording = signal<{id:string; start:number; transcript?:string; end?:number} | null>(null);
   readonly indexing = signal(false);
   readonly progress = signal('');
   readonly excerpt = signal('');
@@ -99,24 +99,31 @@ class Workspace {
     }
   }
 
+  closeSource() {
+    this.reading?.abort();
+    this.citation.set(null);
+    this.excerpt.set('');
+  }
+
   async open(target: Citation) {
     this.reading?.abort();
     const {signal} = (this.reading = new AbortController());
-    if (this.library.local && target.location.start_ms != null && ['uploads', 'mounted'].includes(target.claim.source_id)) {
-      try {
-        await this.library.video(target.claim.document_id, '', signal);
-        if (signal.aborted) return;
-        this.recording.set({id:target.claim.document_id, start:target.location.start_ms});
-        return;
-      } catch { /* Standalone captions have no recording. */ }
-    }
-    if (signal.aborted) return;
-    this.citation.set(target);
-    if (!this.library.local) return;
+    if (!this.library.local) return this.citation.set(target);
     this.excerpt.set('Checking source…');
+    this.citation.set(target);
     try {
-      const text = await this.library.passage(target.claim, signal);
-      if (!signal.aborted) this.excerpt.set(text);
+      const {bytes, recording} = await this.library.original(target.claim, signal);
+      if (signal.aborted) return;
+      const {start_ms, end_ms} = target.location;
+      if (start_ms == null) {
+        this.citation.set({...target, original:bytes});
+      } else if (recording) {
+        this.citation.set(null);
+        this.recording.set({id:target.claim.document_id, start:start_ms, end:end_ms,
+          transcript:new TextDecoder().decode(bytes)});
+      } else {
+        this.excerpt.set(new TextDecoder().decode(bytes));
+      }
     } catch {
       if (!signal.aborted) this.excerpt.set('This source changed or is unavailable.');
     }

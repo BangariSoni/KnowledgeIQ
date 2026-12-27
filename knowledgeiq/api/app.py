@@ -17,6 +17,7 @@ from knowledgeiq.storage.client import configured_client  # Share one optional d
 from .contracts import ApiError  # Share the documented error format.
 from .jobs import router as job_router  # Register durable job controls.
 from .library import router as library_router  # Private management only.
+from .originals import router as original_router  # Private originals only.
 from .local import local_answers  # Server-owned private answer policy.
 from .routes import PREFIX, health, resolve_answers, router  # Register only the agreed versioned operations.
 from .videos import pilot_router, router as video_router  # Private review and playback.
@@ -115,6 +116,7 @@ def create_app(  # Bind routes once for the selected deployment.
     if profile in {"private", "pilot"}:  # Both workspaces use the same authenticated question service.
         app.dependency_overrides[resolve_answers] = local_answers  # No scripted selection.
     if profile == "private":  # Keep the operator folder out of synthetic experiments.
+        app.include_router(original_router)  # Revalidate every private citation.
         app.include_router(library_router)  # Scoped browsing and rescan.
     if profile == "pilot":  # The isolated historical pilot is never a private fallback.
         app.include_router(pilot_router)  # Keep the explicit sample and budget guards.

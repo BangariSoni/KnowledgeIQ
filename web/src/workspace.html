@@ -129,10 +129,10 @@
           @for (span of claim.spans; track $index) {
           @if (span.location.start_ms != null) {
             <button class="cite" (click)="open({claim,location:span.location,demo:library.demo})">
-              ▶ {{library.local ? claim.source_id : claim.document_id}} · {{cite(span.location)}}
+              ▶ {{library.local ? claim.source_id : claim.document_id}} · {{cite(span.location,library.local)}}
             </button>
           } @else {
-          <button class="cite" (click)="open({claim,location:span.location,demo:library.demo})">{{library.local ? claim.source_id : claim.document_id}} · {{cite(span.location)}} ↗</button> }
+          <button class="cite" (click)="open({claim,location:span.location,demo:library.demo})">{{library.local ? claim.source_id : claim.document_id}} · {{cite(span.location,library.local)}} ↗</button> }
           }
         </div>
       </article>
@@ -177,10 +177,10 @@
 </main>
 
 @if (citation(); as target) {
-  @if(library.local){
+  @if(library.local && !target.original){
     <div class="reader" role="dialog" aria-label="Source passage">
-      <button (click)="citation.set(null)">Close</button>
-      <strong>{{target.claim.source_id}} · {{cite(target.location)}}</strong>
+      <button (click)="closeSource()">Close</button>
+      <strong>{{target.claim.source_id}} · {{cite(target.location,true)}}</strong>
       <p>{{excerpt()}}</p>
     </div>
   } @else if(target.location.start_ms != null){

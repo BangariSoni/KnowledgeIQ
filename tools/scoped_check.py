@@ -9,6 +9,7 @@ from knowledgeiq.hybrid import hybrid  # Compare native retrieval with combined 
 from knowledgeiq.indexing import PassageIndexer  # Persist completed batches.
 from knowledgeiq.worker import Worker  # Recover with a new worker object.
 
+from . import safety_check  # Test original access and simulated provider faults.
 from .vector_search import require  # Fail on each regression.
 from .worker import Simulation  # Keep one coordinate mapping across ingestion and search.
 
@@ -107,8 +108,9 @@ def verify(api, worker):  # Run after the private upgrade check.
         chosen = [k for k, v in options.items() if "Priya" in v or "NW_REVIEW_REASON" in v]  # Fixed replay.
         return json.dumps(dict(status="supported", ids=chosen))  # Server validates each ID.
 
-    resolve = simulated_answers(store, Simulation(), select)  # Explicit in-process injection only.
+    resolve = simulated_answers(store, Simulation(), select, worker.embed.budget)  # Explicit in-process injection only.
 
+    safety_check.faults(api, worker, body, select)  # Recover before comparing the two healthy readers.
     overrides = api.app.dependency_overrides  # Restore the private reader even after failure.
     original = overrides[resolve_answers]  # Keyword-only private default.
     try:  # Compare both services.
@@ -119,6 +121,8 @@ def verify(api, worker):  # Run after the private upgrade check.
             require(result["simulated"] == simulated and result["status"] == "supported")  # Honest profile.
             require({c["document_id"] for c in result["claims"]} == set(ids))  # Both files, no others.
             require(len(result["claims"]) == 2)  # No repeated quotes.
+            if not simulated:  # Only private publications may serve originals.
+                safety_check.originals(api, result["claims"])  # Exercise stale and forged citations.
             for claim in result["claims"]:  # Verify every claim against source bytes and citation metadata.
                 origin = next(o for o in origins if o.document_id == claim["document_id"])  # Selected file.
                 require(claim["version"] == origin.version and claim["source_id"] == origin.source_id)  # Version.

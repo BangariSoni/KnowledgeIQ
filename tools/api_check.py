@@ -139,6 +139,7 @@ def verify(client):  # Called after catalog and queue checks on the disposable d
             if os.getenv("KIQ_CHECK_BROWSER") == "1":  # Optional local Angular integration check.
                 from . import scoped_browser  # Load only when Chrome and built assets are available.
 
+                scoped_browser.prepare(workspace, private)  # Add a temporary PDF and text file.
                 scoped_browser.verify(token)  # Temporary server with these disposable publications.
             scoped_check.verify(workspace, worker)  # Exercise both readers before the temporary mount.
             library_check.verify(workspace, private, Path(folder))  # Mixed folder and simulated long video.

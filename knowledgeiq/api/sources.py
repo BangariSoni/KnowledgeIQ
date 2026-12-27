@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool  # Keep synchronous storage 
 
 from knowledgeiq.chunking import Chunk, ChunkConfig, chunk_evidence  # Preview source-aware chunks.
 from knowledgeiq.evidence import Evidence, Gap  # Return typed passage and gap records.
-from knowledgeiq.extraction import Section  # Describe the document preview.
+from knowledgeiq.extraction import MAX_BYTES, Section  # Describe the document preview.
 from knowledgeiq.inventory import Inventory  # Describe the read-only folder preview.
 from knowledgeiq.jobs import Jobs  # Queue saved uploads.
 from knowledgeiq.sources import LIMIT, Registry  # Delegate filesystem and database rules.
@@ -111,9 +111,11 @@ async def upload(  # Stream before dispatching blocking work.
         raise HTTPException(403)  # Never write into a sample folder.
     if request.headers.get("content-type") != "application/octet-stream":  # Accept one explicit wire format.
         raise HTTPException(415)  # Avoid interpreting form data as a document.
+    media = x_filename.lower().endswith((".mp4", ".mov", ".webm"))  # Only recordings use the higher cap.
+    ceiling = LIMIT if media else min(LIMIT, MAX_BYTES)  # Match the extractor before buffering.
     data = bytearray()  # Buffer a bounded local sample.
     async for chunk in request.stream():  # Count actual bytes independently of client headers.
-        if len(data) + len(chunk) > LIMIT:  # Stop before growing the buffer further.
+        if len(data) + len(chunk) > ceiling:  # Stop before growing the buffer further.
             raise HTTPException(413)  # Report the upload limit.
         data.extend(chunk)  # Keep accepted bytes in order.
     try:  # Translate service failures without exposing file paths.

@@ -2,7 +2,7 @@
 
 **25 of 92 requirements verified · 67 pending · Personal spend ₹0**
 
-**Integration plan · 6 of 10 verified locally · Next R1-25G** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
+**Integration plan · 8 of 10 verified locally · Next R1-25I** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
 
 **Current decision · Hold R1-26.** R1-01 through R1-25 passed their scoped checks. G1 remains open. The six earlier attempts and four Cedarline browser attempts are exhausted. The owner confirmed Free Tier and disabled billing. No more Gemini calls, private lecture processing or public deployment without approval.
 
@@ -214,12 +214,14 @@ Use synthetic inputs and simulated provider responses for development. Keep priv
   - Validate evidence IDs for excerpts and explanations. Handle partial support, refusal, contradictory sources and scoped follow-ups. Treat file instructions as untrusted data.
   - **Acceptance** — Check every returned claim against a source. Reject fabricated references and unsupported claims. Reset follow-up scope when selection changes.
   - [Verified locally](README.html#scoped) — The API rechecked original text and spans. Tests covered forged references and quotes, unsupported and partial answers, conflicting quantities, embedded directives and file-scope reset. Chrome showed both citations, then a partial answer after narrowing. Answers remain extractive and timed follow-ups support previous/next only.
-- [ ] **R1-25G** · Source navigation
+- [x] **R1-25G** · Source navigation
   - Open authorized original recordings, PDFs, text and Markdown. Display precise start and end times, synchronize transcripts, highlight pages, lines and headings, and handle multiple or stale citations.
   - **Acceptance** — Follow every citation type from a mixed answer. Confirm changed or unavailable sources cannot silently display stale content.
-- [ ] **R1-25H** · Cost, reliability and security review
+  - [Verified locally](README.html#navigation) — Chrome opened a private PDF, numbered text, Markdown with heading context and a reviewed recording from a mixed answer. Verified precise cue seeking, synchronized text, rejected stale versions, changed bytes, invalid grants and unavailable originals.
+- [x] **R1-25H** · Cost, reliability and security review
   - Audit the shared request budget, job estimates, explicit approval, quota stops, retry safety and duplicate prevention. Check file bounds, redacted logs, private access and public isolation. Never use a paid fallback.
   - **Acceptance** — Simulate provider outage, quota exhaustion, repeated requests, unauthorized access and worker interruption. Preserve local service and checkpoints without unapproved calls.
+  - [Offline review](README.html#safety-review) — Verified shared simulated request reservations, preflight rejection, restart, explicit retry, 429 and 503 stops, duplicate controls, local availability, size checks, redacted errors and route isolation. Live provider eligibility, pricing, real token estimates and production logging remain unverified. No live allowance or paid fallback.
 - [ ] **R1-25I** · End-to-end evaluation
   - Prepare 50 labeled questions. Separate development from held-out cases and simulated from live results. Record failures, elapsed time and measured resource use.
   - **Acceptance** — Report Recall@5, citation correctness, grounded claim precision, refusal rate and raw counts. Review every failure and reproduce the benchmark from a clean Docker start.

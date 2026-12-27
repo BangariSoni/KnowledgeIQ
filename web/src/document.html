@@ -2,6 +2,7 @@
   <div class="bar">
     <div>
       <small>Source document · {{cite(target().location)}}</small>
+      @if(target().location.headings?.length){<strong>{{target().location.headings?.join(' › ')}}</strong>}
       <h2 id="document-title">{{target().claim.document_id}}</h2>
     </div>
     <button aria-label="Close document" (click)="dialog.close()">×</button>
@@ -10,7 +11,7 @@
   @if(status()==='loading'){
   <p role="status">Opening source…</p>
   } @if(status()==='unavailable'){
-  <p role="alert">Document unavailable or changed. Use the cited excerpt and location above.</p>
+  <p role="alert">Document unavailable or changed. The excerpt above is from the earlier answer.</p>
   }
   <div class="paper" [hidden]="status()!=='ready' || !page()">
     <canvas #paper [attr.aria-label]="'PDF page '+page()"></canvas>

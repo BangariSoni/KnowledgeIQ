@@ -1,6 +1,7 @@
 <dialog #dialog (cancel)="$event.preventDefault(); close()" aria-label="Video transcript">
   <header><strong>Video transcript</strong><button (click)="close()">Close</button></header>
-  <video #player controls preload="metadata" (loadedmetadata)="seek(target().start / 1000)"
+  @if(target().end != null){<p>Cited range · {{precise(target().start)}}–{{precise(target().end!)}}</p>}
+  <video #player (timeupdate)="sync()" (seeked)="sync()" controls preload="metadata" (loadedmetadata)="seek(target().start / 1000)"
     (error)="message.set('Video codec unavailable in this browser. Review the transcript separately.')"></video>
   <p role="status">{{message()}}</p>
   @if(info(); as record) {
@@ -35,7 +36,9 @@
     }
     <input #search type="search" aria-label="Search transcript" placeholder="Find a phrase" (input)="filter.set(search.value)">
     @for(cue of cues(); track $index) {
-      <button class="cue" (click)="seek(cue.start)">{{clock(cue.start*1000)}} · {{cue.text}}</button>
+      <button class="cue" [class.current]="cue.start <= position() && position() < cue.end"
+        [attr.aria-current]="cue.start <= position() && position() < cue.end ? 'true' : null"
+        (click)="seek(cue.start)">{{precise(cue.start*1000)}}–{{precise(cue.end*1000)}} · {{cue.text}}</button>
     }
   }
 </dialog>

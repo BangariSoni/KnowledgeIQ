@@ -103,8 +103,11 @@ def verify(api, worker, folder):  # Test only a temporary mount.
         body = dict(revision=0, text=draft["text"])  # Human approval equivalent for this fixture.
         require(api.post(route + "/approve", json=body).status_code == 200)  # Resume only the reviewed job.
         drain(worker)  # Publish the reviewed transcript.
+        old = answer["claims"][0]  # Previously authorized original.
+        require(api.post("/api/v1/original", json=old).content == note.read_bytes())  # Correct text.
         note.write_text("Use the teal queue for escalations.")  # Same path, new content.
         report = api.post(path + "/scan").json()["report"]  # Refresh.
+        require(api.post("/api/v1/original", json=old).status_code == 403)  # No stale original after rescan.
         require(sum(e["status"] == "updated" for e in report) == 1)  # No other jobs recreated.
         drain(worker)  # Only the updated document.
         stale = api.post("/api/v1/answers", json=dict(question, document_ids=[target["id"]])).json()  # Old ID.

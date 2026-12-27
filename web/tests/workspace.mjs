@@ -150,6 +150,7 @@ test('conflicting facts keep both citations and show a warning until scope chang
   assert.equal(await page.locator('article .cite').count(), 2);
   assert.equal(await page.getByText(/Missing supporting details/).count(), 0);
   await page.getByLabel(/beta/).uncheck();
+  await page.getByText('What would you like to know?').waitFor();
   assert.equal(await page.locator('article').count(), 0);
   assert.equal(await page.getByText(/Sources disagree/).count(), 0);
 });
@@ -429,6 +430,29 @@ test('private workspace fails closed on a development API or an outage', async (
     await page.getByText('Connect', {exact:true}).click();
     await page.getByText(message).waitFor();
     assert.equal(await page.getByText('Index sample library').count(), 0);
+  }
+});
+
+test('private viewer rejects changed bytes and unavailable originals without displaying replacements', async (t) => {
+  let attempts = 0;
+  const page = await workspace(t, async (route, path) => {
+    if (path.endsWith('/sources')) return route.fulfill({json:{sources,profile:'private',keyword_search:true,hosted_chat:false}});
+    if (path.endsWith('/answers')) return route.fulfill({json:{...answer,simulated:false}});
+    assert.ok(path.endsWith('/original'));
+    assert.equal(route.request().headers().authorization, 'Bearer local-test');
+    assert.equal(route.request().postDataJSON().document_id, 'guide');
+    return route.fulfill({status: ++attempts === 1 ? 200 : 403, body:'Stale replacement'});
+  }, 1280, 'private');
+  await page.getByLabel('Local operator token').fill('local-test');
+  await page.getByText('Connect',{exact:true}).click();
+  const question = page.getByRole('textbox',{name:'Question'});
+  await question.fill('Which guide?');
+  await question.press('Enter');
+  for (let i = 0; i < 2; i++) {
+    await page.locator('article .cite').click();
+    await page.getByText('This source changed or is unavailable.').waitFor();
+    assert.equal(await page.getByText('Stale replacement').count(), 0);
+    await page.getByRole('button',{name:'Close',exact:true}).click();
   }
 });
 

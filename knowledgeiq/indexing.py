@@ -3,8 +3,39 @@ from dataclasses import asdict  # Bind persisted data to a complete model profil
 from hashlib import sha256  # Match the in-memory prepared text digest.
 from math import ceil  # Count the final short batch.
 
-from .embeddings import Embedding, EmbeddingRun, Paused, Reply, Space, prepare, validate  # Share SDK validation.
+from .embeddings import Embedding, EmbeddingRun, Paused, ProviderError, Reply, Space, prepare, validate  # Validation.
 from .storage.vectors import digest, document  # Use stable keys and the repository's authorization checks.
+
+
+class RequestBudget:  # Share a durable simulation ceiling across indexing and questions.
+    # Initialize only once, so restart cannot reset the original allowance.
+    def __init__(self, store, scope, run_id, limit):  # No live authorization path.
+        if store.space != Space(True) or not run_id or type(limit) is not int or limit < 0:  # Default deny.
+            raise ValueError("Invalid simulation allowance.")  # No provider work.
+        self.rows = store.db.embedding_budgets  # Legacy ledger also holds simulated question attempts.
+        self.key = digest([scope.tenant, run_id, asdict(store.space)])  # Pin scope and profile.
+        self.limit = limit  # Never enlarge an existing run.
+        initial = dict(limit=limit, remaining=limit, paused=False)  # Store aggregate counts only.
+        self.rows.update_one({"_id": self.key}, {"$setOnInsert": initial}, upsert=True)  # Preserve reservations.
+
+    # Reserve the entire estimate before the first submission, including possible selection.
+    def reserve(self, count):  # Unused and uncertain requests stay charged.
+        if type(count) is not int or count < 1:  # Prevent negative credits.
+            raise ValueError("Invalid estimate.")  # No ledger changes.
+        match = dict(_id=self.key, limit=self.limit, paused=False, remaining={"$gte": count})  # Atomic guard.
+        if not self.rows.update_one(match, {"$inc": {"remaining": -count}}).matched_count:  # No overspend.
+            raise Paused("Allowance unavailable.")  # Explicit recovery only.
+
+    # Stop between requests if another worker has already encountered a quota limit.
+    def submit(self, operation, *args):  # Invoke only a previously reserved operation.
+        if not self.rows.find_one(dict(_id=self.key, paused=False, limit=self.limit), {"_id": 1}):  # Shared stop.
+            raise Paused("Run paused.")  # Block queued calls.
+        try:  # Never retry an unknown outcome here.
+            return operation(*args)  # Keep provider data out of the ledger.
+        except (Paused, ProviderError) as error:  # Pause all consumers on quota exhaustion.
+            if isinstance(error, Paused) or error.status == 429:  # Preserve transient failure semantics.
+                self.rows.update_one({"_id": self.key}, {"$set": {"paused": True}})  # Latch until a new run.
+            raise  # Return only the existing safe job or API error.
 
 
 class PassageIndexer:  # Inject only into a dedicated fixture worker.
@@ -12,15 +43,10 @@ class PassageIndexer:  # Inject only into a dedicated fixture worker.
     def __init__(self, store, scope, provider, run_id: str, limit: int = 0, batch_size: int = 4):  # Default deny.
         if store.space != Space(True) or provider.space != store.space:  # No hosted permission in this release.
             raise ValueError("Expected the isolated simulation profile.")  # Never use the pilot or private store.
-        if not run_id or type(limit) is not int or limit < 0:  # Validate before initializing a ledger.
-            raise ValueError("Invalid embedding allowance.")  # Do not coerce client values.
+        self.budget = RequestBudget(store, scope, run_id, limit)  # Shared with injected questions.
         self.scope, self.provider = scope, provider  # Keep grants independent of chunk metadata.
         self.batch_size = batch_size  # EmbeddingRun enforces the supported range.
         self.cache = store.db.passage_cache  # Never expose checkpoints to retrieval.
-        self.budgets = store.db.embedding_budgets  # Share across competing leases.
-        self.key = digest([scope.tenant, run_id, asdict(store.space)])  # Separate runs and models.
-        initial = dict(limit=limit, remaining=limit, paused=False)  # Record the original ceiling once.
-        self.budgets.update_one({"_id": self.key}, {"$setOnInsert": initial}, upsert=True)  # Preserve spending.
         self.limit = limit  # A changed ceiling must not reopen this run.
 
     # Deduplicate a complete manifest and reserve all missing batches before contacting an adapter.
@@ -46,16 +72,12 @@ class PassageIndexer:  # Inject only into a dedicated fixture worker.
             run.cache[key] = Embedding(run.space, values)  # Reattach the verified profile.
             del pending[key]  # Charge only for cache misses.
         count = ceil(len(pending) / self.batch_size)  # Preflight the entire document.
-        match = dict(_id=self.key, limit=self.limit, paused=False, remaining={"$gte": count})  # Atomic guard.
-        if count and not self.budgets.update_one(match, {"$inc": {"remaining": -count}}).matched_count:  # Reserve.
-            raise Paused("Embedding allowance unavailable.")  # Uncertain attempts remain charged after a crash.
+        if count:  # Fully cached documents require no allowance.
+            self.budget.reserve(count)  # Estimate includes every missing batch.
         inputs = list(pending.values())  # Preserve first occurrence order.
         for start in range(0, len(inputs), self.batch_size):  # Save each successful response before continuing.
-            try:  # Persist quota stops across processes.
-                results = run.passages(inputs[start : start + self.batch_size], self.scope)  # Validate whole batch.
-            except Paused:  # Quota exhausted.
-                self.budgets.update_one({"_id": self.key}, {"$set": {"paused": True}})  # Block further submissions.
-                raise  # Let the worker expose a recoverable stop.
+            group = inputs[start : start + self.batch_size]  # Only distinct missing texts.
+            results = self.budget.submit(run.passages, group, self.scope)  # Validate before caching.
             for item in results:  # Save only validated coordinates.
                 selector = {"_id": keys[digest_text(item.chunk.text)]}  # Idempotent checkpoint.
                 record = dict(space=profile, values=item.embedding.values)  # No raw source text.

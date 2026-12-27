@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { Answer, Library, clock } from './library';
+import { Answer, Library, clock, precise } from './library';
 
 interface Transcript {
   text: string;
@@ -20,7 +20,7 @@ interface Transcript {
   styleUrl: './video-review.css',
 })
 export class VideoReview implements AfterViewInit, OnDestroy {
-  readonly target = input.required<{id: string; start: number}>();
+  readonly target = input.required<{id: string; start: number; end?:number; transcript?:string}>();
   readonly dismissed = output<boolean>();
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly player = viewChild.required<ElementRef<HTMLVideoElement>>('player');
@@ -32,11 +32,22 @@ export class VideoReview implements AfterViewInit, OnDestroy {
   readonly answer = signal<Answer | null>(null);
   readonly filter = signal('');
   readonly clock = clock;
+  readonly precise = precise;
+  readonly position = signal(0);
+
+  sync() {
+    const now = this.player().nativeElement.currentTime;
+    const before = this.position();
+    this.position.set(now);
+    if (this.cues().some(c => c.start <= now && now < c.end && (before < c.start || before >= c.end)))
+      requestAnimationFrame(() => this.dialog()?.nativeElement.querySelector('.current')?.scrollIntoView({block:'nearest'}));
+  }
   readonly abort = new AbortController();
   readonly cues = computed(() => this.text().trim().split(/\r?\n\s*\r?\n/).flatMap(block => {
-    const match = block.match(/^(\d+):(\d\d):(\d\d\.\d{3}) --> [^\n]+\n([\s\S]+)/m);
-    if (!match || !match[4].toLowerCase().includes(this.filter().toLowerCase())) return [];
-    return [{start: +match[1] * 3600 + +match[2] * 60 + +match[3], text: match[4]}];
+    const match = block.match(/^([\d:.]+) --> ([\d:.]+)[^\n]*\n([\s\S]+)/m);
+    if (!match || !match[3].toLowerCase().includes(this.filter().toLowerCase())) return [];
+    const seconds = (value:string) => value.split(':').reduce((n,v) => 60*n + Number(v),0);
+    return [{start:seconds(match[1]), end:seconds(match[2]), text:match[3]}];
   }));
   private url = '';
   private published = false;
@@ -57,6 +68,9 @@ export class VideoReview implements AfterViewInit, OnDestroy {
 
   private async refresh() {
     const data: Transcript = await this.library.video(this.target().id, '', this.abort.signal);
+    const expected = this.target().transcript;
+    if (expected !== undefined && (data.state !== 'completed' || expected !== data.text))
+      throw new Error('Recording changed');
     this.info.set(data);
     this.text.set(data.text);
   }

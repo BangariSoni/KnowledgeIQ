@@ -7,6 +7,7 @@ export interface Source {
   file?: string;
 }
 export interface Location {
+  headings?: string[];
   page?: number;
   line_start?: number;
   line_end?: number;
@@ -25,6 +26,7 @@ export interface Citation {
   claim: Claim;
   location: Location;
   demo: boolean;
+  original?: ArrayBuffer;
 }
 export const documents = {
   manual: { name: 'manual.md', version: 'd485f0306b19275656a361c77467530222e379919b6e60cf21ad1b94c4d73d2e' },
@@ -188,13 +190,18 @@ export class Library {
     throw new Error('Timeout');
   }
 
-  async passage(claim: Claim, signal: AbortSignal): Promise<string> {
-    const path = 'sources/' + encodeURIComponent(claim.source_id) +
-      '/documents/' + encodeURIComponent(claim.document_id) + '/chunks';
-    const {chunks} = await this.read(path, signal);
-    const match = chunks.find((c: {chunk_id: string; origin: {version: string}}) => c.chunk_id === claim.chunk_id && c.origin.version === claim.version);
-    if (!match) throw new Error('Unavailable');
-    return match.text;
+  async original(claim: Claim, signal: AbortSignal) {
+    const response = await fetch('/api/v1/original', {
+      method:'POST', signal, redirect:'error', cache:'no-store',
+      headers:{Authorization:'Bearer ' + this.token, 'Content-Type':'application/json'},
+      body:JSON.stringify(claim),
+    });
+    this.check(response);
+    const bytes = await response.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== claim.version)
+      throw new Error('Source changed');
+    return {bytes, recording:response.headers.get('X-Recording') === 'approved'};
   }
 
   private async read(path: string, signal: AbortSignal, body?: object, key?: string) {
@@ -273,7 +280,11 @@ export function clock(ms: number): string {
   const seconds = Math.floor(ms / 1000);
   return [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
 }
-export function cite(p: Location): string {
+export function precise(ms: number) {
+  return clock(ms) + '.' + String(Math.round(ms) % 1000).padStart(3, '0');
+}
+export function cite(p: Location, exact = false): string {
+  if (exact && p.start_ms != null && p.end_ms != null) return precise(p.start_ms) + '–' + precise(p.end_ms);
   if (p.start_ms != null && p.end_ms != null) return clock(p.start_ms) + '–' + clock(p.end_ms);
   if (p.page != null) return 'Page ' + p.page;
   if (p.line_start != null)

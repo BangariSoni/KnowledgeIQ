@@ -50,6 +50,12 @@ class StackTests(TestCase):  # Exercise authentication setup.
         with self.assertRaises(ValueError):  # Never loosen authorization for an unknown mode.
             create_app("invalid")  # Fail immediately.
 
+    # Keep original document bytes out of public, development and hosted pilot profiles.
+    def test_original_boundary(self):  # Only private sessions can request an original.
+        for profile in ("private", "development", "pilot", "public"):  # Check the real route tables.
+            paths = create_app(profile).openapi()["paths"]  # No database startup.
+            self.assertEqual("/api/v1/original" in paths, profile == "private")  # Never expose public data.
+
     # Check the private validator actually forbids writing coordinates.
     def test_private_text(self):  # No embedding placeholder.
         rules = schema(TextSpace(), heads=False)["$jsonSchema"]  # Get the private chunk validator.

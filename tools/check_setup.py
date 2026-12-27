@@ -27,6 +27,7 @@ FORMATTED += [  # Check pilot files.
 ]  # Video review and provider boundaries.
 FORMATTED += ["tools/ai_gate.py", "tests/test_preflight.py", "tests/test_media_formats.py"]  # Pre-preview.
 FORMATTED += ["tools/stack.py", "tools/compose_check.py", "tests/test_stack.py"]  # Verify container tools.
+FORMATTED += ["tools/safety_check.py"]  # Check the offline budget and access audit.
 FORMATTED += ["tools/scoped_check.py", "tools/scoped_browser.py"]  # Check mixed ingestion and ranking regressions.
 FORMATTED += ["tools/library_check.py", "tests/test_library.py"]  # Mixed-library integration checks.
 FORMATTED += ["tools/api_check.py", "tools/release_check.py", "tests/test_release_check.py"]  # Release suite.

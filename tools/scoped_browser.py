@@ -1,9 +1,11 @@
 # Serve the built Angular client and a fresh private API on one temporary loopback socket for Chrome.
+from io import BytesIO  # Keep the synthetic PDF in memory.
 import socket  # Let Windows choose a free local port.
 import subprocess  # Run the installed Playwright client.
 from threading import Thread  # Serve the API only during the check.
 from time import monotonic, sleep  # Bound startup polling.
 
+from pypdf import PdfReader, PdfWriter  # Exclude the image-only fixture page.
 import uvicorn  # Reuse the project's server.
 from fastapi.staticfiles import StaticFiles  # Serve only the compiled browser assets.
 
@@ -11,6 +13,21 @@ from knowledgeiq.api.app import create_app  # Preserve the normal private authen
 
 
 # Use the disposable release configuration and its randomly generated operator token.
+def prepare(api, worker):  # Add originals for the mixed navigation check.
+    writer = PdfWriter()  # Make a searchable one-page example.
+    writer.add_page(PdfReader("samples/feasibility/review.pdf").pages[1])  # Approved fictional table.
+    buffer = BytesIO()  # No files outside the upload fixture.
+    writer.write(buffer)  # Finalize PDF bytes.
+    for name, raw in (("table.pdf", buffer.getvalue()), ("desk.txt", b"Use the coral desk.")):  # Mixed originals.
+        headers = {"Content-Type": "application/octet-stream", "X-Filename": name}  # Real upload boundary.
+        response = api.post("/api/v1/documents?source_id=uploads", content=raw, headers=headers)  # Authenticate.
+        response.raise_for_status()  # No silent fixture omissions.
+        worker.run(worker.jobs.claim())  # Publish text locally.
+        if worker.jobs.read(response.json()["job_id"])["state"] != "completed":  # Both must be searchable.
+            raise RuntimeError("Navigation fixture unavailable.")  # No raw content in failure messages.
+
+
+# Run the built Angular workspace on an isolated listener with a disposable operator token.
 def verify(token):  # Called only by the optional local release browser check.
     app = create_app("private")  # No hosted endpoints.
     app.mount("/", StaticFiles(directory="web/dist/web/browser", html=True))  # API routes stay first.

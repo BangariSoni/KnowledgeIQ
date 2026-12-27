@@ -33,14 +33,23 @@ function findLines(text: string, target: Citation): Line[] {
     !quote.trim()
   )
     throw new Error('Invalid range');
-  const rows = lines.map((line, i) => {
+  // Match normalized whitespace within the cited lines while displaying the original spelling.
+  const range = lines.slice(start - 1, end).join('\n');
+  const pattern = quote.trim().split(/\s+/).map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  const search = new RegExp(pattern, 'g');
+  const found = search.exec(range);
+  if (!found || search.exec(range)) throw new Error('Excerpt not unique');
+  const stop = found.index + found[0].length;
+  let offset = 0;
+  return lines.map((line, i) => {
     const number = i + 1;
-    const pos = number >= start && number <= end ? line.indexOf(quote) : -1;
-    if (pos < 0) return { number, before: line, match: '', after: '' };
-    return { number, before: line.slice(0, pos), match: quote, after: line.slice(pos + quote.length) };
+    if (number < start || number > end) return { number, before:line, match:'', after:'' };
+    const left = Math.max(0, found.index - offset);
+    const right = Math.min(line.length, stop - offset);
+    offset += line.length + 1;
+    if (right <= left) return { number, before:line, match:'', after:'' };
+    return { number, before:line.slice(0, left), match:line.slice(left, right), after:line.slice(right) };
   });
-  if (rows.filter((row) => row.match).length !== 1) throw new Error('Excerpt not located');
-  return rows;
 }
 
 @Component({ selector: 'kiq-document', templateUrl: './document.html', styleUrl: './document.css' })
@@ -70,20 +79,23 @@ export class DocumentViewer implements AfterViewInit, OnDestroy {
     // Fixed public fixtures only. Never build a fetch URL from an API response.
     const file = location.page != null ? documents.guide : documents.manual;
     if (
-      !demo ||
+      !this.target().original && (!demo ||
       claim.source_id !== 'manual' ||
       claim.document_id !== file.name ||
-      claim.version !== file.version
+      claim.version !== file.version)
     ) {
       this.status.set('unavailable');
       return;
     }
     try {
-      const response = await fetch(file.name, { signal: this.request.signal, redirect: 'error' });
-      if (!response.ok) throw new Error('Missing document');
-      const bytes = await response.arrayBuffer();
+      let bytes = this.target().original;
+      if (!bytes) {
+        const response = await fetch(file.name, { signal: this.request.signal, redirect: 'error' });
+        if (!response.ok) throw new Error('Missing document');
+        bytes = await response.arrayBuffer();
+      }
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-      if (Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !== file.version)
+      if (Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !== claim.version)
         throw new Error('Stale document');
       if (location.page != null) {
         this.total.set(await this.pdf.open(bytes));

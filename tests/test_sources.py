@@ -61,6 +61,12 @@ class SourceTests(unittest.TestCase):  # No real network or user files.
         self.assertEqual(self.api.post(SOURCES, json=forged).status_code, 422)  # Reject extra keys.
         self.db.sources.update_one.assert_not_called()  # No change to the catalog.
 
+    # Reject oversized documents while streaming even when they fit the larger video limit.
+    def test_document_ceiling(self):  # Use tiny bounds to avoid allocating large buffers.
+        with patch("knowledgeiq.api.sources.MAX_BYTES", 2):  # Simulate a two-byte extractor limit.
+            response = self.api.post(UPLOAD, headers=self.headers, content=iter([b"ab", b"c"]))  # Stream.
+            self.assertEqual(response.status_code, 413)  # No storage or queue entry.
+
     # Validate file type and enforce the actual byte limit.
     def test_bad_files(self):  # No malformed sample should reach disk.
         for name, body in (("../a.txt", b"a"), ("x.pdf", b"fake"), ("x.txt", b""), ("a.exe", b"a")):  # Bad cases.
