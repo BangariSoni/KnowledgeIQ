@@ -40,6 +40,9 @@ class Source(BaseModel):  # No physical paths in the public contract.
 
 class Listing(TracedResponse):  # List visible registrations.
     sources: list[Source]  # Keep the result scoped.
+    profile: str  # Identify the server configuration after authentication.
+    keyword_search: bool  # Only the private service can provide local answers.
+    hosted_chat: bool = False  # Normal chat never contacts a provider in this release.
 
 
 class Registration(TracedResponse):  # Confirm the accepted reference.
@@ -71,7 +74,13 @@ def sources(request: Request, registry: Registry = Depends(authorized)) -> Listi
         rows = registry.catalog.sources()  # Filter by trusted scope.
     except PyMongoError as error:  # The database may be unavailable.
         raise HTTPException(503) from error  # Keep the process alive.
-    return Listing(request_id=request.state.request_id, sources=rows)  # Omit storage details.
+    profile = request.app.state.profile  # Never trust a client-selected mode.
+    return Listing(  # Bind sources and capabilities to the same authenticated response.
+        request_id=request.state.request_id,  # Preserve correlation.
+        sources=rows,  # Omit storage details.
+        profile=profile,  # Distinguish a private stack from development.
+        keyword_search=profile in {"private", "pilot"},  # Both use the same question service.
+    )  # Keep hosted chat disabled.
 
 
 # Register an approved folder or upload destination.

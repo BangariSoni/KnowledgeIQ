@@ -131,12 +131,21 @@ function sample(question: string, selected: string[], context?: string): Answer 
 export class Library {
   private readonly mode = new URLSearchParams(location.search).get('mode');
   readonly loopback = ['127.0.0.1', 'localhost'].includes(location.hostname);
-  readonly local = this.mode === 'local' && this.loopback;
-  readonly demo = !this.local && this.mode !== 'api';
+  readonly local = this.loopback && (this.mode === 'local' || this.mode === 'private');
+  readonly demo = !this.loopback || (!this.local && this.mode !== 'api');
+  profile: 'private' | 'pilot' | undefined;
+  onUnauthorized?: () => void;
   private token = '';
 
   connect(value: string) {
-    if (this.local) this.token = value.trim();
+    this.profile = undefined;
+    this.token = this.local ? value.trim() : '';
+  }
+
+  private check(response: Response) {
+    if (response.ok) return;
+    if (response.status === 401 && this.local) this.onUnauthorized?.();
+    throw new Error(String(response.status));
   }
 
   async ingest(file: File | undefined, signal: AbortSignal) {
@@ -161,7 +170,7 @@ export class Library {
     const response = await fetch('/api/v1/videos/' + encodeURIComponent(id) + '/media', {
       headers: {Authorization: 'Bearer ' + this.token}, signal, cache: 'no-store', redirect: 'error'
     });
-    if (!response.ok) throw new Error('Unavailable');
+    if (!signal.aborted) this.check(response);
     return response.blob();
   }
 
@@ -198,19 +207,23 @@ export class Library {
       },
       body: body instanceof File ? body : body ? JSON.stringify(body) : undefined,
     });
-    if (!response.ok) throw new Error(String(response.status));
+    if (!signal.aborted) this.check(response);
     return response.json();
   }
 
   async list(signal: AbortSignal): Promise<Source[]> {
     if (this.demo) return folders;
-    const { sources } = await this.read('sources', signal);
+    const { sources, profile, keyword_search, hosted_chat } = await this.read('sources', signal);
+    if (this.local && (!['private', 'pilot'].includes(profile) || keyword_search !== true || hosted_chat !== false)) {
+      throw new Error('profile');
+    }
     if (
       !Array.isArray(sources) ||
       sources.some((s) => typeof s?.source_id !== 'string' || !s.source_id) ||
       new Set(sources.map((s) => s.source_id)).size !== sources.length
     )
       throw new Error('Invalid library');
+    if (this.local && !signal.aborted) this.profile = profile;
     return sources;
   }
 
@@ -226,6 +239,7 @@ export class Library {
     }
     const result: Answer = await this.read('answers', signal, { question, source_ids, conversation_id });
     if (
+      (this.local && result.simulated !== false) ||
       (result.conversation_id != null && !/^[0-9a-f]{32}$/.test(result.conversation_id)) ||
       !['supported', 'partial', 'insufficient'].includes(result.status) ||
       !Array.isArray(result.claims) ||

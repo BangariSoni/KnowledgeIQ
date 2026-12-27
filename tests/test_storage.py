@@ -100,6 +100,19 @@ class StorageTests(unittest.TestCase):  # Do not require Docker or Atlas for rou
         done = sum(mark == "x" for mark, _ in rows)  # Count only verified milestones.
         self.assertIn(f"{done} of {len(rows)} requirements verified", tracker)  # Check the headline.
 
+    # Track the ten supplemental checks independently of the original release totals.
+    def test_integration_progress(self):  # Catch a stale preview plan or missed status update.
+        tracker = (ROOT / "CHECKLIST.md").read_text(encoding="utf8")  # Human-readable task list.
+        plan = (ROOT / "PROJECT_BLUEPRINT.html").read_text(encoding="utf8")  # Detailed acceptance rules.
+        rows = re.findall(r"^- \[([ x])\] \*\*(R1-25[A-J])\*\*", tracker, re.M)  # Only the integration rows.
+        pattern = r'<tr id="(R1-25[A-J])"><td>\1</td><td>(Verified|Pending|In progress)</td>'  # Match both IDs.
+        states = re.findall(pattern, plan)  # Preserve the approved order.
+        self.assertEqual([key for key, _ in states], ["R1-25" + c for c in "ABCDEFGHIJ"])  # Exactly ten.
+        self.assertEqual(rows, [("x" if status == "Verified" else " ", key) for key, status in states])  # Sync.
+        total = sum(mark == "x" for mark, _ in rows)  # Exclude the original milestones.
+        for page in (tracker, plan):  # Both summaries must agree.
+            self.assertIn(f"{total} of 10 verified", page)  # Require a matching headline.
+
     # Confirm the read-only mode and a failed full ping both prevent setup.
     def test_ping_guard(self):  # Simulate both terminal paths.
         with (  # Keep all prompts and connections offline.

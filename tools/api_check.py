@@ -12,6 +12,7 @@ from pymongo.errors import ConnectionFailure  # Simulate an unavailable reposito
 from knowledgeiq.answers import AnswerService  # Run real validation and publication checks.
 from knowledgeiq.api.app import create_app  # Use the normal application lifecycle.
 from knowledgeiq.embeddings import EmbeddingRun  # Limit each simulated query.
+from knowledgeiq.private import private_worker  # Verify upgrades from older local volumes.
 from knowledgeiq.sources import ROOTS  # Isolate the upload destination.
 from knowledgeiq.storage.catalog import Scope  # Limit reads to uploaded documents.
 
@@ -77,6 +78,9 @@ def answers(api, worker, origin):  # Never attach the test resolver to a deploye
         return AnswerService(store, lambda: (scope, [origin]), run, selector)  # Trusted scope.
 
     selector = simulated_selection  # Use fixed replay until the withdrawal check.
+    from knowledgeiq.api.routes import resolve_answers  # Replace the private binding for this isolated test.
+
+    api.app.dependency_overrides.pop(resolve_answers, None)  # Use only the synthetic resolver below.
     api.app.state.answer_resolver = resolve  # No public listener.
     with patch.object(store, "semantic", side_effect=ConnectionFailure("private-marker")) as search:  # Outage.
         denied = dict(BODY, source_ids=["uploads", "private-marker"])  # Mixed grant.
@@ -111,7 +115,7 @@ def verify(client):  # Called after catalog and queue checks on the disposable d
         TemporaryDirectory() as folder,  # No persistent uploads.
         patch.dict(ROOTS, uploads=Path(folder).resolve()),  # Avoid user data.
         patch.dict(os.environ, config),  # Ignore inherited cloud settings.
-        TestClient(create_app()) as api,  # Own a fresh pool.
+        TestClient(create_app("pilot")) as api,  # Own a fresh pool.
     ):  # Do not share test overrides with other apps.
         worker = local_worker(client)  # Real MongoDB with simulated vectors.
         contract(api.get("/api/v1/sources"), 401, "unauthorized")  # No anonymous catalog access.
@@ -119,4 +123,17 @@ def verify(client):  # Called after catalog and queue checks on the disposable d
         origin = ingest(api, worker)  # Use the job produced by the API.
         answers(api, worker, origin)  # Exercise the actual publication.
         video_check.verify(api, worker)  # Mock only external AI requests.
+        private = private_worker(client)  # Rebuild reviewed sources without the simulation adapter.
+        db = private.store.db  # Keep private text separate.
+        check(not db.chunks.find_one({"vector": {"$exists": True}}), "Unexpected coordinates")  # No embeddings.
+        check(not db.vector_heads.find_one({"document_id": origin.document_id}), "Restored withdrawn data")  # Deny.
+        with TestClient(create_app("private")) as workspace:  # Exercise the ordinary authenticated API.
+            workspace.headers["Authorization"] = "Bearer " + token  # Use only the temporary token.
+            listing = contract(workspace.get("/api/v1/sources"))  # Same endpoint as the private browser.
+            check(listing["keyword_search"] and not listing["hosted_chat"], "Incorrect profile")  # No AI.
+            question = dict(question="Who checks renewals?", source_ids=["uploads"])  # Reviewed video.
+            answer = contract(workspace.post(ANSWER, json=question))  # Use real local keyword retrieval.
+            check(not answer["simulated"] and answer["status"] == "supported", "Missing restored cue")  # Active.
+            check("Cedarline" in answer["claims"][0]["text"], "Draft leaked")  # Read only approved evidence.
+    print("PASS private keyword workspace and reviewed upload upgrade")  # No secret output.
     print("PASS upload, extraction, retrieval, citations, access changes and API failure contracts")  # Safe summary.

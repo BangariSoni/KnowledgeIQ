@@ -399,3 +399,7 @@ article {
   width:min(90vw,600px); background:white; border-radius:14px; padding:24px;
   box-shadow:0 0 0 100vmax #102e3377; overflow-wrap:anywhere}
 .reader button {float:right; width:auto}
+
+.connection { color: #08574c; background: #dcf4eb; border-radius: 8px; padding: 10px; font-weight: 600; font-size: 14px; }
+.operator small { line-height: 1.45; overflow-wrap: anywhere; }
+.operator button:first-of-type { background: #106b5e; color: white; border-color: #106b5e; }

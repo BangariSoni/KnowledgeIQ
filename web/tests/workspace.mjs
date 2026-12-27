@@ -312,7 +312,7 @@ test('private pilot requires review before indexing and seeks to the answer', as
   const quote = 'At Cedarline, Priya checks 15 renewals.';
   const page = await workspace(t, async (route, path) => {
     const reply = (json) => route.fulfill({ json });
-    if (path.endsWith('/sources')) return reply({ sources: [] });
+    if (path.endsWith('/sources')) return reply({ sources: [], profile: 'pilot', keyword_search: true, hosted_chat: false });
     if (path.endsWith('/documents')) return reply({ job_id: 'job', document_id: 'clip' });
     if (path.endsWith('/job') || path.endsWith('/clip')) return reply(record);
     if (path.endsWith('/media')) return route.fulfill({ contentType: 'video/mp4', body: file });
@@ -334,6 +334,8 @@ test('private pilot requires review before indexing and seeks to the answer', as
     return reply({});
   }, 1280, 'local');
   page.on('dialog', (dialog) => dialog.accept());
+  await page.getByLabel('Local operator token').fill('test-operator');
+  await page.getByText('Connect', {exact:true}).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'cedarline.mp4', mimeType: 'video/mp4', buffer: file });
   await page.getByText('Transcribe sample with Gemini').click();
   await page.getByText(/Check names/).waitFor();
@@ -363,4 +365,49 @@ test('private pilot requires review before indexing and seeks to the answer', as
   await page.waitForFunction(() => document.querySelector('dialog video').currentTime >= 3.967);
   await player.evaluate(video => video.pause());
   assert.deepEqual(steps, ['audio', 'approve', 'index', 'ask']);
+});
+
+test('private connection handles rejection, empty libraries and disconnect without persisting secrets', async (t) => {
+  const requests = [];
+  const page = await workspace(t, async (route, path) => {
+    requests.push(path);
+    const token = route.request().headers().authorization;
+    if (token !== 'Bearer allowed') return route.fulfill({status: 401, json: {}});
+    return route.fulfill({json: {sources: [], profile:'private', keyword_search:true, hosted_chat:false}});
+  }, 1280, 'private');
+  const token = page.getByLabel('Local operator token');
+  await token.waitFor();
+  assert.deepEqual(requests, []);
+  await token.press('Enter');
+  await page.getByText('Enter the operator token first.').waitFor();
+  assert.deepEqual(requests, []);
+  await token.fill('wrong');
+  await token.press('Enter');
+  await page.getByText(/Token rejected/).waitFor();
+  assert.equal(await token.inputValue(), '');
+  assert.equal(await page.getByText('Upload video or document').count(), 0);
+  await token.fill('allowed');
+  await token.press('Enter');
+  await page.getByText('Connected · Private library').waitFor();
+  await page.getByText(/Your library is empty/).waitFor();
+  await page.getByText('Upload video or document').waitFor();
+  await page.getByText('Disconnect', {exact:true}).click();
+  await token.waitFor();
+  assert.equal(await token.inputValue(), '');
+  assert.equal(await page.getByText('Upload video or document').count(), 0);
+  assert.deepEqual(requests, ['/api/v1/sources','/api/v1/sources']);
+  assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
+});
+
+test('private workspace fails closed on a development API or an outage', async (t) => {
+  let calls = 0;
+  const page = await workspace(t, route => ++calls === 1
+    ? route.fulfill({json: {profile:'development', keyword_search:false, hosted_chat:false, sources}})
+    : route.fulfill({status:503, json:{}}), 1280, 'local');
+  for (const message of [/does not provide the private workspace/, /Check the local API/]) {
+    await page.getByLabel('Local operator token').fill('test-token');
+    await page.getByText('Connect', {exact:true}).click();
+    await page.getByText(message).waitFor();
+    assert.equal(await page.getByText('Index sample library').count(), 0);
+  }
 });

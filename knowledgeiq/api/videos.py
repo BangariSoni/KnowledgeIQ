@@ -1,5 +1,5 @@
 # Serve private media, checkpoint draft captions and accept reviewed transcripts before indexing.
-from fastapi import APIRouter, Depends, HTTPException, Response  # Private FastAPI routes.
+from fastapi import APIRouter, Depends, HTTPException, Request, Response  # Private FastAPI routes.
 from pydantic import BaseModel, ConfigDict, Field  # Bound explicit approval data.
 from pymongo.errors import PyMongoError  # Hide database diagnostics.
 
@@ -11,6 +11,7 @@ from .jobs import queue  # Require the local bearer credential.
 from .routes import PREFIX  # Shared API version.
 
 router = APIRouter(prefix=PREFIX + "/videos", tags=["Video review"])  # No anonymous access.
+pilot_router = APIRouter(prefix=PREFIX + "/videos", tags=["Synthetic pilot"])  # Explicit isolation.
 TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}  # Uploaded containers.
 
 
@@ -41,7 +42,7 @@ def load(jobs, identity):  # Do not accept filesystem paths.
 
 # Read draft or reviewed text without returning worker tokens or provider settings.
 @router.get("/{identity}")  # Reopen the same document after refresh.
-def detail(identity: str, response: Response, jobs: Jobs = Depends(queue)):  # Local operator only.
+def detail(identity: str, request: Request, response: Response, jobs: Jobs = Depends(queue)):  # Local operator only.
     row, _, raw = load(jobs, identity)  # Bind to the original recording.
     response.headers["Cache-Control"] = "no-store"  # Keep captions private.
     approved = row.get("reviewed")  # Approved captions are immutable.
@@ -54,7 +55,8 @@ def detail(identity: str, response: Response, jobs: Jobs = Depends(queue)):  # L
         conflicts=row.get("conflicts", 0),  # Ambiguous overlaps need explicit edits.
         text=approved.decode() if approved else row.get("draft", "WEBVTT\n\n"),  # Never invent captions.
         indexed=row.get("hosted_ready", False),  # Only the matching publication can be queried.
-        pilot=hosted.approved(raw),  # Only the pinned fictional video in an opt-in deployment.
+        pilot=request.app.state.profile == "pilot"  # Never offer hosted actions in the private workspace.
+        and hosted.approved(raw),  # Only the pinned fictional video in an opt-in deployment.
     )  # A transcript does not imply AI use.
 
 
@@ -82,7 +84,7 @@ def approve(identity: str, approval: Approval, jobs: Jobs = Depends(queue)):  # 
 
 
 # Run only the explicitly approved step, never an automatic fallback.
-@router.post("/{identity}/pilot/{action}")  # Separate the optional synthetic verification from normal uploads.
+@pilot_router.post("/{identity}/pilot/{action}")  # Separate the optional synthetic verification from normal uploads.
 def pilot(identity: str, action: str, consent: Consent, jobs: Jobs = Depends(queue)):  # No ambient authorization.
     row, suffix, raw = load(jobs, identity)  # Verified by fingerprint.
     if consent.action != action or not consent.free_unbilled or not hosted.approved(raw):  # Gate before spending.

@@ -15,19 +15,27 @@
   </div>
   @if (library.local) {
   <div class="operator">
-    <input type="password" #token placeholder="Local operator token" aria-label="Local operator token" autocomplete="off">
-    <button [disabled]="indexing()" (click)="library.connect(token.value); token.value=''; progress.set(''); load()">Connect</button>
-    <a class="switch" href="/">Disconnect and return to demo</a>
-    @if (state()==='ready') {
+    @if (state() !== 'ready') {
+      <strong>Private workspace</strong>
+      <input type="password" #token placeholder="Local operator token" aria-label="Local operator token"
+        [disabled]="state()==='loading'" (keydown.enter)="connect(token)" autocomplete="off">
+      <button [disabled]="state()==='loading'" (click)="connect(token)">{{state()==='loading' ? 'Connecting…' : 'Connect'}}</button>
+      <small>Use this stack’s operator token. Never paste a Gemini key here.</small>
+      <a class="switch" href="/">Return to demo</a>
+    } @else {
+    <div class="connection" role="status">Connected · {{library.profile==='pilot' ? 'Cedarline pilot' : 'Private library'}}</div>
+    <small>MongoDB keyword search · Hosted chat off</small>
     <button [disabled]="indexing() || busy()" (click)="ingest()">Index sample library</button>
     <input #file hidden type="file" accept=".txt,.md,.pdf,.vtt,.srt,.mp4,.mov,.webm" (change)="file.files?.length && ingest(file.files![0]); file.value=''">
     <button [disabled]="indexing() || busy()" (click)="file.click()">Upload video or document</button>
-    }
+    <button (click)="disconnect()">Disconnect</button>
     <small role="status">{{progress() || 'MP4, MOV, WebM ≤ 16 MiB · TXT, MD, PDF, VTT, SRT ≤ 4 MiB'}}</small>
+    }
   </div>
   } @else if (library.demo && library.loopback) {
     <a class="switch" href="?mode=local">Open local library</a>
   }
+  @if (!library.local || state()==='ready') {
   <button class="new" [disabled]="indexing()" (click)="reset()">
     <svg><use href="#plus" /></svg>New chat
   </button>
@@ -48,18 +56,22 @@
   <p class="hint">Changing folders starts a new chat.</p>
   }
   <button class="refresh" (click)="load()" [disabled]="indexing() || state()==='loading'">↻ &nbsp; Refresh library</button>
+  }
 </aside>
 <main>
-  <header>Ask your library <span class="mode">{{library.demo ? 'Offline demo' : library.local ? 'Local keyword search' : 'API mode'}}</span></header>
+  <header>Ask your library <span class="mode">{{library.demo ? 'Offline demo' : library.local ? 'Private · Hosted chat off' : 'API mode'}}</span></header>
   <section aria-live="polite" aria-label="Conversation">
-    @if (state()==='loading') {
+    @if (state()==='disconnected') {
+    <p class="notice">Connect to upload files, review video captions and search your private library.</p>
+    } @else if (state()==='loading') {
     <p class="notice" role="status">Loading your library…</p>
     } @else if (state()==='error') {
     <div class="notice" role="alert">
-      {{library.local ? 'Connect with your local operator token to search or upload documents.' : 'Library unavailable. Check your access or connection.'}}<br /><button (click)="load()">Try again</button>
+      @if(library.local) { {{connectionError()}} }
+      @else { Library unavailable. Check your access or connection.<br /><button (click)="load()">Try again</button> }
     </div>
     } @else if (!sources().length) {
-    <p class="notice">{{library.local ? 'Index the sample library or upload a document to get started.' : 'No folders available. Refresh after a source is registered.'}}</p>
+    <p class="notice">{{library.local ? 'Your library is empty. Index the sample library or upload a video or document.' : 'No folders available. Refresh after a source is registered.'}}</p>
     } @else if (!selected().length || selected().length>20) {
     <p class="notice">Select 1–20 folders to ask a question.</p>
     } @else if (!turns().length) {

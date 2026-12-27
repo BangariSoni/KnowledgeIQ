@@ -2,6 +2,8 @@
 
 **25 of 92 requirements verified · 67 pending · Personal spend ₹0**
 
+**Integration plan · 1 of 10 verified · Next R1-25B** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
+
 **Current decision · Hold R1-26.** R1-01 through R1-25 passed their scoped checks. G1 remains open. The six earlier attempts and four Cedarline browser attempts are exhausted. The owner confirmed Free Tier and disabled billing. No more Gemini calls, private lecture processing or public deployment without approval.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
@@ -182,6 +184,50 @@ Establish repeatable evaluation, deployment and an independently accessible prev
 - [x] **R1-23** Verified ten development cases with source locations across supported, missing, unrelated, cross-source and partial answers. Simulated replay passed 10/10.
 - [x] **R1-24** Automated local unit, integration and API checks for extraction, retrieval, authorization changes, recovery and response contracts. GitHub Actions remains R2-57.
 - [x] **R1-25** Verified four local Compose services from a clean checkout with a mounted operator secret and persisted jobs and uploads across recreation. Browser examples remain scripted.
+
+### Integration before the public preview
+
+These ten checks extend R1-25. Track them separately so the original 92 requirements and verification history stay intact.
+
+Use synthetic inputs and simulated provider responses for development. Keep private chat local. Before any external model call, agree on permitted inputs, request and token limits, and get fresh owner approval after confirming free quota and disabled billing. Stop on uncertainty. Apply these controls from A onward. H audits them. Keep public deployment on hold until J passes and the owner authorizes R1-26.
+
+- [x] **R1-25A** · Unified private workspace
+  - Separate development, private and public server profiles. Bind ingestion, video review, keyword chat and citations to the same authenticated workspace. Isolate simulated providers. Show connection errors, disconnect and hosted AI availability. Keep hosted requests disabled by default.
+  - **Acceptance** — Index a sample, upload text and review a video in one session. Verify a cited answer, a refusal and playback without a provider. Reject invalid credentials and prevent private API access in public mode.
+- [ ] **R1-25B** · Library and folder management
+  - Allow multiple uploads and registered local roots. Discover nested folders, select files or subfolders, detect duplicates, refresh changed files and display processing status and skipped formats.
+  - **Acceptance** — Select a subset of a mixed library. Re-scan after editing a file and verify the search scope and skipped-file report.
+- [ ] **R1-25C** · General video processing
+  - Use approved storage for long recordings and validated VTT or SRT tracks when available. Integrate silence-aware splitting, overlap reconciliation, smaller windows after truncation, checkpoints, progress and transcript review. Keep the synthetic pilot separate.
+  - **Acceptance** — Interrupt a simulated long job, resume only missing windows, review a difficult join and check timestamps. Record limits separately for live media.
+- [ ] **R1-25D** · Hosted embedding and indexing
+  - Batch approved passages from videos and documents. Reuse unchanged embeddings, validate model and dimensions, isolate profiles, prevent duplicate active chunks and publish complete generations. Enforce preflight limits before any live work.
+  - **Acceptance** — Prove reuse, quota stops and safe restart with offline providers on a mixed library. Require separate approval for live confirmation.
+- [ ] **R1-25E** · Multi-source retrieval
+  - Accept free-form questions within selected sources. Compare exact identifiers, semantic search and combined ranking. Deduplicate passages and preserve separate citations, conflicts and missing evidence.
+  - **Acceptance** — Verify a cross-file question returns relevant passages from both selected sources and none from an excluded source. Record ranking metrics.
+- [ ] **R1-25F** · Grounded answers
+  - Validate evidence IDs for excerpts and explanations. Handle partial support, refusal, contradictory sources and scoped follow-ups. Treat file instructions as untrusted data.
+  - **Acceptance** — Check every returned claim against a source. Reject fabricated references and unsupported claims. Reset follow-up scope when selection changes.
+- [ ] **R1-25G** · Source navigation
+  - Open authorized original recordings, PDFs, text and Markdown. Display precise start and end times, synchronize transcripts, highlight pages, lines and headings, and handle multiple or stale citations.
+  - **Acceptance** — Follow every citation type from a mixed answer. Confirm changed or unavailable sources cannot silently display stale content.
+- [ ] **R1-25H** · Cost, reliability and security review
+  - Audit the shared request budget, job estimates, explicit approval, quota stops, retry safety and duplicate prevention. Check file bounds, redacted logs, private access and public isolation. Never use a paid fallback.
+  - **Acceptance** — Simulate provider outage, quota exhaustion, repeated requests, unauthorized access and worker interruption. Preserve local service and checkpoints without unapproved calls.
+- [ ] **R1-25I** · End-to-end evaluation
+  - Prepare 50 labeled questions. Separate development from held-out cases and simulated from live results. Record failures, elapsed time and measured resource use.
+  - **Acceptance** — Report Recall@5, citation correctness, grounded claim precision, refusal rate and raw counts. Review every failure and reproduce the benchmark from a clean Docker start.
+- [ ] **R1-25J** · Release readiness review
+  - From a fresh checkout run Docker, ingest a mixed synthetic library with an unsupported file, inspect progress, ask free-form questions and verify cross-source citations, navigation, refusal, restart and persistence.
+  - **Acceptance** — Check the public build contains no private data, credentials or operator routes. Resolve or explicitly document feasibility risks. Record a go or hold decision before requesting deployment authorization.
+
+**[R1-25A evidence](README.html#private-workspace)** — R1-25A passed in an isolated Docker workspace. All 199 Python and 15 Chrome tests passed. Compose recreation preserved access checks, uploads and job progress. One Chrome session indexed the sample folder, opened a cited excerpt, searched an uploaded text file, declined an unsupported fee question and opened an approved video at 1.100 s. The upgrade check rebuilt the reviewed source and excluded withdrawn evidence. Hosted chat was disabled.
+
+Proposed benchmark for I — 10 direct, 8 paraphrase, 6 cross-document, 6 timestamp, 5 identifier, 5 unsupported, 4 partial, 3 conflicting and 3 restricted cases. Target Recall@5 of at least 90% and citation correctness, grounded claim precision and unsupported refusal rate of at least 95% each. Require zero unauthorized disclosures, duplicate active chunks and unapproved provider requests. Report denominators and individual failures. These are proposed targets. Benchmark results remain pending.
+
+### Preview and handover
+
 - [ ] **R1-26** Publish a safe initial preview after deployment authorization. Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI.
 - [ ] **R1-27** Consolidate both editions of the first-release lessons. Reproduce the demo using the documentation and record known limitations.
 

@@ -1,5 +1,5 @@
 # Provision versioned MongoDB vector collections explicitly and keep simulated data isolated.
-from dataclasses import asdict  # Preserve the embedding compatibility profile.
+from dataclasses import asdict, dataclass  # Preserve the embedding compatibility profile.
 from ipaddress import ip_address  # Require loopback for fixture writes.
 
 from pymongo.database import Database  # Use the application's synchronous driver.
@@ -8,6 +8,14 @@ from pymongo.operations import SearchIndexModel  # Define a native MongoDB Vecto
 from knowledgeiq.embeddings import DIMENSIONS, Space  # Reuse R1-12 model and dimension settings.
 
 FIXTURE_DB = "knowledgeiq_vector_fixture"  # Never mix synthetic vectors with application data.
+PRIVATE_DB = "knowledgeiq_private_text"  # Keep real text outside simulated and hosted vector stores.
+
+
+@dataclass(frozen=True)  # A distinct profile that cannot be mistaken for an embedding model.
+class TextSpace:  # Private indexing requires no provider.
+    profile: str = "keyword-v1"  # Version the text-only schema.
+
+
 INDEX = "passage_cosine_v1"  # Increment this name when changing the vector definition.
 FILTERS = ("tenant", "source_id", "generation")  # Filter inside vector search before ranking.
 FIELDS = [  # One vector path and exact metadata filters.
@@ -17,7 +25,13 @@ FIELDS = [  # One vector path and exact metadata filters.
 
 
 # Reject mixed profiles or attempts to store synthetic vectors in a nonlocal database.
-def check_target(db: Database, space: Space) -> None:  # Run before setup and repository use.
+def check_target(db: Database, space: Space | TextSpace) -> None:  # Run before setup and repository use.
+    if isinstance(space, TextSpace):  # Reserve the private database for text only.
+        if space != TextSpace() or db.name != PRIVATE_DB or not ip_address(db.client.address[0]).is_loopback:  # Scope.
+            raise ValueError("Private text requires its loopback database.")  # No remote or mixed writes.
+        return  # No embedding profile to inspect.
+    if db.name == PRIVATE_DB:  # Reject simulated and hosted vectors here.
+        raise ValueError("Text storage only.")  # Stop before setup.
     if type(space.simulated) is not bool or space != Space(space.simulated):  # Require the pinned embedding space.
         raise ValueError("Incompatible embedding profile.")  # Never silently reinterpret coordinates.
     if space.simulated:  # Fixture clients use a direct connection to a loopback port.
@@ -28,7 +42,7 @@ def check_target(db: Database, space: Space) -> None:  # Run before setup and re
 
 
 # Define strict outer fields and enforce the model space inside MongoDB.
-def schema(space: Space, *, heads: bool) -> dict:  # Generate both collection validators.
+def schema(space: Space | TextSpace, *, heads: bool) -> dict:  # Generate both collection validators.
     text = {"bsonType": "string", "minLength": 1}  # Require nonempty keys.
     fields = {key: text for key in ("_id", "tenant", "source_id", "document_id", "generation")}  # Common keys.
     fields["space"] = {"enum": [asdict(space)]}  # Bind each collection to one profile.
@@ -42,12 +56,14 @@ def schema(space: Space, *, heads: bool) -> dict:  # Generate both collection va
             "minItems": DIMENSIONS,  # Reject missing values.
             "maxItems": DIMENSIONS,  # Reject excessive values.
         }  # Finite and nonzero checks also run before staging.
+    if isinstance(space, TextSpace):  # Text rows must never contain coordinates.
+        fields.pop("vector", None)  # The closed validator rejects extra properties.
     rule = {"bsonType": "object", "required": list(fields), "properties": fields}  # Require every field.
     return {"$jsonSchema": {**rule, "additionalProperties": False}}  # Do not admit arbitrary top-level metadata.
 
 
 # Create missing schema and indexes without replacing existing definitions.
-def provision_vectors(db: Database, space: Space) -> None:  # Explicit setup only, never on an API read.
+def provision_vectors(db: Database, space: Space | TextSpace) -> None:  # Explicit setup only, never on an API read.
     check_target(db, space)  # Check before the first mutation.
     for name in ("chunks", "vector_heads"):  # Keep the existing R1-05 documents schema intact.
         rule = schema(space, heads=name == "vector_heads")  # Derive the expected validator.
@@ -62,6 +78,8 @@ def provision_vectors(db: Database, space: Space) -> None:  # Explicit setup onl
     db.vector_heads.create_index(keys, unique=True, name="one_head")  # One active pointer per document.
     keys.extend([("generation", 1), ("sequence", 1)])  # Keep a unique sequence within each build.
     db.chunks.create_index(keys, unique=True, name="version_sequence")  # Defend against duplicate rows.
+    if isinstance(space, TextSpace):  # The private worker only provisions keyword search.
+        return  # Skip the vector index.
     indexes = list(db.chunks.list_search_indexes(INDEX))  # Avoid duplicate search builds.
     if not indexes:  # Only create the named index on explicit setup.
         model = SearchIndexModel(name=INDEX, type="vectorSearch", definition={"fields": FIELDS})  # Native cosine.

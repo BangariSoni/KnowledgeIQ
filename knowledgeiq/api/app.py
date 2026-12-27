@@ -16,8 +16,9 @@ from knowledgeiq.storage.client import configured_client  # Share one optional d
 
 from .contracts import ApiError  # Share the documented error format.
 from .jobs import router as job_router  # Register durable job controls.
-from .routes import PREFIX, router  # Register only the agreed versioned operations.
-from .videos import router as video_router  # Private review and playback.
+from .local import local_answers  # Server-owned private answer policy.
+from .routes import PREFIX, health, resolve_answers, router  # Register only the agreed versioned operations.
+from .videos import pilot_router, router as video_router  # Private review and playback.
 from .sources import router as source_router  # Register source routes separately.
 
 ERRORS = {  # Keep messages independent of user input, exception details and private data.
@@ -39,8 +40,9 @@ ERRORS = {  # Keep messages independent of user input, exception details and pri
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # Manage one app instance at a time.
     offline_mode()  # Reject unsupported configuration before announcing readiness.
     app.state.conversations = Conversations()  # Discard bounded context on restart.
-    app.state.mongo = configured_client()  # Require explicit storage configuration.
-    local = os.getenv("KIQ_STORAGE") == "local"  # Never enable uploads on Atlas in the demo.
+    public = app.state.profile == "public"  # Ignore private storage and credentials in public mode.
+    app.state.mongo = None if public else configured_client()  # Use only configured private storage.
+    local = not public and os.getenv("KIQ_STORAGE") == "local"  # Never enable uploads on Atlas in the demo.
     app.state.source_token = os.getenv("KIQ_SOURCE_TOKEN", "") if local else ""  # Freeze settings at startup.
     app.state.ready = True  # The local HTTP boundary is initialized.
     try:  # Guarantee cleanup if application shutdown is interrupted.
@@ -61,7 +63,11 @@ def error_response(request: Request, status: int) -> JSONResponse:  # Never seri
 
 
 # Construct an independent application for each server or test lifecycle.
-def create_app() -> FastAPI:  # Use an application factory to avoid startup work during import.
+def create_app(  # Bind routes once for the selected deployment.
+    profile: str = "development",  # Tests and standalone development use explicit dependency injection.
+) -> FastAPI:  # Use an application factory to avoid startup work during import.
+    if profile not in {"development", "private", "public", "pilot"}:  # No implicit fallbacks.
+        raise ValueError("Unknown application profile.")  # Fail before binding any routes.
     app = FastAPIOffline(  # Bundle interactive documentation with this process.
         title="KnowledgeIQ",  # Identify the contract in Swagger.
         version="0.1.0",  # Version the application independently from the route prefix.
@@ -73,6 +79,7 @@ def create_app() -> FastAPI:  # Use an application factory to avoid startup work
         swagger_ui_parameters={"validatorUrl": None},  # Disable remote schema validation.
         redoc_url=None,  # Keep one documentation interface.
     )  # This factory needs no credentials.
+    app.state.profile = profile  # Frozen at startup, never selected by a query string.
     app.state.mongo = None  # No connections at import.
     app.state.ready = False  # Remain unready until the lifespan starts.
 
@@ -101,6 +108,13 @@ def create_app() -> FastAPI:  # Use an application factory to avoid startup work
                 response.headers[name] = value  # Copy the selected header.
         return response  # The outer middleware adds the request ID.
 
+    app.include_router(health)  # Probes never enable private operations.
+    if profile == "public":  # Reserve a read-only boundary for the later preview.
+        return app  # No private endpoints or AI.
+    if profile in {"private", "pilot"}:  # Both workspaces use the same authenticated question service.
+        app.dependency_overrides[resolve_answers] = local_answers  # No scripted selection.
+    if profile == "pilot":  # The isolated historical pilot is never a private fallback.
+        app.include_router(pilot_router)  # Keep the explicit sample and budget guards.
     app.include_router(video_router)  # Require authenticated media access.
     app.include_router(job_router)  # Accept and track ingestion separately.
     app.include_router(source_router)  # Gate source operations behind the local token.

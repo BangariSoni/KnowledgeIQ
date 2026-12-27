@@ -4,6 +4,7 @@ x-runtime: &runtime
   network_mode: service:mongo
   environment:
     KIQ_MODE: offline
+    KIQ_PROFILE: private
     KIQ_STORAGE: local
     KIQ_LOCAL_PORT: "27017"
   restart: on-failure:3

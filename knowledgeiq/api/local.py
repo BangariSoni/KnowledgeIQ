@@ -6,12 +6,11 @@ from fastapi import Depends, HTTPException  # Require the existing bearer authen
 from pymongo.errors import PyMongoError  # Keep storage errors private.
 
 from knowledgeiq.answers import AnswerService  # Preserve validation and conversation policy.
-from knowledgeiq.embeddings import Space  # Use only the local fixture namespace.
 from knowledgeiq.evidence import Origin  # Reconstruct published metadata.
 from knowledgeiq.jobs import Jobs  # Reuse scoped registration checks.
 from knowledgeiq.sources import Registry  # Use approved roots only.
 from knowledgeiq.storage.catalog import Scope  # Server-owned grants.
-from knowledgeiq.storage.vector_schema import FIXTURE_DB  # Never connect to Atlas.
+from knowledgeiq.storage.vector_schema import PRIVATE_DB, TextSpace  # Never connect to Atlas.
 from knowledgeiq.storage.vectors import VectorStore  # Native MongoDB keyword search.
 
 from .sources import authorized  # Reuse local authentication.
@@ -46,8 +45,15 @@ def current(registry: Registry, store: VectorStore):  # Repeat before releasing 
 # Construct a keyword-only service exclusively for the authenticated Compose application.
 def local_answers(registry: Registry = Depends(authorized)) -> AnswerService:  # Require the same operator token.
     try:  # Use the existing local client pool.
-        store = VectorStore(registry.db.client[FIXTURE_DB], Space(simulated=True))  # No provider calls.
+        store = VectorStore(registry.db.client[PRIVATE_DB], TextSpace())  # No provider calls.
     except (ValueError, PyMongoError):  # Schema or connectivity failure.
         raise HTTPException(503) from None  # No database details.
     access = partial(current, registry, store)  # Refresh grants throughout the turn.
-    return AnswerService(store, access, None, None, owner="local-operator")  # Explicit keyword-only path.
+    return AnswerService(  # Reuse scoped validation, citations and follow-up handling.
+        store,  # Read actual text publications.
+        access,  # Recheck access on each question.
+        None,  # No question embedding.
+        None,  # Select supported excerpts locally.
+        simulated=False,  # No scripted provider.
+        owner="local-operator",  # Bind short-lived context to the operator.
+    )  # Explicit keyword-only path.

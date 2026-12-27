@@ -67,6 +67,8 @@ class Stack:  # Only for disposable integration runs.
                 raise RuntimeError("Anonymous access")  # A successful response would be unsafe.
         except HTTPError as error:  # Denial must come from the API.
             require(error.code == 401, "Unexpected private route status")  # No proxy failure.
+        profile = self.request("sources")  # Verify the authenticated server contract.
+        require(profile["profile"] == "private" and not profile["hosted_chat"], "Wrong profile")  # No AI.
         require(self.request("health/ready")["status"] == "ready", "API unavailable")  # Check storage too.
 
     # Wait briefly for the independent text index to reflect the published upload.
@@ -80,6 +82,7 @@ class Stack:  # Only for disposable integration runs.
             else:  # Check a complete answer.
                 if result["status"] == "supported":  # Verify identity and quote together.
                     (claim,) = result["claims"]  # Exactly one supporting sentence.
+                    require(not result["simulated"], "Unexpected simulation")  # Real text index.
                     valid = claim["source_id"] == "uploads" and claim["text"] == SAMPLE.decode()  # Scope.
                     require(valid, "Wrong evidence")  # Reject mismatched quotes.
                     return  # Correct retrieval.

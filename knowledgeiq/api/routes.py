@@ -19,6 +19,7 @@ from .contracts import (  # Typed HTTP contracts.
 PREFIX = "/api/v1"  # Keep product routes versioned from the start.
 TRACE = {"X-Request-ID": {"schema": {"type": "string", "format": "uuid"}}}  # Document the server-generated ID.
 RETRY = {**TRACE, "Retry-After": {"schema": {"type": "integer"}}}  # Advise when to probe again.
+health = APIRouter(prefix=PREFIX)  # Public profile has probes only.
 router = APIRouter(  # Share common response metadata across the three operations.
     prefix=PREFIX,  # Give clients a stable base path.
     responses={200: {"headers": TRACE}, 500: {"model": ApiError, "headers": TRACE}},  # Shared responses.
@@ -26,13 +27,13 @@ router = APIRouter(  # Share common response metadata across the three operation
 
 
 # Check that the process can answer HTTP without probing external dependencies.
-@router.get("/health/live", tags=["Health"])  # Use a lightweight liveness check.
+@health.get("/health/live", tags=["Health"])  # Use a lightweight liveness check.
 async def live(request: Request) -> Health:  # Report process availability.
     return Health(status="alive", request_id=request.state.request_id)  # Echo only server-owned metadata.
 
 
 # Signal whether local startup has finished and shutdown has not begun.
-@router.get(  # A temporarily unready process may still be alive.
+@health.get(  # A temporarily unready process may still be alive.
     "/health/ready",  # Use a separate readiness endpoint.
     tags=["Health"],  # Group the two probes in Swagger.
     responses={503: {"model": ApiError, "headers": RETRY}},  # Document the retry hint.

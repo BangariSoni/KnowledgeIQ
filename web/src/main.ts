@@ -26,7 +26,8 @@ class Workspace {
   readonly sources = signal<Source[]>([]);
   readonly selected = signal<string[]>([]);
   readonly turns = signal<Turn[]>([]);
-  readonly state = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly state = signal<'disconnected' | 'loading' | 'ready' | 'error'>('loading');
+  readonly connectionError = signal('');
   readonly busy = signal(false);
   readonly draft = signal('');
   private readonly maxTurns = 6;
@@ -55,6 +56,7 @@ class Workspace {
       this.progress.set(count + (count === 1 ? ' passage' : ' passages') + ' indexed. Select the folders to search.');
       await this.load();
     } catch {
+      if (signal.aborted) return;
       this.progress.set('Check the token, filename and worker status before trying again.');
     } finally {
       this.indexing.set(false);
@@ -62,18 +64,19 @@ class Workspace {
   }
 
   async open(target: Citation) {
+    this.reading?.abort();
+    const {signal} = (this.reading = new AbortController());
     if (this.library.local && target.location.start_ms != null && target.claim.source_id === 'uploads') {
       try {
-        const signal = new AbortController().signal;
         await this.library.video(target.claim.document_id, '', signal);
+        if (signal.aborted) return;
         this.recording.set({id:target.claim.document_id, start:target.location.start_ms});
         return;
       } catch { /* Standalone captions have no recording. */ }
     }
+    if (signal.aborted) return;
     this.citation.set(target);
     if (!this.library.local) return;
-    this.reading?.abort();
-    const {signal} = (this.reading = new AbortController());
     this.excerpt.set('Checking source…');
     try {
       const text = await this.library.passage(target.claim, signal);
@@ -84,7 +87,30 @@ class Workspace {
   }
 
   constructor() {
+    if (this.library.local) {
+      this.state.set('disconnected');
+      this.library.onUnauthorized = () => this.disconnect('Token rejected. Paste the operator token for this running stack and reconnect.');
+    } else void this.load();
+  }
+
+  connect(input: HTMLInputElement) {
+    if (this.state() === 'loading') return;
+    const value = input.value.trim();
+    input.value = '';
+    if (!value) return this.disconnect('Enter the operator token first.');
+    this.library.connect(value);
     void this.load();
+  }
+
+  disconnect(message = '') {
+    this.reset();
+    this.library.connect('');
+    this.sources.set([]);
+    this.selected.set([]);
+    this.progress.set('');
+    this.indexing.set(false);
+    this.connectionError.set(message);
+    this.state.set(message ? 'error' : 'disconnected');
   }
 
   reset() {
@@ -101,6 +127,7 @@ class Workspace {
 
   async load() {
     this.reset();
+    this.connectionError.set('');
     this.state.set('loading');
     this.sources.set([]);
     this.selected.set([]);
@@ -111,8 +138,12 @@ class Workspace {
       this.sources.set(items);
       this.selected.set(items.length <= 20 ? items.map((s) => s.source_id) : []);
       this.state.set('ready');
-    } catch {
-      if (!signal.aborted) this.state.set('error');
+    } catch (error) {
+      if (signal.aborted) return;
+      if (!this.library.local) this.state.set('error');
+      else this.disconnect(error instanceof Error && error.message === 'profile'
+        ? 'This server does not provide the private workspace. Check the address and deployed version.'
+        : 'Cannot load your library. Check the local API and MongoDB, then reconnect.');
     }
   }
 
@@ -148,6 +179,7 @@ class Workspace {
     } catch (error) {
       if (signal.aborted) return;
       if (error instanceof Error && ['401', '403'].includes(error.message)) {
+        if (this.library.local) return this.disconnect('Access changed. Reconnect to refresh your library.');
         this.reset();
         this.sources.set([]);
         this.selected.set([]);

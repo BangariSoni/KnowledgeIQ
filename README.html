@@ -3,7 +3,7 @@
 <p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. The <a href="#pre-preview">private workspace</a> searches real indexed sources locally. Synthetic hosted embedding and answer selection checks passed separately. See <a href="#video-review">video review and browser verification</a>.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/video-transcription-pipeline https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/unified-private-workspace https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -65,6 +65,15 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <li>The operator confirmed that clicking the answer from about six seconds returned to the matching speech. The label displays whole seconds as 00:00. A Chrome test with simulated responses and the real clip verified the seek to 0.947 seconds and playback through 3.967 seconds.</li>
 </ol>
 <p>This result covers one corrected fictional clip and one question. Private recordings still require reviewed captions. Long lecture recovery and public deployment remain separate.</p>
+<h2 id="private-workspace">R1-25A · Unified private workspace</h2>
+<p>Start or rebuild the ordinary <a href="#compose">Compose stack</a> using the same project name and volumes. Open <code>/?mode=private</code> on the loopback web port. The earlier <code>/?mode=local</code> link also works. Leave the pilot stopped. No Gemini key is needed.</p>
+<ol>
+<li>In the PowerShell window that started this stack, copy its current token with <code>Set-Clipboard -Value $env:KIQ_SOURCE_TOKEN</code>. Paste it into Local operator token and press Enter or Connect. Clear the clipboard after use. A token from another stack or an earlier launch will fail.</li>
+<li>Look for <strong>Connected · Private library</strong> and <strong>Hosted chat off</strong>. An empty library is a successful connection. If the token is rejected, use the one supplied to this running stack. If the API is unavailable, check <code>docker compose ps</code>. For a profile mismatch, rebuild the API, worker and web together and refresh the page.</li>
+<li>Index the sample library or upload a file. Review video captions before indexing. Select sources, ask a question and open a citation without switching modes. Disconnect clears the credential, selection, pending UI requests, chat and open evidence. Already queued ingestion jobs can continue.</li>
+</ol>
+<p>Compose binds the private API to MongoDB keyword retrieval through the shared answer service. The worker stores passages and citations in <code>knowledgeiq_private_text</code> with no embedding fields. On upgrade it reopens authorized, unchanged sources from active legacy publications and rebuilds their text. Existing files, jobs and legacy collections are preserved. Changed or inaccessible items require attention. The worker never copies simulated coordinates.</p>
+<p>Development uses explicitly injected test providers. Public API configuration has health probes only. The default Angular sample screen is scripted. The historical Cedarline pilot has a separate server profile and its allowance is exhausted. Browser query strings cannot enable provider routes. This is a single-operator local workspace. General hosted search, bulk ingestion and full source viewers are tracked in the <a href="PROJECT_BLUEPRINT.html#integration-plan">integration plan</a>.</p>
 <h2 id="pre-preview">Private library and pre-preview review</h2>
 <p>After <a href="#compose">Compose startup</a>, choose <strong>Open local library</strong> on the loopback demo. The local route is <code>/?mode=local</code>. Enter the operator token generated in your terminal. Never enter a Gemini key here. The field clears on Connect and the operator credential stays in page memory only. Disconnect or reload to clear it.</p>
 <ol>
@@ -72,7 +81,7 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <li>Upload a small public test document or reviewed transcript. The local picker accepts TXT, MD, searchable PDF, VTT and SRT up to 4 MiB. Use a simple ASCII filename. The worker stores and indexes content locally. Wait for completion and select the relevant source. Every file under uploads shares one source.</li>
 <li>Ask about words in your text. Native MongoDB Search ranks current passages. Server-side checks filter quotes and withhold unsupported claims. Text indexing may lag publication briefly. This pilot checks at most 50 active documents, ten search hits and five matching quotes. It may miss paraphrases or incomplete lists. A new version or withdrawn source can invalidate a citation.</li>
 </ol>
-<p>Private mode uses keyword excerpts, with simulated vectors isolated from ranking. The default sample screen still uses scripted examples and bundled video playback. Private citations open source text with line, page or cue locations. Reviewed video citations open the original recording when its codec is supported. Private recordings need operator-supplied captions. No browser action sends private material to a hosted model.</p>
+<p>Private mode retrieves real keyword excerpts without generating vectors. The default sample screen still uses scripted examples and bundled video playback. Private citations open source text with line, page or cue locations. Reviewed video citations open the original recording when its codec is supported. Private recordings need operator-supplied captions. No browser action sends private material to a hosted model.</p>
 <h3>Six approved Gemini calls on synthetic data</h3>
 <table><thead><tr><th>Check</th><th>Result</th><th>Limit</th></tr></thead><tbody>
 <tr><td>R1-12 · Three embedding calls</td><td>Two batches of three passages plus a separate question. All seven vectors had 768 dimensions.</td><td>No retries. The SDK omitted usage for each request, so total token consumption is unknown.</td></tr>
@@ -98,7 +107,7 @@ Invoke-RestMethod "$base/sources" -Method Post -Headers $headers -ContentType 'a
 $headers['Idempotency-Key'] = [guid]::NewGuid().ToString('N')
 $job = Invoke-RestMethod "$base/sources/eligibility/sync" -Method Post -Headers $headers
 Invoke-RestMethod "$base/jobs/$($job.job_id)" -Headers $headers</code></pre>
-<p>Repeat the last line until the worker reports completion. Expect two documents and six chunks. The worker provisions the catalog, polls the queue and uses simulated vectors in an isolated fixture database. A new idempotency key starts a new scan. See <a href="#jobs">job recovery</a> for states and retry behavior. The separate worker CLI is unnecessary when Compose is running.</p>
+<p>Repeat the last line until the worker reports completion. Expect two documents and six chunks. The worker provisions the catalog, polls the queue and publishes searchable text to the private database without embeddings. A new idempotency key starts a new scan. See <a href="#jobs">job recovery</a> for states and retry behavior. The separate worker CLI is unnecessary when Compose is running.</p>
 <h3>Restart and verify</h3>
 <pre><code class="language-powershell">docker compose down
 docker compose up -d --wait --wait-timeout 240

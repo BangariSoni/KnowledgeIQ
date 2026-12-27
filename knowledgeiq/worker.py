@@ -24,6 +24,15 @@ class Worker:  # One lease at a time per worker.
         self.store = store  # Staging and publication.
         self.embed = embed  # Bound to the selected embedding profile.
 
+    # Use the same complete-document checks for new uploads and previous private publications.
+    def stage(self, batch) -> Build:  # Stage without changing visibility.
+        stream = chunk_evidence(batch, self.jobs.scope, batch.origin)  # Keep citations.
+        chunks = list(islice(stream, MAX_BATCH + 1))  # Detect overflow.
+        if batch.gaps or not 1 <= len(chunks) <= MAX_BATCH:  # Never publish a partial document.
+            raise ValueError("Incomplete document.")  # Operator review required.
+        items = self.embed(chunks) if self.embed is not None else None  # Skip text-only work.
+        return self.store.stage(self.jobs.scope, batch.origin, chunks, items)  # Invisible until committed.
+
     # Freeze a bounded ordered manifest before processing any document.
     def discover(self, row: dict) -> dict:  # Only store opaque references.
         skipped = 0  # Account for unsupported inventory entries.
@@ -70,14 +79,11 @@ class Worker:  # One lease at a time per worker.
                         next_clip=0,  # Checkpoint progress before the first request.
                     )  # Silent recordings can still accept manual captions.
             batch = jobs.registry.evidence(source, identity)  # Read fresh authorized evidence.
-            stream = chunk_evidence(batch, jobs.scope, batch.origin)  # Keep citations.
-            chunks = list(islice(stream, MAX_BATCH + 1))  # Detect overflow.
-            if batch.gaps or not 1 <= len(chunks) <= MAX_BATCH:  # Never publish a partial document.
-                raise ValueError("Incomplete document.")  # Operator review required.
-            items = self.embed(chunks)  # Use the injected adapter once per document.
-            build = self.store.stage(jobs.scope, batch.origin, chunks, items)  # Invisible until committed.
-            return jobs.save(row, stage="publish", receipt=asdict(build), polls=0)  # Resume without embedding.
+            build = self.stage(batch)  # Validate and persist a full generation.
+            return jobs.save(row, stage="publish", receipt=asdict(build), polls=0)  # Save the build.
         build = RECEIPT.validate_python(row["receipt"])  # Restore the exact generation.
+        if self.embed is None and not self.store.db.chunks.find_one({"_id": build.row_ids[0]}, {"_id": 1}):  # Upgrade.
+            return jobs.save(row, stage="stage", receipt=None, polls=0)  # Restage an old fixture receipt.
         if not self.store.visible(jobs.scope, build):  # Search indexing is asynchronous.
             if row["polls"] >= 90:  # Bound the wait.
                 raise TimeoutError("Index delayed.")  # Keep the receipt for retry.

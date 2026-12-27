@@ -1,4 +1,4 @@
-# Start the local Compose API or persistent simulated ingestion worker without cloud credentials.
+# Start the local Compose API or private text ingestion worker without cloud credentials.
 import os  # Pass the mounted operator token only to the API process.
 import re  # Validate a bearer-safe credential.
 import sys  # Select the service command.
@@ -21,15 +21,12 @@ def work():  # Only use the loopback database shared with the local MongoDB serv
     from pymongo import MongoClient  # Skip driver startup in the health probe.
 
     from knowledgeiq.storage.catalog import DATABASE, provision  # Ensure validators before API startup.
-    from knowledgeiq.storage.keywords import provision_keywords  # Real full-text search.
-    from tools.worker import local_worker  # Reuse the existing simulated adapter.
+    from knowledgeiq.private import private_worker  # Real keyword search without simulated embeddings.
 
     HEARTBEAT.unlink(missing_ok=True)  # Clear stale readiness after a restart.
     with MongoClient("127.0.0.1", 27017, directConnection=True, timeoutMS=15000) as client:  # No cloud URI.
         provision(client[DATABASE])  # Idempotent catalog initialization.
-        worker = local_worker(client)  # Prepare the isolated vector fixture.
-        worker.jobs.duration = 360_000  # Allow the bounded FFmpeg decode to finish under one lease.
-        provision_keywords(worker.store.db, worker.store.space)  # Enable local keyword retrieval.
+        worker = private_worker(client)  # Dedicated text storage and durable jobs.
         while True:  # Termination leaves an expiring MongoDB lease for takeover.
             row = worker.jobs.claim()  # Take one queued or abandoned job.
             HEARTBEAT.touch()  # A successful database poll proves connectivity.
@@ -50,11 +47,11 @@ def main(command: str):  # Explicit commands only.
     import uvicorn  # Load the server only in the API process.
 
     from knowledgeiq.api.app import create_app  # Keep other deployments disabled by default.
-    from knowledgeiq.api.local import local_answers  # Authenticated keyword-only answers.
-    from knowledgeiq.api.routes import resolve_answers  # Bind only this process.
 
-    app = create_app()  # Isolated Compose application.
-    app.dependency_overrides[resolve_answers] = local_answers  # Require the private operator.
+    profile = os.getenv("KIQ_PROFILE", "private")  # Server-side Compose setting.
+    if profile not in {"private", "pilot"}:  # This launcher always requires authentication.
+        raise ValueError("Invalid operator profile.")  # No silent fallback.
+    app = create_app(profile)  # Share routes and policy with the tested application factory.
     os.environ["KIQ_SOURCE_TOKEN"] = operator_token(Path("/run/secrets/operator_token"))  # Local auth only.
     uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)  # Proxy.
 

@@ -5,7 +5,7 @@ from pymongo.operations import SearchIndexModel  # Create the search index only 
 from knowledgeiq.embeddings import Space  # Keep simulated and hosted collections separate.
 from knowledgeiq.storage.catalog import Scope  # Accept trusted grants only.
 
-from .vector_schema import FILTERS, check_target  # Keep metadata names consistent across indexes.
+from .vector_schema import FILTERS, TextSpace, check_target  # Keep metadata names consistent across indexes.
 
 INDEX = "passage_text_v1"  # Independent from the cosine index.
 FIELDS = {name: {"type": "token"} for name in FILTERS}  # Compare complete access labels.
@@ -42,7 +42,7 @@ def ready(index: dict | None) -> bool:  # Never perform setup on a search read.
 
 
 # Install only a missing text index on previously provisioned storage.
-def provision_keywords(db: Database, space: Space) -> None:  # Operator action only.
+def provision_keywords(db: Database, space: Space | TextSpace) -> None:  # Operator action only.
     check_target(db, space)  # Guard the simulated database boundary.
     if "chunks" not in db.list_collection_names():  # Never create an unvalidated collection.
         raise ValueError("Provision vector storage first.")  # Explain the prerequisite.
@@ -66,3 +66,17 @@ def pipeline(query: str, scope: Scope, generations: list[str], limit: int, phras
     compound = {"must": [clause], "filter": filters}  # Require an actual content match.
     fields = {"generation": 1, "chunk": 1, "score": {"$meta": "searchScore"}}  # Preserve original citations.
     return [{"$search": {"index": INDEX, "compound": compound}}, {"$limit": limit}, {"$project": fields}]  # Top k.
+
+
+# Verify all expected rows are discoverable through the native text index before publication.
+def visible(db: Database, scope: Scope, generation: str, rows: tuple[str, ...]) -> bool:  # Probe one build.
+    if not ready(next(iter(db.chunks.list_search_indexes(INDEX)), None)):  # Wait for the text index.
+        return False  # Leave the prior head intact.
+    filters = [  # Restrict the check to one authorized immutable generation.
+        {"equals": {"path": "tenant", "value": scope.tenant}},  # Same organization.
+        {"in": {"path": "source_id", "value": sorted(scope.sources)}},  # Registered sources.
+        {"equals": {"path": "generation", "value": generation}},  # Only these rows.
+    ]  # No textual query or model needed.
+    search = {"index": INDEX, "compound": {"filter": filters}}  # Filter-only membership check.
+    stages = [{"$search": search}, {"$limit": len(rows) + 1}, {"$project": {"_id": 1}}]  # Detect extras.
+    return {row["_id"] for row in db.chunks.aggregate(stages)} == set(rows)  # Reject partial visibility.

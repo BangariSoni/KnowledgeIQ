@@ -22,7 +22,7 @@ from knowledgeiq.evidence import Origin  # Require trusted document versions.
 from knowledgeiq.storage.catalog import Scope, identifier  # Scope every operation.
 
 from . import keywords  # Independent text ranking and index readiness.
-from .vector_schema import INDEX, check_target, verify_index  # Share the schema contract.
+from .vector_schema import INDEX, TextSpace, check_target, verify_index  # Share the schema contract.
 
 CHUNK = TypeAdapter(Chunk)  # Reconstruct nested tuples from MongoDB arrays.
 MAX_BATCH = 500  # Bound exact verification for the current local pilot.
@@ -75,7 +75,7 @@ def pipeline(vector: list[float], scope: Scope, generations: list[str], limit: i
 
 class VectorStore:  # Use explicit setup and a trusted worker, never a public write route.
     # Bind the repository to one collection profile and isolated database.
-    def __init__(self, db: Database, space: Space):  # Never provision inside a search operation.
+    def __init__(self, db: Database, space: Space | TextSpace):  # Never provision inside a search operation.
         check_target(db, space)  # Refuse synthetic application writes.
         if not {"chunks", "vector_heads"}.issubset(db.list_collection_names()):  # Require explicit setup.
             raise ValueError("Provision the vector collections first.")  # No unvalidated implicit collections.
@@ -95,30 +95,39 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
         scope: Scope,  # Check current permissions.
         current: Origin,  # Pin the current version.
         expected: Sequence[Chunk],  # Require the complete worker manifest.
-        results: Sequence[EmbeddedChunk],  # Verify the corresponding embeddings.
+        results: Sequence[EmbeddedChunk] | None,  # Verify the corresponding embeddings.
     ) -> Build:  # Do not expose staged text to search.
         key = document(scope, current)  # Check authorization before database access.
-        if not 1 <= len(expected) <= MAX_BATCH or len(results) != len(expected):  # Reject incomplete batches.
+        if isinstance(self.space, TextSpace) != (results is None):  # Require the matching input type.
+            raise ValueError("Incorrect publication profile.")  # Never silently discard vectors.
+        if results is not None and len(results) != len(expected):  # Require one embedding per chunk.
+            raise ValueError("Incomplete embedding batch.")  # Reject before writing.
+        if not 1 <= len(expected) <= MAX_BATCH:  # Reject incomplete batches.
             raise ValueError("Invalid manifest size.")  # Never infer completeness from returned vectors alone.
         ids = [item.chunk_id for item in expected]  # Preserve the ordered chunk identities.
         if len(set(ids)) != len(ids):  # Each expected chunk must have a unique reference.
             raise ValueError("Duplicate chunk ID.")  # Fail before staging.
         first = expected[0]  # Use one pipeline and one configuration per generation.
         vectors = []  # Validate all rows before writing any.
-        for index, item in enumerate(results):  # Check ordinal alignment and embedding provenance.
-            chunk = item.chunk  # Preserve original citation metadata.
-            if chunk != expected[index] or chunk.origin != current or chunk.sequence != index:  # Exact alignment.
+        for index, chunk in enumerate(expected):  # Check ordinal alignment and embedding provenance.
+            if chunk.origin != current or chunk.sequence != index:  # Exact alignment.
                 raise ValueError("Inconsistent chunk manifest.")  # Reject mixed versions and reordered results.
             if chunk.config != first.config or chunk.pipeline != first.pipeline or not chunk.spans:  # No gaps.
                 raise ValueError("Inconsistent pipeline or missing citations.")  # Preserve traceability.
-            vectors.append(self.coordinates(item.embedding))  # Reject invalid or simulated profile mismatches.
+            if results is not None:  # Only embedding-backed builds have coordinates.
+                item = results[index]  # Keep the provider order.
+                if item.chunk != chunk:  # Match the independently supplied manifest.
+                    raise ValueError("Inconsistent chunk manifest.")  # Prevent shuffled embeddings.
+                vectors.append(self.coordinates(item.embedding))  # Reject invalid or simulated profile mismatches.
         space = asdict(self.space)  # Pin the full model contract.
         generation = digest([asdict(current), space, first.pipeline, asdict(first.config), ids])  # Immutable build.
         rows = tuple(digest([generation, item]) for item in ids)  # Use deterministic primary keys.
         head = self.db.vector_heads.find_one(key)  # Remember the starting state for conditional publication.
         for index, chunk in enumerate(expected):  # Replays keep the first validated vector for each identity.
             row = dict(key, _id=rows[index], generation=generation, sequence=index, space=space)  # Filter fields.
-            row.update(chunk=asdict(chunk), vector=vectors[index])  # Store complete evidence and vector together.
+            row["chunk"] = asdict(chunk)  # Always preserve citation evidence.
+            if vectors:  # No synthetic placeholder in private storage.
+                row["vector"] = vectors[index]  # Store complete evidence and vector together.
             self.db.chunks.update_one({"_id": rows[index]}, {"$setOnInsert": row}, upsert=True)  # Idempotent.
         return Build(current, generation, rows, head["revision"] if head else None)  # Return an internal receipt.
 
@@ -129,6 +138,8 @@ class VectorStore:  # Use explicit setup and a trusted worker, never a public wr
     # Verify visibility before opening a transaction because search runs outside transactions.
     def visible(self, scope: Scope, build: Build) -> bool:  # Probe without switching heads.
         key = document(scope, build.origin)  # Recheck permissions after staging.
+        if isinstance(self.space, TextSpace):  # Check actual search membership before publishing text.
+            return keywords.visible(self.db, scope, build.generation, build.row_ids)  # No vector probe.
         index = next(iter(self.db.chunks.list_search_indexes(INDEX)), None)  # Read current build state.
         if not index or not index.get("queryable") or index.get("status") != "READY":  # Require readiness.
             if index and index.get("status") == "FAILED":  # A failed index cannot catch up.
