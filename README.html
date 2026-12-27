@@ -3,7 +3,7 @@
 <p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. The Angular workspace is available offline. Hosted validation remains pending.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/automated-release-checks https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/compose-local-stack https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -38,6 +38,34 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <h2 id="document-citations">R1-20 · Document citations</h2>
 <p>Keep Policy manuals selected. Ask the suggested cancellation queue question and click review.pdf to open page 2. Check the three highlighted table cells. Navigate to another page and choose Return to cited page. Start a new chat and choose the logging question. The manual citation highlights the exact instruction on line 12.</p>
 <p>The build copies only the approved PDF and manual. PDF.js loads on demand with a local worker. Source hashes must match the pinned demo versions. Changed or missing files and API responses without approved file access retain the cited excerpt and location. Highlighting uses unambiguous horizontal text runs in the demo PDF and exact single-line manual quotes. An image-only scan cannot provide searchable text without OCR.</p>
+<h2 id="compose">R1-25 · Local Docker Compose stack</h2>
+<p>Use Docker Desktop with Linux x86-64 containers and Compose v5.8.1 (tested). The first build needs registry and package access for pinned base images, Python wheels and Angular dependencies. Start from the repository root. No local Node installation, Python environment, Atlas account or Gemini key is required to run the stack.</p>
+<pre><code class="language-powershell"># Generate a new temporary operator token in this PowerShell session.
+$env:KIQ_SOURCE_TOKEN = [guid]::NewGuid().ToString('N')
+docker compose up -d --build --wait --wait-timeout 240
+docker compose ps
+Start-Process http://127.0.0.1:8080/</code></pre>
+<p>Open the <a href="http://127.0.0.1:8080/">Angular demo</a>, try the first suggested question and select the 00:04 citation. Close the video with Escape. Start a new chat and ask how much the renewal fee is. The demo should decline. The browser uses scripted public samples. Private uploads and jobs are available through the authenticated API. The default answer resolver stays disabled, so newly uploaded files do not generate interactive browser answers.</p>
+<p>Only the web proxy publishes a loopback port. If 8080 is occupied, set <code>$env:KIQ_WEB_PORT = '8081'</code> before startup and change the URL below. The worker and API share MongoDB's network namespace to retain loopback-only storage checks. The API receives the token as a Compose secret. Never put it in Angular, a URL, an image or a tracked file. Use only synthetic data on a trusted local Docker engine.</p>
+<h3>Follow a real ingestion job</h3>
+<pre><code class="language-powershell">$base = 'http://127.0.0.1:8080/api/v1'
+$headers = @{Authorization = "Bearer $env:KIQ_SOURCE_TOKEN"}
+Invoke-RestMethod "$base/health/ready"
+Invoke-RestMethod "$base/sources" -Method Post -Headers $headers -ContentType 'application/json' -Body '{"source_id":"eligibility"}'
+$headers['Idempotency-Key'] = [guid]::NewGuid().ToString('N')
+$job = Invoke-RestMethod "$base/sources/eligibility/sync" -Method Post -Headers $headers
+Invoke-RestMethod "$base/jobs/$($job.job_id)" -Headers $headers</code></pre>
+<p>Repeat the last line until the worker reports completion. Expect two documents and six chunks. The worker provisions the catalog, polls the queue and uses simulated vectors in an isolated fixture database. A new idempotency key starts a new scan. See <a href="#jobs">job recovery</a> for states and retry behavior. The separate worker CLI is unnecessary when Compose is running.</p>
+<h3>Restart and verify</h3>
+<pre><code class="language-powershell">docker compose down
+docker compose up -d --wait --wait-timeout 240
+Invoke-RestMethod "$base/jobs/$($job.job_id)" -Headers $headers
+# Stop the development stack while preserving named volumes.
+docker compose down
+Remove-Item Env:KIQ_SOURCE_TOKEN</code></pre>
+<p>Keep the same project name and terminal while checking persistence. Named volumes hold MongoDB data, configuration, search data and uploaded bytes. Avoid <code>down --volumes</code> on your development project because it deletes those volumes. In a new terminal, generate a fresh token and recreate the API with <code>docker compose up -d --force-recreate --wait --wait-timeout 240</code> before using the new credential.</p>
+<p>For a repeatable isolated check run <code>python -B -m tools.compose_check</code> with Python 3.11 and the default local Docker engine. It creates a uniquely named test project, tests anonymous denial, sync and upload, recreates all four containers and checks both original job handles, attempt counts, upload text and idempotency. It removes only that temporary project's containers and volumes at exit.</p>
+<p>On failure inspect <code>docker compose ps -a</code> and <code>docker compose logs --tail 40 worker api web</code>. Check the secret, local port, disk space and MongoDB health. Wait for search initialization before retrying. The Linux runtime uses a separate hash-locked dependency subset. Video transcription, hosted model validation and public deployment remain pending.</p>
 <h2 id="release-checks">R1-24 · Automated release checks</h2>
 <p>Run from the project root after the Windows setup above. Start Docker Desktop with the local default engine. The full check requires a cached <code>mongodb/mongodb-atlas-local:latest</code> image with Search and replica set support. The runner disables image pulls. No API key, hosted database or existing test database is needed.</p>
 <pre><code class="language-powershell">.\.venv\Scripts\python.exe -B -m tools.release_check</code></pre>

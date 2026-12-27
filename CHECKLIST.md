@@ -1,8 +1,8 @@
 # KnowledgeIQ | Delivery checklist
 
-**20 of 92 requirements verified · 72 pending · Personal spend ₹0**
+**21 of 92 requirements verified · 71 pending · Personal spend ₹0**
 
-**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20, R1-21, R1-22, R1-23 and R1-24 verified. R1-15, R1-22, R1-23 and R1-24 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
+**Current decision · Phase 2 experiments paused.** No further Gemini requests, including recovery or model checks. The architecture review is complete. G1 remains open. **R1-01 through R1-08, R1-10, R1-11, R1-13, R1-15, R1-17, R1-18, R1-19, R1-20, R1-21, R1-22, R1-23, R1-24 and R1-25 verified. R1-15, R1-22, R1-23, R1-24 and R1-25 used simulated vectors.** **R1-12, R1-14 and R1-16 in progress.** Keyword search passed. Real paraphrase validation remains pending. The offline SDK integration passed. Hosted verification remains paused. R1-09 audio remains open.
 
 In VS Code save this file and press Ctrl+Shift+V. Check the Git branch if a preview differs.
 
@@ -30,7 +30,7 @@ This file tracks progress independently. The blueprint is the design baseline. A
 - [x] Check caption timing on the synthetic eight-second clip. Both boundaries differed by less than 2 ms.
 - [x] Measure local audio decoding on a short clip and 450 repetitions. Full ingestion remains unmeasured.
 - [x] Start Docker Desktop and verify desktop-linux, WSL 2, engine and client 29.10.2, Compose v5.8.1.
-- [x] Run the official hello-world container. It printed the success message and exited. The application stack is still pending.
+- [x] Run the official hello-world container. It printed the success message and exited. The local application stack passed under R1-25.
 
 ### Architecture and progress review
 
@@ -130,6 +130,8 @@ Keep all items below open. The following are future acceptance checks. Do not ru
 
 - [x] R1-24 · [Automated release checks](README.html#release-checks) · 52b0bdb on feature/automated-release-checks. One command passed 184 offline tests, worker recovery and rollback, a new upload through local MongoDB retrieval and FastAPI, denial before search, withdrawal during selection, safe error contracts and 10/10 simulated evaluation cases. Confirmed container cleanup. ₹0 and zero Gemini calls.
 
+- [x] R1-25 · [Docker Compose](README.html#compose) · 75664b4 and 1b77eae on feature/compose-local-stack. Built Angular, API, MongoDB and worker from a fresh clone. Verified authentication, two sample documents, six chunks and one separate upload. Both job IDs, counters and upload text survived full container recreation. Chrome confirmed scripted playback at 00:04 and missing-fee refusal. 186 offline tests passed. ₹0 and zero Gemini calls.
+
 ## Release 1
 
 **Outcome sought** — An employee can ask a question about a folder and verify the answer in the source. The local API validates input and supports private registration, discovery, normalized evidence and read-only chunk previews. The local demo supports citation viewers and recoverable document jobs. Hosted generation remains pending.
@@ -172,7 +174,7 @@ Establish repeatable evaluation, deployment and an independently accessible prev
 
 - [x] **R1-23** Verified ten development cases with source locations across supported, missing, unrelated, cross-source and partial answers. Simulated replay passed 10/10.
 - [x] **R1-24** Automated local unit, integration and API checks for extraction, retrieval, authorization changes, recovery and response contracts. GitHub Actions remains R2-57.
-- [ ] **R1-25** Package Angular, API and worker for Docker Compose. Start from a clean checkout with external credentials supplied securely. Restart and check persistence.
+- [x] **R1-25** Verified four local Compose services from a clean checkout with a mounted operator secret and persisted jobs and uploads across recreation. Browser examples remain scripted.
 - [ ] **R1-26** Publish a safe initial preview after deployment authorization. Open from a second device with the laptop off. Test cold start, sample playback and unavailable AI.
 - [ ] **R1-27** Consolidate both editions of the first-release lessons. Reproduce the demo using the documentation and record known limitations.
 
