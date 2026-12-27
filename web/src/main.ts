@@ -3,6 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { Answer, Citation, cite, examples, Library, Source } from './library';
 
 import { DocumentViewer } from './document';
+import { Files, LibraryFile } from './files';
 import { VideoReview } from './video-review';
 import { Player } from './player';
 
@@ -15,7 +16,7 @@ interface Turn {
 @Component({
   selector: 'kiq-root',
   standalone: true,
-  imports: [Player, DocumentViewer, VideoReview],
+  imports: [Player, DocumentViewer, VideoReview, Files],
   templateUrl: './workspace.html',
 })
 class Workspace {
@@ -40,6 +41,41 @@ class Workspace {
   readonly excerpt = signal('');
   private reading?: AbortController;
 
+  readonly managing = signal(false);
+  readonly files = signal<LibraryFile[]>([]);
+
+  async limitTo(files: LibraryFile[]) {
+    this.managing.set(false);
+    this.files.set(files);
+    await this.load();
+  }
+
+  async upload(input: HTMLInputElement) {
+    const batch = Array.from(input.files ?? []);
+    input.value = '';
+    if (!batch.length || this.indexing() || this.busy()) return;
+    if (batch.length === 1) return this.ingest(batch[0]);
+    this.reset();
+    this.indexing.set(true);
+    const {signal} = (this.pending = new AbortController());
+    let accepted = 0;
+    const skipped: string[] = [];
+    try {
+      for (const file of batch) {
+        if (signal.aborted) return;
+        this.progress.set('Submitting ' + (accepted + skipped.length + 1) + ' of ' + batch.length);
+        try {
+          await this.library.ingest(file, signal, true);
+          accepted++;
+        } catch { skipped.push(file.name); }
+      }
+      if (signal.aborted) return;
+      this.progress.set(accepted + ' accepted. ' + (skipped.length ? 'Skipped ' + skipped.join(', ') : 'Check file progress below.'));
+      await this.load();
+      if (this.state() === 'ready') this.managing.set(true);
+    } finally { this.indexing.set(false); }
+  }
+
   async ingest(file?: File) {
     if (this.indexing() || this.busy()) return;
     this.reset();
@@ -49,7 +85,7 @@ class Workspace {
     try {
       const {chunks: count, video} = await this.library.ingest(file, signal);
       if (video) {
-        this.progress.set('Upload the same file again to reopen its review.');
+        this.progress.set('Reopen the video from Manage files.');
         this.recording.set({id:video, start:0});
         return;
       }
@@ -66,7 +102,7 @@ class Workspace {
   async open(target: Citation) {
     this.reading?.abort();
     const {signal} = (this.reading = new AbortController());
-    if (this.library.local && target.location.start_ms != null && target.claim.source_id === 'uploads') {
+    if (this.library.local && target.location.start_ms != null && ['uploads', 'mounted'].includes(target.claim.source_id)) {
       try {
         await this.library.video(target.claim.document_id, '', signal);
         if (signal.aborted) return;
@@ -105,6 +141,8 @@ class Workspace {
   disconnect(message = '') {
     this.reset();
     this.library.connect('');
+    this.managing.set(false);
+    this.files.set([]);
     this.sources.set([]);
     this.selected.set([]);
     this.progress.set('');
@@ -136,7 +174,9 @@ class Workspace {
       const items = await this.library.list(signal);
       if (signal.aborted) return;
       this.sources.set(items);
-      this.selected.set(items.length <= 20 ? items.map((s) => s.source_id) : []);
+      const active = new Set(this.files().map(file => file.source));
+      const chosen = items.filter(s => !active.size || active.has(s.source_id));
+      this.selected.set(chosen.length <= 20 ? chosen.map(s => s.source_id) : []);
       this.state.set('ready');
     } catch (error) {
       if (signal.aborted) return;
@@ -174,7 +214,8 @@ class Workspace {
     this.turns.set([...previous, { question }]);
     this.scroll();
     try {
-      const answer = await this.library.ask(question, this.selected(), signal, context);
+      const answer = await this.library.ask(question, this.selected(), signal, context,
+        this.files().length ? this.files().map(file => file.id) : undefined);
       if (!signal.aborted) this.turns.set([...previous, { question, answer }]);
     } catch (error) {
       if (signal.aborted) return;

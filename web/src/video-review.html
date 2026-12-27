@@ -6,6 +6,12 @@
   @if(info(); as record) {
     @if(record.state==='review') {
       <p>{{record.clips}} audio windows · {{record.revision}} transcribed · {{record.conflicts}} overlap conflicts</p>
+      @if(record.track==='vtt' || record.track==='srt') {
+        <p>Draft imported from {{record.track}}. Verify timing, language and wording before approving.</p>
+      } @else if(record.track==='invalid') {
+        <p>The paired captions failed validation. Supply a corrected WebVTT transcript.</p>
+      } @else if(!record.pilot) { <p>Hosted transcription is off. Paste a reviewed WebVTT transcript below.</p> }
+      @if(record.removed) { <p>{{record.removed}} duplicate words removed. Check all joins.</p> }
       @if(record.pilot && record.revision < record.clips) {
         <button class="primary" [disabled]="busy()" (click)="act('audio')">Transcribe sample with Gemini</button>
       }

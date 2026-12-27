@@ -2,7 +2,7 @@
 
 **25 of 92 requirements verified · 67 pending · Personal spend ₹0**
 
-**Integration plan · 1 of 10 verified · Next R1-25B** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
+**Integration plan · 3 of 10 verified · Next R1-25D** · [Plan and acceptance checks](PROJECT_BLUEPRINT.html#integration-plan)
 
 **Current decision · Hold R1-26.** R1-01 through R1-25 passed their scoped checks. G1 remains open. The six earlier attempts and four Cedarline browser attempts are exhausted. The owner confirmed Free Tier and disabled billing. No more Gemini calls, private lecture processing or public deployment without approval.
 
@@ -194,12 +194,14 @@ Use synthetic inputs and simulated provider responses for development. Keep priv
 - [x] **R1-25A** · Unified private workspace
   - Separate development, private and public server profiles. Bind ingestion, video review, keyword chat and citations to the same authenticated workspace. Isolate simulated providers. Show connection errors, disconnect and hosted AI availability. Keep hosted requests disabled by default.
   - **Acceptance** — Index a sample, upload text and review a video in one session. Verify a cited answer, a refusal and playback without a provider. Reject invalid credentials and prevent private API access in public mode.
-- [ ] **R1-25B** · Library and folder management
+- [x] **R1-25B** · Library and folder management
   - Allow multiple uploads and registered local roots. Discover nested folders, select files or subfolders, detect duplicates, refresh changed files and display processing status and skipped formats.
   - **Acceptance** — Select a subset of a mixed library. Re-scan after editing a file and verify the search scope and skipped-file report.
-- [ ] **R1-25C** · General video processing
+  - [Verified in Chrome and MongoDB](README.html#library-files) — Mixed read-only folder, nested scope, unsupported entry, multiple uploads, duplicate content, changed file and rejection of stale IDs. Search stayed inside the selected folder. One operator mount at a time.
+- [x] **R1-25C** · General video processing
   - Use approved storage for long recordings and validated VTT or SRT tracks when available. Integrate silence-aware splitting, overlap reconciliation, smaller windows after truncation, checkpoints, progress and transcript review. Keep the synthetic pilot separate.
   - **Acceptance** — Interrupt a simulated long job, resume only missing windows, review a difficult join and check timestamps. Record limits separately for live media.
+  - [Verified offline](README.html#library-video) — Real MP4 and SRT review with citation playback at 1.100 s. Simulated 55-minute audio and transcription exercised a truncated response, split recovery, takeover after two saved windows, unresolved overlap rejection and corrected publication. No actual lecture or hosted transcription was run.
 - [ ] **R1-25D** · Hosted embedding and indexing
   - Batch approved passages from videos and documents. Reuse unchanged embeddings, validate model and dimensions, isolate profiles, prevent duplicate active chunks and publish complete generations. Enforce preflight limits before any live work.
   - **Acceptance** — Prove reuse, quota stops and safe restart with offline providers on a mixed library. Require separate approval for live confirmation.

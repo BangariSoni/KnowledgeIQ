@@ -1,5 +1,6 @@
 # Decode bounded local video and turn provider cues into an editable, validated WebVTT timeline.
 import subprocess  # Translate decoder failures without leaking filenames.
+from contextlib import contextmanager  # Scope decoded audio to one processing attempt.
 from pathlib import Path  # Resolve private scratch files.
 from tempfile import TemporaryDirectory  # Discard intermediate audio on every exit.
 
@@ -9,8 +10,9 @@ from .inventory import KINDS  # Restrict media extensions.
 
 
 # Build the verified clip plan locally and optionally read one approved clip for transcription.
-def prepare(suffix: str, raw: bytes, index=None):  # Never contact a provider during decoding.
-    from tools.lecture_chunks import decode, export, plan, verify  # Reuse silence and overlap checks.
+@contextmanager  # Keep the verified PCM file private to the caller.
+def decoded(suffix: str, raw: bytes):  # Never contact a provider.
+    from tools.lecture_chunks import decode, plan, verify  # Share silence and coverage checks.
 
     ffmpeg = find_ffmpeg()  # Resolve the local installation.
     if not ffmpeg or suffix not in KINDS["video"]:  # Require an explicit demuxer.
@@ -29,12 +31,25 @@ def prepare(suffix: str, raw: bytes, index=None):  # Never contact a provider du
             windows = []  # Expose silence explicitly.
         else:  # Verify retained coverage before sending any bytes.
             verify(duration, quiet, windows)  # Reject gaps outside silence.
-        if index is None:  # Worker preparation only.
-            return duration, windows  # Persist no raw audio.
-        if not 0 <= index < len(windows):  # No guessed clip selection.
-            raise ValueError("Invalid clip.")  # No provider work.
-        export(pcm, root, [windows[index]])  # Write and verify just this WAV.
-        return (root / "clip-001.wav").read_bytes()  # Original source stays local.
+        yield pcm, duration, windows  # Reuse the same decode for every window in this lease.
+
+
+# Export exactly one approved interval without mutating the stored plan.
+def wav(pcm, window):  # The working directory belongs to the current decoder.
+    from tools.lecture_chunks import export  # Verify the WAV against decoded bytes.
+
+    export(pcm, pcm.parent, [window.copy()])  # Reuse a single temporary filename.
+    return (pcm.parent / "clip-001.wav").read_bytes()  # Bound memory to one clip.
+
+
+# Preserve the original single-window pilot interface.
+def prepare(suffix: str, raw: bytes, index=None):  # Return a plan or one verified WAV.
+    with decoded(suffix, raw) as (pcm, duration, windows):  # Always remove scratch files.
+        if index is None:  # Local preparation.
+            return duration, windows  # No provider request.
+        if not 0 <= index < len(windows):  # Reject invalid clip selection.
+            raise ValueError("Invalid clip.")  # Never guess.
+        return wav(pcm, windows[index])  # Match the previous API.
 
 
 # Format a time with millisecond precision for lossless browser and worker interchange.

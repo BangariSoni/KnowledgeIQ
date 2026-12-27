@@ -10,10 +10,17 @@ from knowledgeiq.captions import captions  # Validate supplied timed transcripts
 from knowledgeiq.evidence import Evidence, normalize  # Build scoped passage records.
 from knowledgeiq.extraction import MAX_BYTES, Section, extract, read_document  # Bound document previews.
 from knowledgeiq.inventory import KINDS, Inventory, scan_shared  # Discover only approved paths.
+from knowledgeiq.library import (  # Read-only library helpers.
+    MEDIA_LIMIT,  # Larger than the HTTP upload cap.
+    MOUNT,  # Operator-configured alias.
+    fingerprint as file_digest,  # Stream checks without loading whole recordings during search.
+    mounted_file,  # Resolve a current scoped document.
+)  # Read-only approved folder.
 from knowledgeiq.storage.catalog import Catalog, Scope  # Reuse tenant-scoped metadata reads.
 
 BASE = Path(__file__).resolve().parents[1]  # Anchor the demo in this checkout.
 ROOTS = {"eligibility": BASE / "samples/eligibility/library", "uploads": BASE / ".local-uploads"}  # Fixed aliases.
+ROOTS[MOUNT] = BASE / ".local-library"  # Only the shared child is discoverable.
 LIMIT = 16 * 1024 * 1024  # Bound the in-memory demo to 16 MiB per request.
 
 
@@ -72,7 +79,7 @@ class Registry:  # One private local demonstration workspace.
 
     # Require a registered, permitted library before enumerating its shared subtree.
     def inventory(self, alias: str) -> Inventory:  # Upload storage remains a separate catalog.
-        if alias != "eligibility" or alias not in self.scope.sources:  # Never accept a physical path.
+        if alias not in {"eligibility", MOUNT} or alias not in self.scope.sources:  # Never accept a physical path.
             raise PermissionError("Unknown folder")  # Refuse before opening a directory.
         key = {"tenant": self.scope.tenant, "source_id": alias, "kind": "folder"}  # Select one scoped folder.
         key.update(root_ref=alias, policy_id="local-demo")  # Require the policy used at registration.
@@ -108,18 +115,24 @@ class Registry:  # One private local demonstration workspace.
                 raise PermissionError("Unknown document")  # Deny malformed metadata.
             path = self.root(alias) / row["path"]  # Use the generated server-side name only.
             fingerprint = row["fingerprint"]  # Require the original registered bytes.
+        elif alias == MOUNT:  # Resolve only the current registered revision.
+            path, record = mounted_file(self, external)  # Check root and timestamp.
+            fingerprint = record["fingerprint"]  # Verify content before processing.
         else:  # Inventory rechecks registration and excludes restricted siblings.
             rows = self.inventory(alias).entries  # The bounded demo refreshes access on each preview.
             match = next((entry for entry in rows if entry.external_id == external), None)  # No client paths.
             if not match:  # Only visible entries can be selected.
                 raise PermissionError("Unknown document")  # Hide other sources.
             path = self.root(alias) / match.path  # Use only the freshly enumerated name.
-        if alias == "uploads" and path.suffix.lower() in KINDS["video"]:  # Bind playback to the original upload.
-            raw = read_document(path, limit=LIMIT)  # Bounded media snapshot with link checks.
-            if len(raw) > LIMIT or sha256(raw).hexdigest() != fingerprint:  # Check the registered version.
-                raise PermissionError("Video changed.")  # Never attach captions to replacement media.
-            if video:  # Only authenticated playback and worker processing request bytes.
-                return path.suffix.lower(), raw  # The name stays private.
+        if alias in {"uploads", MOUNT} and path.suffix.lower() in KINDS["video"]:  # Private video only.
+            limit = MEDIA_LIMIT if alias == MOUNT else LIMIT  # Larger recordings require a mount.
+            if video:  # Only playback and the decoder need raw bytes.
+                raw = read_document(path, limit=limit)  # Take one bounded media snapshot.
+                if len(raw) > limit or sha256(raw).hexdigest() != fingerprint:  # Reject replacements.
+                    raise PermissionError("Video changed.")  # Never attach captions to replacement media.
+                return path.suffix.lower(), raw  # No filenames in the response.
+            if file_digest(path, limit)[0] != fingerprint:  # Validate with bounded memory during search.
+                raise PermissionError("Video changed.")  # Reject stale citations.
             if subtitles:  # Normalize only explicitly accepted captions.
                 key = dict(tenant=self.scope.tenant, source_id=alias, upload=external)  # Bind to the same file.
                 row = self.db.jobs.find_one(dict(key, reviewed={"$exists": True}), {"reviewed": 1})  # No draft.

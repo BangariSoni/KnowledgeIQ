@@ -17,3 +17,5 @@ __pycache__/
 /web/public/training.vtt
 /web/public/review.pdf
 /web/public/manual.md
+
+/.local-library/

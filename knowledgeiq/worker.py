@@ -9,7 +9,7 @@ from pymongo.errors import PyMongoError  # Separate database outages from input 
 from .chunking import chunk_evidence  # Preserve source locations.
 from .inventory import KINDS  # Identify uploaded media.
 from .jobs import Jobs, LeaseLost  # Enforce worker ownership.
-from .media import prepare  # Local-only video planning.
+from .transcription import process  # Lease-aware audio and caption processing.
 from .storage.vectors import MAX_BATCH, Build, VectorStore  # Publish immutable generations.
 
 RECEIPT = TypeAdapter(Build)  # Validate the saved publication manifest.
@@ -17,11 +17,18 @@ RECEIPT = TypeAdapter(Build)  # Validate the saved publication manifest.
 
 class Worker:  # One lease at a time per worker.
     # Inject the embedding function so tests never need a hosted provider.
-    def __init__(self, jobs: Jobs, store: VectorStore, embed):  # Both databases must share a transaction.
+    def __init__(  # Keep dependencies explicit.
+        self,  # Current instance.
+        jobs: Jobs,  # Durable queue.
+        store: VectorStore,  # Shared publication store.
+        embed,  # Optional embedding adapter.
+        transcribe=None,  # Optional window adapter.
+    ):  # Both databases must share a transaction.
         if jobs.rows.database.client is not store.db.client:  # Prevent independent writes.
             raise ValueError("Use one MongoDB client.")  # Fail before claiming work.
         self.jobs = jobs  # Durable queue.
         self.store = store  # Staging and publication.
+        self.transcribe = transcribe  # Only tests inject an offline adapter.
         self.embed = embed  # Bound to the selected embedding profile.
 
     # Use the same complete-document checks for new uploads and previous private publications.
@@ -65,19 +72,11 @@ class Worker:  # One lease at a time per worker.
         if row["stage"] == "discover":  # No manifest yet.
             return self.discover(row)  # Scan once.
         identity = row["manifest"][row["done"]]  # Skip committed documents.
-        if row["stage"] == "stage":  # Replays upsert deterministic chunks.
+        if row["stage"] in {"stage", "transcribe"}:  # Replays upsert deterministic chunks.
             if row["upload"] and "reviewed" not in row:  # Check uploaded media before text extraction.
                 suffix, raw = jobs.registry.snapshot(source, identity, subtitles=True, video=True)  # Verify bytes.
                 if suffix in KINDS["video"]:  # Never submit a recording automatically.
-                    duration, windows = prepare(suffix, raw)  # Detect pauses and plan recoverable clips.
-                    return jobs.save(  # Release the lease until the operator reviews the transcript.
-                        row,  # Fence stale workers.
-                        stage="review",  # Wait outside the queue.
-                        state="review",  # No automatic provider request.
-                        duration=duration,  # Bound reviewed cues.
-                        windows=windows,  # Store offsets only.
-                        next_clip=0,  # Checkpoint progress before the first request.
-                    )  # Silent recordings can still accept manual captions.
+                    return process(jobs, row, suffix, raw, self.transcribe)  # Resume one recording.
             batch = jobs.registry.evidence(source, identity)  # Read fresh authorized evidence.
             build = self.stage(batch)  # Validate and persist a full generation.
             return jobs.save(row, stage="publish", receipt=asdict(build), polls=0)  # Save the build.
@@ -118,7 +117,7 @@ class Worker:  # One lease at a time per worker.
                     self.jobs.save(row, state="failed", error="index_timeout", polls=0)  # Retry explicitly.
                     return  # Release the worker.
                 except (OSError, ValueError, RuntimeError, OverflowError):  # Invalid input or changed head.
-                    stage = "discover" if row["stage"] == "discover" else "stage"  # Refresh stale inputs.
+                    stage = row["stage"] if row["stage"] in {"discover", "transcribe"} else "stage"  # Resume.
                     self.jobs.save(row, state="failed", stage=stage, receipt=None, error="check_" + stage)  # Safe.
                     return  # Retain completed document counts.
         except LeaseLost:  # Another owner or cancellation took precedence.

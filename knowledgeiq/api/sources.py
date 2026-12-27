@@ -118,7 +118,13 @@ async def upload(  # Stream before dispatching blocking work.
         data.extend(chunk)  # Keep accepted bytes in order.
     try:  # Translate service failures without exposing file paths.
         identity = await run_in_threadpool(registry.save, source_id, x_filename, bytes(data))  # Store once.
-        job = await run_in_threadpool(Jobs(registry).enqueue, source_id, identity, identity)  # Retry safely.
+        job = await run_in_threadpool(  # Do not block the event loop.
+            Jobs(registry).enqueue,  # Queue behind the registration check.
+            source_id,  # Only the approved upload source.
+            identity,  # Stable retry key.
+            identity,  # Uploaded document ID.
+            name=x_filename,  # Display label only.
+        )  # Stable retry.
     except ValueError as error:  # Invalid filename, encoding or signature.
         raise HTTPException(422) from error  # Return the existing validation envelope.
     except PermissionError as error:  # Require a registered destination.

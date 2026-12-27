@@ -385,16 +385,16 @@ test('private connection handles rejection, empty libraries and disconnect witho
   await token.press('Enter');
   await page.getByText(/Token rejected/).waitFor();
   assert.equal(await token.inputValue(), '');
-  assert.equal(await page.getByText('Upload video or document').count(), 0);
+  assert.equal(await page.getByRole('button', {name:'Upload files',exact:true}).count(), 0);
   await token.fill('allowed');
   await token.press('Enter');
   await page.getByText('Connected · Private library').waitFor();
   await page.getByText(/Your library is empty/).waitFor();
-  await page.getByText('Upload video or document').waitFor();
+  await page.getByRole('button', {name:'Upload files',exact:true}).waitFor();
   await page.getByText('Disconnect', {exact:true}).click();
   await token.waitFor();
   assert.equal(await token.inputValue(), '');
-  assert.equal(await page.getByText('Upload video or document').count(), 0);
+  assert.equal(await page.getByRole('button', {name:'Upload files',exact:true}).count(), 0);
   assert.deepEqual(requests, ['/api/v1/sources','/api/v1/sources']);
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
 });
@@ -410,4 +410,39 @@ test('private workspace fails closed on a development API or an outage', async (
     await page.getByText(message).waitFor();
     assert.equal(await page.getByText('Index sample library').count(), 0);
   }
+});
+
+test('private file picker scopes the answer to a nested folder and blocks foreign citations', async (t) => {
+  const items = ['Training/a.txt', 'Training/sub/b.txt', 'Other/c.txt'].map((path, i) =>
+    ({id: 'doc' + i, path, source: 'mounted', state:'completed', video:false, job:'job' + i}));
+  const requests = [];
+  const page = await workspace(t, async (route, path) => {
+    const reply = json => route.fulfill({json});
+    if (path.endsWith('/sources')) return reply({
+      sources:[{source_id:'mounted',kind:'folder'}], profile:'private', keyword_search:true, hosted_chat:false,
+    });
+    if (path.endsWith('/library')) return reply({mounted:true, items});
+    if (path.endsWith('/answers')) {
+      requests.push(route.request().postDataJSON());
+      return reply({status:'supported', simulated:false, missing:[], claims:[{
+        document_id:'doc2', source_id:'mounted', version:'v1', chunk_id:'c', text:'Outside scope',
+        spans:[{location:{line_start:1,line_end:1}}],
+      }]});
+    }
+    return route.abort();
+  }, 1280, 'private');
+  await page.getByLabel('Local operator token').fill('test-operator');
+  await page.getByText('Connect',{exact:true}).click();
+  await page.getByText('Manage files',{exact:true}).click();
+  await page.locator('select').selectOption('mounted/Training/');
+  await page.getByText('Select visible').click();
+  await page.getByText('Search selected files').click();
+  const question = page.getByRole('textbox',{name:'Question'});
+  await question.fill('Which queue?');
+  await question.press('Enter');
+  await page.getByText(/Answer unavailable/).waitFor();
+  assert.deepEqual(requests[0].document_ids,['doc0','doc1']);
+  assert.equal(await page.getByText('Outside scope').count(),0);
+  await page.getByText('Use whole sources').click();
+  await page.getByText('What would you like to know?').waitFor();
 });

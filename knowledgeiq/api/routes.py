@@ -1,4 +1,6 @@
 # Expose versioned health probes and question validation and grounded answers.
+from dataclasses import replace  # Bind the selected subset to this request only.
+
 from fastapi import APIRouter, Depends, HTTPException, Request  # Route requests and signal temporary unavailability.
 
 from pymongo.errors import PyMongoError  # Normalize storage failures.
@@ -80,6 +82,8 @@ def answer(  # Only the server supplies identity and provider configuration.
     service: AnswerService = Depends(resolve_answers),  # Resolve fresh grants for each request.
 ) -> AnswerResponse:  # No raw provider response.
     try:  # Normalize failures without leaking private information.
+        if body.document_ids is not None:  # Optional private file selection.
+            service = replace(service, documents=frozenset(body.document_ids))  # Recheck during retrieval.
         result = service.answer(  # Resolve the new turn against server-side state.
             body.question,  # No previous answer text.
             frozenset(body.source_ids),  # Deduplicate requested aliases.

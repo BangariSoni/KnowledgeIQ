@@ -37,14 +37,22 @@ class Jobs:  # Keep all worker and API state transitions in one repository.
             raise PermissionError("Source unavailable.")  # Fail closed.
 
     # Store one operation per tenant, source, optional upload and caller retry key.
-    def enqueue(self, source: str, token: str, upload: str | None = None) -> str:  # No parsing or embedding.
+    def enqueue(  # Keep dependencies explicit.
+        self,  # Current queue.
+        source: str,  # Registered source.
+        token: str,  # Idempotency input.
+        upload: str | None = None,  # Single-file identity.
+        *,  # Named options only.
+        name=None,  # Relative display label.
+    ) -> str:  # No parsing or embedding.
         self.authorize(source)  # Require a registered selection.
-        if (source == "uploads") != bool(upload):  # Uploaded documents are individually scoped.
+        if (source in {"uploads", "mounted"}) != bool(upload):  # Uploaded documents are individually scoped.
             raise PermissionError("Invalid destination.")  # Never enumerate private uploads.
         key = digest([self.scope.tenant, source, upload, token])  # Do not persist the raw idempotency key.
         row = dict(  # Initialize a queued operation.
             tenant=self.scope.tenant,  # Scope this submission.
             source_id=source,  # Record the approved source.
+            name=name,  # Relative display label only.
             upload=upload,  # Restrict uploaded work to one ID.
             state="queued",  # Wait for a worker.
             stage="discover",  # Start with discovery in this scope.
@@ -94,6 +102,7 @@ class Jobs:  # Keep all worker and API state transitions in one repository.
             state="running",  # Reject cancelled work.
             owner=row["owner"],  # Prevent a stale owner writing.
             stage=row["stage"],  # Reject a replayed stage.
+            next_clip=row.get("next_clip"),  # Reject a stale audio cursor even under the same lease.
             done=row["done"],  # Match both the claim and the saved position.
         )  # Fence.
         key["$expr"] = {"$gt": ["$expires", "$$NOW"]}  # Never revive an expired worker.

@@ -14,6 +14,7 @@ class QuestionRequest(BaseModel):  # Validate only what a prospective caller may
 
 
 class AnswerRequest(QuestionRequest):  # Never accept previous claims or user identity.
+    document_ids: list[SourceId] | None = Field(default=None, min_length=1, max_length=50)  # Narrow only.
     conversation_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")  # Optional opaque token.
 
 

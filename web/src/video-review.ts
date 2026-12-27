@@ -8,6 +8,8 @@ interface Transcript {
   revision: number;
   clips: number;
   conflicts: number;
+  track?: string;
+  removed?: number;
   state: string;
   job_id: string;
 }

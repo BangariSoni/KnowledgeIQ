@@ -3,7 +3,7 @@
 <p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. The <a href="#pre-preview">private workspace</a> searches real indexed sources locally. Synthetic hosted embedding and answer selection checks passed separately. See <a href="#video-review">video review and browser verification</a>.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/unified-private-workspace https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/library-and-video-processing https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -39,7 +39,7 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <p>Keep Policy manuals selected. Ask the suggested cancellation queue question and click review.pdf to open page 2. Check the three highlighted table cells. Navigate to another page and choose Return to cited page. Start a new chat and choose the logging question. The manual citation highlights the exact instruction on line 12.</p>
 <p>The build copies only the approved PDF and manual. PDF.js loads on demand with a local worker. Source hashes must match the pinned demo versions. Changed or missing files and API responses without approved file access retain the cited excerpt and location. Highlighting uses unambiguous horizontal text runs in the demo PDF and exact single-line manual quotes. An image-only scan cannot provide searchable text without OCR.</p>
 <h2 id="video-review">R1-09 · Review a recording and verify a cited answer</h2>
-<p>Start the <a href="#compose">ordinary stack</a> for private work. In local mode connect with the operator token, choose <strong>Upload video or document</strong> and select an MP4, MOV or WebM with an audio track. Use a simple ASCII filename. The upload limit is 16 MiB and decoded audio is limited to one hour. Folder scans do not transcribe videos.</p>
+<p>Start the <a href="#compose">ordinary stack</a> for private work. In local mode connect with the operator token, choose <strong>Upload files</strong> and select an MP4, MOV or WebM with an audio track. Use a simple ASCII filename. The upload limit is 16 MiB and decoded audio is limited to one hour. Folder scans do not transcribe videos.</p>
 <ol>
 <li>FFmpeg decodes the first audio stream locally, detects silence and plans overlapping windows. The worker pauses for review. The draft is excluded from search. A silent stream needs no transcription request. Check codec support if playback fails.</li>
 <li>Paste WebVTT with absolute recording times. Use hours, minutes, seconds and three decimal places. Compare names, numbers, pauses and transition points with playback. Resolve overlaps. Search the transcript or click a cue to jump to its start.</li>
@@ -65,6 +65,33 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <li>The operator confirmed that clicking the answer from about six seconds returned to the matching speech. The label displays whole seconds as 00:00. A Chrome test with simulated responses and the real clip verified the seek to 0.947 seconds and playback through 3.967 seconds.</li>
 </ol>
 <p>This result covers one corrected fictional clip and one question. Private recordings still require reviewed captions. Long lecture recovery and public deployment remain separate.</p>
+<h2 id="library-files">R1-25B · Files and folders</h2>
+<p>For multiple local uploads use the <a href="#private-workspace">private workspace</a> and choose <strong>Upload files</strong>. Each item has its own job. An identical filename and content reuses the receipt. Copies with different names are flagged and remain independently selectable. Browser uploads are limited to 16 MiB for video and 4 MiB for text, PDF or captions. Use simple ASCII basenames. For matched video and caption pairs, use the folder option below.</p>
+<h3>Connect one approved read-only folder</h3>
+<p>Use a dedicated folder containing only approved synthetic material. The example creates an isolated project with a fresh operator token and runs on port 18256. Leave the ordinary stack and its volumes intact. Run from the project root in Windows PowerShell. The folder path stays in the local Docker configuration. Do not mount a home directory, an entire drive or the project root.</p>
+<pre><code class="language-powershell">$env:KIQ_LIBRARY_FOLDER = (Resolve-Path '.\samples\eligibility\library\shared').Path
+$env:KIQ_SOURCE_TOKEN = [guid]::NewGuid().ToString('N')
+$env:KIQ_WEB_PORT = '18256'
+docker compose -p kiq-library -f compose.yaml -f compose.library.yaml up -d --build --wait --wait-timeout 240
+Set-Clipboard -Value $env:KIQ_SOURCE_TOKEN
+Start-Process 'http://127.0.0.1:18256/?mode=private'</code></pre>
+<ol>
+<li>Paste the operator token and connect. Choose <strong>Manage files</strong> and <strong>Scan approved folder</strong>. The worker and API see only the mounted directory. Jobs run independently. The scan report lists new, updated, unchanged, unsupported, skipped and paired caption entries. Refresh polls status only. Scan again after changing a file.</li>
+<li>Use the folder menu to narrow the visible list. Select visible includes nested files that finished indexing. Clear selection before switching if you want only the new folder. Use individual checkboxes for a mixed set and choose <strong>Search selected files</strong>. Whole-source controls are locked until you choose <strong>Use whole sources</strong>.</li>
+<li>A changed file gets a new version ID. Reopen the selector and choose the new version. Missing and superseded folder entries are excluded after rescanning. Historical jobs and derived data remain in local storage. Retention and deletion policies are tracked separately. Use a separate project for a different trust boundary.</li>
+<li>Use <strong>Retry locally</strong> for a failed job after resolving the cause. If content changed, rescan instead. Leave an unsuccessful review unpublished. Check worker status with the same Compose project and files.</li>
+</ol>
+<p>Limits are 1,000 discovery entries including directories, 1,000 listed files across uploads and the mount, and 50 active files per private question. Select a smaller subset if the full library exceeds the question limit. Mounted documents are limited to 4 MiB. The mount is a local folder, not a SharePoint connector. Scanning reads the approved tree and computes content hashes. Large scans can take time. A later scan is required to detect changes.</p>
+<pre><code class="language-powershell"># Stop the isolated workspace and preserve its named volumes.
+docker compose -p kiq-library -f compose.yaml -f compose.library.yaml down</code></pre>
+<h2 id="library-video">R1-25C · Review and recovery</h2>
+<p>For a video example, place a permitted MP4, MOV or WebM with an audio track and a same-stem caption file in the same mounted directory, for example <code>Training/lesson.mp4</code> and <code>Training/lesson.srt</code>. Choose that directory's parent as the operator mount before startup. A matching VTT takes priority over SRT. The worker checks the file version, syntax, ordering, overlap and recording bounds. Paired captions stay out of search until the operator reviews and approves the recording.</p>
+<ol>
+<li>From Manage files, open <strong>Review</strong>. Compare wording, language, timing, names and numbers with playback. Correct the WebVTT before approval. Without valid paired captions, paste your own timed WebVTT. No automatic speech recognition runs in the private stack.</li>
+<li>Choose <strong>Approve and index locally</strong> and wait for completion. Select the video in Manage files and ask a question. Click the citation to seek. The browser loads the verified media as a private blob, so playback depends on browser codec support and available memory.</li>
+<li>The worker limits mounted media to 256 MiB and decoded audio to one hour. FFmpeg has a five-minute timeout. Window progress counts processed audio windows. A paired or manual transcript can require zero transcription requests. The worker can accept an injected offline adapter for recovery tests. It saves the cursor, draft, overlap flags and revised window plan. Confirmed truncation splits an unfinished core with two seconds of overlap. A core under ten seconds cannot split further. An abandoned lease resumes at the first unsaved window.</li>
+</ol>
+<p>Verification used a real synthetic MP4, matching SRT, a competing folder and multiple uploads in Docker and Chrome. Citation playback reached 1.100 seconds. The separate simulated 55-minute test uses synthetic PCM and scripted response intervals, including a split, worker takeover, conflict rejection and corrected approval. It does not measure real model accuracy, long-media decoding throughput or live quota usage. No Gemini requests are authorized.</p>
 <h2 id="private-workspace">R1-25A · Unified private workspace</h2>
 <p>Start or rebuild the ordinary <a href="#compose">Compose stack</a> using the same project name and volumes. Open <code>/?mode=private</code> on the loopback web port. The earlier <code>/?mode=local</code> link also works. Leave the pilot stopped. No Gemini key is needed.</p>
 <ol>
@@ -73,7 +100,7 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <li>Index the sample library or upload a file. Review video captions before indexing. Select sources, ask a question and open a citation without switching modes. Disconnect clears the credential, selection, pending UI requests, chat and open evidence. Already queued ingestion jobs can continue.</li>
 </ol>
 <p>Compose binds the private API to MongoDB keyword retrieval through the shared answer service. The worker stores passages and citations in <code>knowledgeiq_private_text</code> with no embedding fields. On upgrade it reopens authorized, unchanged sources from active legacy publications and rebuilds their text. Existing files, jobs and legacy collections are preserved. Changed or inaccessible items require attention. The worker never copies simulated coordinates.</p>
-<p>Development uses explicitly injected test providers. Public API configuration has health probes only. The default Angular sample screen is scripted. The historical Cedarline pilot has a separate server profile and its allowance is exhausted. Browser query strings cannot enable provider routes. This is a single-operator local workspace. General hosted search, bulk ingestion and full source viewers are tracked in the <a href="PROJECT_BLUEPRINT.html#integration-plan">integration plan</a>.</p>
+<p>Development uses explicitly injected test providers. Public API configuration has health probes only. The default Angular sample screen is scripted. The historical Cedarline pilot has a separate server profile and its allowance is exhausted. Browser query strings cannot enable provider routes. This is a single-operator local workspace. General hosted search and full source viewers are tracked in the <a href="PROJECT_BLUEPRINT.html#integration-plan">integration plan</a>.</p>
 <h2 id="pre-preview">Private library and pre-preview review</h2>
 <p>After <a href="#compose">Compose startup</a>, choose <strong>Open local library</strong> on the loopback demo. The local route is <code>/?mode=local</code>. Enter the operator token generated in your terminal. Never enter a Gemini key here. The field clears on Connect and the operator credential stays in page memory only. Disconnect or reload to clear it.</p>
 <ol>

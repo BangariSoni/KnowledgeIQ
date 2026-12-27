@@ -90,13 +90,18 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
 
     owner: str = ""  # Trusted principal supplied by authentication. Empty disables memory.
 
+    documents: frozenset[str] | None = None  # File selection only narrows the current grant.
+
     # Intersect requested sources with current grants without silently widening the selection.
     def authorized(self, sources: frozenset[str]) -> tuple[Scope, list[Origin]]:  # Trusted snapshots.
         grants, current = self.access()  # Never accept client-supplied policy or versions.
         if not sources or not sources <= grants.sources:  # Reject a partially denied selection too.
             raise PermissionError("Source unavailable.")  # Avoid revealing which one failed.
         scope = Scope(grants.tenant, sources)  # Narrow the grant.
-        return scope, [o for o in current if o.tenant == scope.tenant and o.source_id in sources]  # Current only.
+        allowed = [o for o in current if o.tenant == scope.tenant and o.source_id in sources]  # Current only.
+        if self.documents is not None:  # Apply on every access recheck including follow-up turns.
+            allowed = [o for o in allowed if o.document_id in self.documents]  # Never widen a file selection.
+        return scope, allowed  # Only these generations may be retrieved.
 
     # Fail closed if a grant, policy, version or publication changed during the request.
     def check(self, scope: Scope, hits: Sequence[Hit]) -> None:  # Verify every submitted passage.

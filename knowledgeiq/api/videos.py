@@ -29,12 +29,14 @@ class Consent(BaseModel):  # Explicit operation and consent in the request body.
 
 # Load only a private registered video and its associated worker state.
 def load(jobs, identity):  # Do not accept filesystem paths.
-    jobs.authorize("uploads")  # Recheck access before reading metadata.
-    match = dict(tenant=jobs.scope.tenant, source_id="uploads", upload=identity)  # Current operator scope.
+    if not identity.isascii() or not identity.isalnum():  # Accept opaque IDs only.
+        raise HTTPException(404)  # Never interpolate paths.
+    match = dict(jobs.allowed, upload=identity)  # Current operator scope.
     row = jobs.rows.find_one(dict(match, windows={"$exists": True}))  # Only prepared jobs.
     if not row:  # No disclosure of other upload types.
         raise HTTPException(404)  # Not prepared or unavailable.
-    suffix, raw = jobs.registry.snapshot("uploads", identity, video=True)  # Verify original file hash.
+    jobs.authorize(row["source_id"])  # Recheck the original file scope.
+    suffix, raw = jobs.registry.snapshot(row["source_id"], identity, video=True)  # Verify original file hash.
     if suffix not in TYPES:  # Never stream arbitrary files.
         raise HTTPException(403)  # Require actual video.
     return row, suffix, raw  # No host paths in the response.
@@ -55,6 +57,8 @@ def detail(identity: str, request: Request, response: Response, jobs: Jobs = Dep
         conflicts=row.get("conflicts", 0),  # Ambiguous overlaps need explicit edits.
         text=approved.decode() if approved else row.get("draft", "WEBVTT\n\n"),  # Never invent captions.
         indexed=row.get("hosted_ready", False),  # Only the matching publication can be queried.
+        track=row.get("track", "manual"),  # Explain draft provenance.
+        removed=row.get("removed", 0),  # Confirm deduplication.
         pilot=request.app.state.profile == "pilot"  # Never offer hosted actions in the private workspace.
         and hosted.approved(raw),  # Only the pinned fictional video in an opt-in deployment.
     )  # A transcript does not imply AI use.

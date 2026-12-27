@@ -1,0 +1,15 @@
+x-library: &library
+  type: bind
+  source: ${KIQ_LIBRARY_FOLDER:?Choose an approved local folder}
+  target: /app/.local-library/shared
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  worker:
+    volumes:
+      - *library
+  api:
+    volumes:
+      - *library

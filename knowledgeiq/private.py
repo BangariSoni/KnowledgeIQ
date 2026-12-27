@@ -49,6 +49,8 @@ def private_worker(client) -> Worker:  # No model adapters, keys or provider cal
     jobs = Jobs(Registry(client[DATABASE]), seconds=360)  # Permit bounded media extraction.
     keys = [(field, 1) for field in ("tenant", "source_id", "state", "expires")]  # Match lease discovery.
     jobs.rows.create_index(keys, name="claim_jobs")  # Safe on repeat startup.
+    jobs.rows.create_index("upload", name="file_jobs")  # Resolve per-file status without scanning all jobs.
+    jobs.registry.db.library_files.create_index("document_id", name="mounted_revision")  # Version lookups.
     worker = Worker(jobs, VectorStore(db, space), None)  # No embedding step in private search.
     restore_publications(worker)  # Existing private uploads remain searchable.
     return worker  # Serve new work.

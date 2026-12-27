@@ -148,7 +148,11 @@ export class Library {
     throw new Error(String(response.status));
   }
 
-  async ingest(file: File | undefined, signal: AbortSignal) {
+  manage(path: string, signal: AbortSignal, post = false) {
+    return this.read(path, signal, post ? {} : undefined);
+  }
+
+  async ingest(file: File | undefined, signal: AbortSignal, queueOnly = false) {
     const video = file && /\.(mp4|mov|webm)$/i.test(file.name);
     if (file && (file.size > (video ? 16 : 4) * 1024 * 1024 || !/\.(txt|md|pdf|vtt|srt|mp4|mov|webm)$/i.test(file.name))) {
       throw new Error('Unsupported file');
@@ -158,7 +162,7 @@ export class Library {
     const {job_id, document_id} = file
       ? await this.read('documents?source_id=uploads', signal, file)
       : await this.read('sources/eligibility/sync', signal, undefined, crypto.randomUUID());
-    const chunks = await this.wait(job_id, signal);
+    const chunks = queueOnly ? 0 : await this.wait(job_id, signal);
     return {chunks, video: video ? document_id as string : undefined};
   }
 
@@ -232,12 +236,13 @@ export class Library {
     source_ids: string[],
     signal: AbortSignal,
     conversation_id?: string,
+    document_ids?: string[],
   ): Promise<Answer> {
     if (this.demo) {
       await new Promise((resolve) => setTimeout(resolve, 350));
       return sample(question, source_ids, conversation_id);
     }
-    const result: Answer = await this.read('answers', signal, { question, source_ids, conversation_id });
+    const result: Answer = await this.read('answers', signal, { question, source_ids, conversation_id, document_ids });
     if (
       (this.local && result.simulated !== false) ||
       (result.conversation_id != null && !/^[0-9a-f]{32}$/.test(result.conversation_id)) ||
@@ -249,6 +254,7 @@ export class Library {
       result.claims.some(
         (c) =>
           !source_ids.includes(c.source_id) ||
+          (document_ids !== undefined && !document_ids.includes(c.document_id)) ||
           !c.version ||
           !c.chunk_id ||
           !c.text ||

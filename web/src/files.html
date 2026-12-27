@@ -1,0 +1,47 @@
+<dialog #dialog aria-label="Manage files" (cancel)="$event.preventDefault(); closePanel.emit()">
+  <div class="bar"><h2>Files and folders</h2><button (click)="closePanel.emit()">Close</button></div>
+  <div class="tools">
+    <select aria-label="Folder" [value]="folder()" (change)="folder.set($any($event.target).value)">
+      <option value="">All files</option>
+      @for (name of folders(); track name) { <option [value]="name">{{name}}</option> }
+    </select>
+    <button [disabled]="busy()" (click)="refresh()">Refresh</button>
+    @if(mounted()) { <button [disabled]="busy()" (click)="refresh('scan')">Scan approved folder</button> }
+  </div>
+  @if(!mounted()) { <small>For a local folder, start Compose with the read-only library mount.</small> }
+  <div role="status">{{notice()}}</div>
+  @if(report().length) {
+    <details><summary>Scan report · {{report().length}} entries</summary>
+      @for(item of report(); track item.path) { <div>{{item.path}} · {{item.status}}</div> }
+    </details>
+  }
+  <div class="tools">
+    <button (click)="select(visible(),true)">Select visible</button>
+    <button (click)="select(rows(),false)">Clear selection</button>
+  </div>
+  <div class="list">
+    @for(file of visible(); track file.id) {
+      <div class="entry">
+        <label>
+          <input #pick type="checkbox" [disabled]="file.state !== 'completed'" [checked]="chosen().has(file.id)"
+            (change)="select([file], pick.checked)">
+          <span>{{name(file)}}<small>{{file.state}} @if(file.duplicate){ · duplicate content }
+            @if(file.video && file.clips){ · {{file.done}} / {{file.clips}} audio windows processed }
+            @if(file.error){ · {{file.error}} }
+          </small></span>
+        </label>
+        @if(file.video && ['completed','review'].includes(file.state)) {
+          <button (click)="review.emit(file.id)">{{file.state === 'review' ? 'Review' : 'Play'}}</button>
+        }
+        @if(['failed','cancelled'].includes(file.state)) {
+          <button [disabled]="busy()" (click)="refresh('retry', file.job)">Retry locally</button>
+        }
+      </div>
+    } @empty { <p>Upload files or scan a mounted folder to begin.</p> }
+  </div>
+  <div class="bar">
+    <small>{{selection().length}} selected · Choose up to 50 indexed files across folders.</small>
+    <button class="primary" [disabled]="busy() || !selection().length || selection().length > 50"
+      (click)="applied.emit(selection())">Search selected files</button>
+  </div>
+</dialog>

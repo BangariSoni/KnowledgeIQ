@@ -26,8 +26,15 @@
     <div class="connection" role="status">Connected · {{library.profile==='pilot' ? 'Cedarline pilot' : 'Private library'}}</div>
     <small>MongoDB keyword search · Hosted chat off</small>
     <button [disabled]="indexing() || busy()" (click)="ingest()">Index sample library</button>
-    <input #file hidden type="file" accept=".txt,.md,.pdf,.vtt,.srt,.mp4,.mov,.webm" (change)="file.files?.length && ingest(file.files![0]); file.value=''">
-    <button [disabled]="indexing() || busy()" (click)="file.click()">Upload video or document</button>
+    <input #file hidden [multiple]="library.profile==='private'" type="file" accept=".txt,.md,.pdf,.vtt,.srt,.mp4,.mov,.webm" (change)="upload(file)">
+    <button [disabled]="indexing() || busy()" (click)="file.click()">{{library.profile==='private' ? 'Upload files' : 'Upload video or document'}}</button>
+    @if (library.profile==='private') {
+      <button [disabled]="indexing() || busy()" (click)="managing.set(true)">Manage files</button>
+      @if(files().length) {
+        <strong>Searching {{files().length}} selected file(s)</strong>
+        <button [disabled]="indexing()" (click)="limitTo([])">Use whole sources</button>
+      }
+    }
     <button (click)="disconnect()">Disconnect</button>
     <small role="status">{{progress() || 'MP4, MOV, WebM ≤ 16 MiB · TXT, MD, PDF, VTT, SRT ≤ 4 MiB'}}</small>
     }
@@ -48,12 +55,12 @@
     <span>{{source.title || source.source_id}}<small>{{source.file || source.kind}}</small></span>
     <input
       type="checkbox"
-      [disabled]="indexing()" [checked]="selected().includes(source.source_id)"
+      [disabled]="indexing() || !!files().length" [checked]="selected().includes(source.source_id)"
       (change)="toggle(source.source_id)"
     />
   </label>
   } @if (sources().length) {
-  <p class="hint">Changing folders starts a new chat.</p>
+  <p class="hint">{{files().length ? 'Use Manage files to change the selection.' : 'Changing folders starts a new chat.'}}</p>
   }
   <button class="refresh" (click)="load()" [disabled]="indexing() || state()==='loading'">↻ &nbsp; Refresh library</button>
   }
@@ -183,4 +190,9 @@
 
 @if(recording(); as target) {
   <kiq-video-review [target]="target" (dismissed)="recording.set(null); $event && load()" />
+}
+
+@if(managing()) {
+  <kiq-files [initial]="files()" (applied)="limitTo($event)" (closePanel)="managing.set(false); load()"
+    (review)="managing.set(false); recording.set({id:$event,start:0})" />
 }

@@ -16,7 +16,7 @@ from knowledgeiq.private import private_worker  # Verify upgrades from older loc
 from knowledgeiq.sources import ROOTS  # Isolate the upload destination.
 from knowledgeiq.storage.catalog import Scope  # Limit reads to uploaded documents.
 
-from . import video_check  # Exercise review and traced playback on the same private stack.
+from . import library_check, video_check  # Exercise review and traced playback on the same private stack.
 from .evaluation import simulated_selection  # Use only local evidence IDs.
 from .hybrid import FixedQuery  # Generate synthetic query coordinates.
 from .worker import local_worker  # Reuse the simulated ingestion adapter.
@@ -135,5 +135,6 @@ def verify(client):  # Called after catalog and queue checks on the disposable d
             answer = contract(workspace.post(ANSWER, json=question))  # Use real local keyword retrieval.
             check(not answer["simulated"] and answer["status"] == "supported", "Missing restored cue")  # Active.
             check("Cedarline" in answer["claims"][0]["text"], "Draft leaked")  # Read only approved evidence.
+            library_check.verify(workspace, private, Path(folder))  # Mixed folder and simulated long video.
     print("PASS private keyword workspace and reviewed upload upgrade")  # No secret output.
     print("PASS upload, extraction, retrieval, citations, access changes and API failure contracts")  # Safe summary.
