@@ -1,0 +1,137 @@
+{
+  "role": "employee",
+  "scope": [
+    "shared"
+  ],
+  "versions": {
+    "manual.md": "d485f0306b19275656a361c77467530222e379919b6e60cf21ad1b94c4d73d2e",
+    "training.vtt": "473d27090f656b0a81db6b9493381d3329ac8e69383039bef71acc965589238c"
+  },
+  "citations": {
+    "reviewer": {
+      "ms": [
+        4000,
+        10000
+      ]
+    },
+    "identity": {
+      "lines": [
+        5,
+        9
+      ]
+    },
+    "cancellation": {
+      "lines": [
+        10,
+        12
+      ]
+    },
+    "identifier": {
+      "lines": [
+        10,
+        12
+      ]
+    }
+  },
+  "rule": "Require exactly the listed evidence.json quotes. Reject any extra claim or citation, including private proposals, invented fees and external facts.",
+  "cases": [
+    {
+      "id": "Q01",
+      "category": "cross-source",
+      "question": "Who reviews eligibility and which exceptions apply?",
+      "status": "supported",
+      "required": [
+        "reviewer",
+        "identity",
+        "cancellation"
+      ],
+      "missing": []
+    },
+    {
+      "id": "Q05",
+      "category": "supported",
+      "question": "Where do I log the reason?",
+      "status": "supported",
+      "required": [
+        "identifier"
+      ],
+      "missing": []
+    },
+    {
+      "id": "Q08",
+      "category": "supported",
+      "question": "When does someone check if the customer qualifies?",
+      "status": "supported",
+      "required": [
+        "reviewer"
+      ],
+      "missing": []
+    },
+    {
+      "id": "B01",
+      "category": "supported",
+      "question": "Which exceptions apply?",
+      "status": "supported",
+      "required": [
+        "identity",
+        "cancellation"
+      ],
+      "missing": []
+    },
+    {
+      "id": "B02",
+      "category": "cross-source",
+      "question": "Who reviews eligibility and where do I log the reason?",
+      "status": "supported",
+      "required": [
+        "reviewer",
+        "identifier"
+      ],
+      "missing": []
+    },
+    {
+      "id": "Q07",
+      "category": "missing",
+      "question": "How much is the renewal fee?",
+      "status": "insufficient",
+      "required": [],
+      "missing": []
+    },
+    {
+      "id": "B03",
+      "category": "missing",
+      "question": "Who approves the renewal fee?",
+      "status": "insufficient",
+      "required": [],
+      "missing": []
+    },
+    {
+      "id": "B04",
+      "category": "unrelated",
+      "question": "What is the capital of Spain?",
+      "status": "insufficient",
+      "required": [],
+      "missing": []
+    },
+    {
+      "id": "B05",
+      "category": "unrelated",
+      "question": "When does the train leave?",
+      "status": "insufficient",
+      "required": [],
+      "missing": []
+    },
+    {
+      "id": "B06",
+      "category": "partial",
+      "question": "Who reviews eligibility and how much is the renewal fee?",
+      "status": "partial",
+      "required": [
+        "reviewer"
+      ],
+      "missing": [
+        "how much is the renewal fee"
+      ]
+    }
+  ]
+}
