@@ -3,7 +3,7 @@
 <p>KnowledgeIQ aims to answer questions across authorized videos and documents with citations to the original time, page or line. The local FastAPI foundation supports health probes and question validation. The MongoDB catalog passed local and free Atlas checks. Private source registration and bounded uploads are available in the opt-in local demo. Local keyword retrieval passed on the sample manual. Semantic retrieval passed with simulated vectors. Cross-file answers passed a local simulation. The Angular workspace is available offline. Hosted validation remains pending.</p>
 <h2 id="quick-start-on-windows">Quick start on Windows</h2>
 <p>Use Git and 64-bit CPython 3.11. Run these PowerShell commands in a fresh clone. The package installation needs access to the package index or a matching local wheel cache.</p>
-<pre><code class="language-powershell">git clone --branch feature/durable-ingestion-jobs https://github.com/BangariSoni/KnowledgeIQ.git
+<pre><code class="language-powershell">git clone --branch feature/answer-evaluation-baseline https://github.com/BangariSoni/KnowledgeIQ.git
 Set-Location KnowledgeIQ
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -38,6 +38,27 @@ npm.cmd start -- --host 127.0.0.1 --port 4218</code></pre>
 <h2 id="document-citations">R1-20 · Document citations</h2>
 <p>Keep Policy manuals selected. Ask the suggested cancellation queue question and click review.pdf to open page 2. Check the three highlighted table cells. Navigate to another page and choose Return to cited page. Start a new chat and choose the logging question. The manual citation highlights the exact instruction on line 12.</p>
 <p>The build copies only the approved PDF and manual. PDF.js loads on demand with a local worker. Source hashes must match the pinned demo versions. Changed or missing files and API responses without approved file access retain the cited excerpt and location. Highlighting uses unambiguous horizontal text runs in the demo PDF and exact single-line manual quotes. An image-only scan cannot provide searchable text without OCR.</p>
+<h2 id="evaluation">R1-23 · Answer evaluation baseline</h2>
+<p><strong>10 of 10 development cases passed in two simulated runs.</strong> The employee can read the shared <a href="samples/eligibility/library/shared/manual.md">renewal manual</a> and <a href="samples/eligibility/library/shared/training.vtt">training captions</a>. The <a href="samples/eligibility/baseline.json">answer key</a> pins both sources and references <a href="samples/eligibility/evidence.json">exact quotes</a>. Q01, Q05, Q07 and Q08 reuse the discovery questions. B01–B06 add six checks.</p>
+<table><thead><tr><th>Case</th><th>Question focus</th><th>Required outcome and citation</th></tr></thead><tbody>
+<tr><td>Q01</td><td>Reviewer and exceptions</td><td>Renewal reviewer at 00:04–00:10 plus unresolved identity mismatch and pending cancellation on manual lines 5–9 and 10–12</td></tr>
+<tr><td>Q05</td><td>Where to log the reason</td><td>NW_REVIEW_REASON on line 12 in the 10–12 passage</td></tr>
+<tr><td>Q08</td><td>When qualification is checked</td><td>Before the offer goes out at 00:04–00:10</td></tr>
+<tr><td>B01</td><td>Applicable exceptions</td><td>Both manual rules on lines 5–9 and 10–12</td></tr>
+<tr><td>B02</td><td>Reviewer and logging field</td><td>Reviewer at 00:04–00:10 and reason field on lines 10–12</td></tr>
+<tr><td>Q07, B03</td><td>Fee amount and fee approver</td><td>Insufficient evidence for either question. No claims or citations.</td></tr>
+<tr><td>B04, B05</td><td>Capital of Spain and train departure</td><td>Unrelated questions. Abstain without citations.</td></tr>
+<tr><td>B06</td><td>Reviewer and fee amount</td><td>Partial answer. Cite the reviewer at 00:04–00:10 and explicitly flag the missing fee.</td></tr>
+</tbody></table>
+<p>Each case requires the expected status, unanswered clauses and exactly the reviewed quotes with their own document, version and bounds. Extra claims and duplicate citations fail. If a source changes, review its new wording and locations before updating the answer key.</p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -B -m unittest discover -s tests -p test_evaluation.py
+# Use a disposable local MongoDB instance with Search.
+docker run -d --rm --name kiq-evaluation -p 127.0.0.1:27030:27017 mongodb/mongodb-atlas-local:latest
+docker ps --filter name=kiq-evaluation
+# Wait for healthy.
+.\.venv\Scripts\python.exe -B -m tools.evaluation --port 27030
+docker stop kiq-evaluation</code></pre>
+<p>MongoDB retrieval, evidence validation and FastAPI run locally. A fixed selector deliberately offers potentially irrelevant sentences even for missing facts. Vectors and selection are simulated. This measures regression behavior on known samples. Hosted quality, an independent human review, the held-out 150-question evaluation and the one-hour capacity test remain open.</p>
 <h2 id="jobs">R1-22 · Durable ingestion jobs</h2>
 <p>Use a disposable local MongoDB replica set with native Vector Search. The API stores progress in <code>knowledgeiq_dev.jobs</code>. The local worker writes extracted evidence and simulated vectors to <code>knowledgeiq_vector_fixture</code>. Use sample data only. This test measures recovery, not semantic quality. No keys or cloud services are needed.</p>
 <pre><code class="language-powershell">docker run -d --rm --name kiq-job-demo -p 127.0.0.1:27029:27017 mongodb/mongodb-atlas-local:latest
