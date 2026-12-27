@@ -6,6 +6,7 @@ from uuid import uuid4  # Generate storage names independently of client input.
 
 from pymongo.errors import DuplicateKeyError, OperationFailure  # Distinguish confirmed rejection from network loss.
 
+from knowledgeiq.captions import captions  # Validate supplied timed transcripts before queueing.
 from knowledgeiq.evidence import Evidence, normalize  # Build scoped passage records.
 from knowledgeiq.extraction import MAX_BYTES, Section, extract, read_document  # Bound document previews.
 from knowledgeiq.inventory import KINDS, Inventory, scan_shared  # Discover only approved paths.
@@ -26,6 +27,9 @@ def validate_file(name: str, data: bytes) -> str:  # Return a supported lowercas
     if suffix in {"txt", "md"}:  # Require readable UTF-8 text.
         text = data.decode("utf-8-sig")  # Reject broken encoding.
         valid = bool(text.strip()) and "\x00" not in text  # Reject empty or binary text.
+    elif suffix in {"vtt", "srt"}:  # Accept reviewed captions independently of raw video.
+        sections = captions("." + suffix, data)  # Parse every cue before saving.
+        valid = len(data) <= MAX_BYTES and all(item.status == "text" for item in sections)  # Reject invalid timing.
     elif suffix == "pdf":  # Check the header before later PDF parsing.
         valid = data.startswith(b"%PDF-") and b"%%EOF" in data[-1024:]  # Require an end marker.
     elif suffix in {"mov", "mp4"}:  # Accept common ISO media containers.

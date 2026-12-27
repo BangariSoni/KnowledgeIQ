@@ -69,6 +69,23 @@ class Stack:  # Only for disposable integration runs.
             require(error.code == 401, "Unexpected private route status")  # No proxy failure.
         require(self.request("health/ready")["status"] == "ready", "API unavailable")  # Check storage too.
 
+    # Wait briefly for the independent text index to reflect the published upload.
+    def answer(self, question):  # Exercise real private keyword search.
+        for _ in range(45):  # Bound asynchronous search visibility.
+            try:  # A starting text index may temporarily report unavailable.
+                result = self.request("answers", question)  # Require the authenticated API.
+            except HTTPError as error:  # Never retry an authorization failure.
+                if error.code != 503:  # Only readiness is transient.
+                    raise  # Preserve failure.
+            else:  # Check a complete answer.
+                if result["status"] == "supported":  # Verify identity and quote together.
+                    (claim,) = result["claims"]  # Exactly one supporting sentence.
+                    valid = claim["source_id"] == "uploads" and claim["text"] == SAMPLE.decode()  # Scope.
+                    require(valid, "Wrong evidence")  # Reject mismatched quotes.
+                    return  # Correct retrieval.
+            sleep(1)  # Avoid a busy loop.
+        raise RuntimeError("Upload not searchable")  # Fail before claiming successful deployment.
+
     # Ingest both sample types and confirm persisted data after recreating all services.
     def verify(self):  # Run only against this test's project.
         start = ("up", "-d", "--wait", "--wait-timeout", "240")  # Wait for all four health checks.
@@ -83,10 +100,13 @@ class Stack:  # Only for disposable integration runs.
             keys = [sync["job_id"], upload["job_id"]]  # Keep the original handles.
             before = [self.finished(key) for key in keys]  # Confirm worker completion.
             require(before == [(2, 6, 1), (1, 1, 1)], "Unexpected publication counts")  # Exactly one claim each.
+            question = dict(question="Where do I log the reason?", source_ids=["uploads"])  # Uploaded text only.
+            self.answer(question)  # Check retrieval before restart.
             print("PASS sample sync and upload. Recreating containers.", flush=True)  # Safe checkpoint.
             self.compose("down")  # Preserve all named volumes.
             self.compose(*start, "--no-build")  # Start fresh containers from the same images.
             self.ready()  # Test health and auth after restart.
+            self.answer(question)  # Search the preserved upload again.
             require(before == [self.finished(key) for key in keys], "Progress changed")  # No reprocessing.
             path = "sources/uploads/documents/" + upload["document_id"] + "/preview"  # Reopen by original ID.
             require(self.request(path)["sections"][0]["text"] == SAMPLE.decode(), "Lost upload")  # Actual bytes.

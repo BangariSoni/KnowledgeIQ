@@ -66,6 +66,11 @@ def matches(part: str, hit: Hit, text: str) -> bool:  # Ignore retrieval scores 
         return False  # A topical mention cannot establish a price or count.
     if re.search(r"\bwhen\b", part, re.I) and not TIME.search(text):  # Require temporal support.
         return False  # A role alone cannot establish timing.
+    if re.search(r"\b(?:which|what) exceptions\b", part, re.I):  # Require a concrete exception, not a pointer.
+        heading = any("exception" in terms(" ".join(s.location.headings)) for s in hit.chunk.spans)  # Context.
+        rule = re.search(r"\b(?:requires?|must|unless|except|includes?|excludes?|if|when)\b", text, re.I)  # Rule.
+        if not rule or not (heading or "exception" in actual):  # Reject counts and navigation sentences.
+            return False  # Do not release unrelated metadata as an exception.
     if "exception" in wanted and "review" in actual:  # List items may inherit an exceptions heading.
         for span in hit.chunk.spans:  # Use original section context only for this category.
             if "exception" in terms(" ".join(span.location.headings)):  # Verified source heading.

@@ -32,11 +32,49 @@ class Workspace {
   private expiry?: ReturnType<typeof setTimeout>;
   private pending?: AbortController;
 
+  readonly indexing = signal(false);
+  readonly progress = signal('');
+  readonly excerpt = signal('');
+  private reading?: AbortController;
+
+  async ingest(file?: File) {
+    if (this.indexing() || this.busy()) return;
+    this.reset();
+    this.indexing.set(true);
+    this.progress.set('Indexing…');
+    const {signal} = (this.pending = new AbortController());
+    try {
+      const count = await this.library.ingest(file, signal);
+      this.progress.set(count + (count === 1 ? ' passage' : ' passages') + ' indexed. Select the folders to search.');
+      await this.load();
+    } catch {
+      this.progress.set('Check the token, filename and worker status before trying again.');
+    } finally {
+      this.indexing.set(false);
+    }
+  }
+
+  async open(target: Citation) {
+    this.citation.set(target);
+    if (!this.library.local) return;
+    this.reading?.abort();
+    const {signal} = (this.reading = new AbortController());
+    this.excerpt.set('Checking source…');
+    try {
+      const text = await this.library.passage(target.claim, signal);
+      if (!signal.aborted) this.excerpt.set(text);
+    } catch {
+      if (!signal.aborted) this.excerpt.set('This source changed or is unavailable.');
+    }
+  }
+
   constructor() {
     void this.load();
   }
 
   reset() {
+    this.reading?.abort();
+    this.excerpt.set('');
     this.citation.set(null);
     clearTimeout(this.expiry);
     this.pending?.abort();
@@ -70,6 +108,7 @@ class Workspace {
   async ask(value: string, retry = false) {
     const question = value.trim();
     if (
+      this.indexing() ||
       !question ||
       question.length > 2000 ||
       !this.selected().length ||

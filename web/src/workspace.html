@@ -13,7 +13,22 @@
   <div class="brand">
     <svg><use href="#mark" /></svg>KnowledgeIQ
   </div>
-  <button class="new" (click)="reset()">
+  @if (library.local) {
+  <div class="operator">
+    <input type="password" #token placeholder="Local operator token" aria-label="Local operator token" autocomplete="off">
+    <button [disabled]="indexing()" (click)="library.connect(token.value); token.value=''; progress.set(''); load()">Connect</button>
+    <a class="switch" href="/">Disconnect and return to demo</a>
+    @if (state()==='ready') {
+    <button [disabled]="indexing() || busy()" (click)="ingest()">Index sample library</button>
+    <input #file hidden type="file" accept=".txt,.md,.pdf,.vtt,.srt" (change)="file.files?.length && ingest(file.files![0]); file.value=''">
+    <button [disabled]="indexing() || busy()" (click)="file.click()">Upload document or captions</button>
+    }
+    <small role="status">{{progress() || 'TXT, MD, PDF, reviewed VTT or SRT · Up to 4 MB'}}</small>
+  </div>
+  } @else if (library.demo && library.loopback) {
+    <a class="switch" href="?mode=local">Open local library</a>
+  }
+  <button class="new" [disabled]="indexing()" (click)="reset()">
     <svg><use href="#plus" /></svg>New chat
   </button>
   <div class="row">
@@ -25,26 +40,26 @@
     <span>{{source.title || source.source_id}}<small>{{source.file || source.kind}}</small></span>
     <input
       type="checkbox"
-      [checked]="selected().includes(source.source_id)"
+      [disabled]="indexing()" [checked]="selected().includes(source.source_id)"
       (change)="toggle(source.source_id)"
     />
   </label>
   } @if (sources().length) {
   <p class="hint">Changing folders starts a new chat.</p>
   }
-  <button class="refresh" (click)="load()" [disabled]="state()==='loading'">↻ &nbsp; Refresh library</button>
+  <button class="refresh" (click)="load()" [disabled]="indexing() || state()==='loading'">↻ &nbsp; Refresh library</button>
 </aside>
 <main>
-  <header>Ask your library <span class="mode">{{library.demo ? 'Offline demo' : 'API mode'}}</span></header>
+  <header>Ask your library <span class="mode">{{library.demo ? 'Offline demo' : library.local ? 'Local keyword search' : 'API mode'}}</span></header>
   <section aria-live="polite" aria-label="Conversation">
     @if (state()==='loading') {
     <p class="notice" role="status">Loading your library…</p>
     } @else if (state()==='error') {
     <div class="notice" role="alert">
-      Library unavailable. Check your access or connection.<br /><button (click)="load()">Try again</button>
+      {{library.local ? 'Connect with your local operator token to search or upload documents.' : 'Library unavailable. Check your access or connection.'}}<br /><button (click)="load()">Try again</button>
     </div>
     } @else if (!sources().length) {
-    <p class="notice">No folders available. Refresh after a source is registered.</p>
+    <p class="notice">{{library.local ? 'Index the sample library or upload a document to get started.' : 'No folders available. Refresh after a source is registered.'}}</p>
     } @else if (!selected().length || selected().length>20) {
     <p class="notice">Select 1–20 folders to ask a question.</p>
     } @else if (!turns().length) {
@@ -84,7 +99,7 @@
       </div>
       } @else if (turn.answer; as a) {
       <strong class="answer"
-        ><svg><use href="#mark" /></svg>KnowledgeIQ @if(a.simulated){<small>Simulated</small>}
+        ><svg><use href="#mark" /></svg>KnowledgeIQ @if(library.local){<small>Keyword excerpts · No AI</small>} @else if(a.simulated){<small>Simulated</small>}
       </strong>
       @if (a.status==='insufficient') {
       <p>{{a.message || 'Insufficient evidence in the selected folders.'}}</p>
@@ -94,11 +109,11 @@
         <div>
           @for (span of claim.spans; track $index) {
           @if (span.location.start_ms != null) {
-            <button class="cite" (click)="citation.set({claim,location:span.location,demo:library.demo})">
-              ▶ {{claim.document_id}} · {{cite(span.location)}}
+            <button class="cite" (click)="open({claim,location:span.location,demo:library.demo})">
+              ▶ {{library.local ? claim.source_id : claim.document_id}} · {{cite(span.location)}}
             </button>
           } @else {
-          <button class="cite" (click)="citation.set({claim,location:span.location,demo:library.demo})">{{claim.document_id}} · {{cite(span.location)}} ↗</button> }
+          <button class="cite" (click)="open({claim,location:span.location,demo:library.demo})">{{library.local ? claim.source_id : claim.document_id}} · {{cite(span.location)}} ↗</button> }
           }
         </div>
       </article>
@@ -141,7 +156,13 @@
 </main>
 
 @if (citation(); as target) {
-  @if(target.location.start_ms != null){
+  @if(library.local){
+    <div class="reader" role="dialog" aria-label="Source passage">
+      <button (click)="citation.set(null)">Close</button>
+      <strong>{{target.claim.source_id}} · {{cite(target.location)}}</strong>
+      <p>{{excerpt()}}</p>
+    </div>
+  } @else if(target.location.start_ms != null){
   <kiq-player [target]="target" (dismissed)="citation.set(null)" />
   } @else {
   <kiq-document [target]="target" (dismissed)="citation.set(null)" />

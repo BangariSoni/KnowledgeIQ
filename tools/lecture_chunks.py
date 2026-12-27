@@ -21,9 +21,14 @@ PAD = 500  # Preserve half a second at each audible edge.
 
 
 # Decode once so silence measurements and exported samples share the same clock.
-def decode(ffmpeg, pcm):  # Use a private temporary PCM file to bound memory.
+def decode(ffmpeg, pcm, source=None):  # Use a private temporary PCM file to bound memory.
+    source = SOURCE if source is None else source  # Keep the original local pilot as the default.
+    formats = {".mp4": "mov", ".mov": "mov", ".webm": "matroska"}  # Explicit demuxers only.
+    container = formats.get(source.suffix.lower())  # Match the approved file type.
+    if not container:  # Never auto-detect playlists or remote resources.
+        raise ValueError("Unsupported video container")  # Reject before opening FFmpeg.
     args = [ffmpeg, "-nostdin", "-hide_banner", "-nostats", "-xerror", "-protocol_whitelist", "file",  # Local files only.
-            "-f", "mov", "-i", str(SOURCE), "-map", "0:a:0", "-vn",  # Select the first audio stream.
+            "-f", container, "-i", str(source), "-map", "0:a:0", "-vn",  # Select the first audio stream.
             "-af", f"aformat=channel_layouts=mono,aresample={RATE},silencedetect=n=-50dB:d=0.4",  # Find quiet spans.
             "-f", "s16le", str(pcm)]  # Write raw signed samples without a container header.
     log = subprocess.run(args, capture_output=True, check=True, timeout=300).stderr  # Stop on decoding errors.

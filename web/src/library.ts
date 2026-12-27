@@ -129,15 +129,56 @@ function sample(question: string, selected: string[], context?: string): Answer 
 
 @Injectable({ providedIn: 'root' })
 export class Library {
-  readonly demo = new URLSearchParams(location.search).get('mode') !== 'api';
+  private readonly mode = new URLSearchParams(location.search).get('mode');
+  readonly loopback = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  readonly local = this.mode === 'local' && this.loopback;
+  readonly demo = !this.local && this.mode !== 'api';
+  private token = '';
 
-  private async read(path: string, signal: AbortSignal, body?: object) {
+  connect(value: string) {
+    if (this.local) this.token = value.trim();
+  }
+
+  async ingest(file: File | undefined, signal: AbortSignal) {
+    if (file && (file.size > 4 * 1024 * 1024 || !/\.(txt|md|pdf|vtt|srt)$/i.test(file.name))) {
+      throw new Error('Unsupported file');
+    }
+    const source_id = file ? 'uploads' : 'eligibility';
+    await this.read('sources', signal, {source_id});
+    const {job_id} = file
+      ? await this.read('documents?source_id=uploads', signal, file)
+      : await this.read('sources/eligibility/sync', signal, undefined, crypto.randomUUID());
+    for (let attempt = 0; attempt < 150; attempt++) {
+      const job = await this.read('jobs/' + job_id, signal);
+      if (job.state === 'completed') return job.chunks;
+      if (!['running','queued'].includes(job.state)) throw new Error('Stopped');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    throw new Error('Timeout');
+  }
+
+  async passage(claim: Claim, signal: AbortSignal): Promise<string> {
+    const path = 'sources/' + encodeURIComponent(claim.source_id) +
+      '/documents/' + encodeURIComponent(claim.document_id) + '/chunks';
+    const {chunks} = await this.read(path, signal);
+    const match = chunks.find((c: {chunk_id: string; origin: {version: string}}) => c.chunk_id === claim.chunk_id && c.origin.version === claim.version);
+    if (!match) throw new Error('Unavailable');
+    return match.text;
+  }
+
+  private async read(path: string, signal: AbortSignal, body?: object, key?: string) {
     const response = await fetch('/api/v1/' + path, {
-      method: body ? 'POST' : 'GET',
+      method: body || key ? 'POST' : 'GET',
+      redirect: 'error',
       signal,
       cache: 'no-store',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: {
+        ...(this.local && this.token ? {Authorization: 'Bearer ' + this.token} : {}),
+        ...(key ? {'Idempotency-Key': key} : {}),
+        ...(body instanceof File ? {'Content-Type':'application/octet-stream','X-Filename':body.name}
+          : body ? {'Content-Type':'application/json'} : {}),
+      },
+      body: body instanceof File ? body : body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok) throw new Error(String(response.status));
     return response.json();

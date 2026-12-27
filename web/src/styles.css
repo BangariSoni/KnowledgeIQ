@@ -388,3 +388,14 @@ article {
   border-radius: 18px;
   font-size: 13px;
 }
+
+.operator {display:grid; gap:8px; grid-column:1/-1; margin:12px 0}
+.operator input:not([hidden]), .operator button, .reader button {
+  width:100%; border:1px solid #a8c4bd; background:white; color:#174840;
+  padding:9px; border-radius:8px; min-width:0;
+}
+.switch {color:#176057; font-size:14px; margin-top:8px}
+.reader {position:fixed; inset:0; margin:auto; height:fit-content; max-height:80vh; overflow:auto;
+  width:min(90vw,600px); background:white; border-radius:14px; padding:24px;
+  box-shadow:0 0 0 100vmax #102e3377; overflow-wrap:anywhere}
+.reader button {float:right; width:auto}
