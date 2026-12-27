@@ -53,6 +53,24 @@
             ]
           }
         },
+        "sample": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/sample.ts",
+            "index": { "input": "src/sample-index.html", "output": "index.html" },
+            "tsConfig": "tsconfig.sample.json",
+            "outputPath": "dist/sample",
+            "sourceMap": false,
+            "outputHashing": "all",
+            "optimization": { "scripts": true, "styles": true, "fonts": false },
+            "assets": [
+              { "glob": "training.mp4", "input": "public", "output": "/" },
+              { "glob": "training.vtt", "input": "public", "output": "/" },
+              { "glob": "manual.md", "input": "public", "output": "/" },
+              { "glob": "review.pdf", "input": "public", "output": "/" }
+            ]
+          }
+        },
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {

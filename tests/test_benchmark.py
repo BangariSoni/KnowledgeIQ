@@ -95,6 +95,22 @@ class BenchmarkTests(unittest.TestCase):  # No database startup.
             script.write_text("demo")  # No findings.
             media = {"manual.md": sample}  # Test allowlist.
             self.assertFalse(inspect(folder, media))  # Public API and clean sample.
+            script = script.rename(folder / "main.js")  # Match the cached application entry point.
+            styles = folder / "styles.css"  # This build also omits the stylesheet hash.
+            styles.write_text("body {}")  # No sensitive marker.
+            self.assertFalse(inspect(folder, media))  # Require the unhashed main script to count.
+            self.assertIn("sample-shell", inspect(folder, media, sample=True))  # No private shell substitution.
+            (folder / "index.html").write_text("<kiq-sample> connect-src 'none'")  # Simulate restricted markup.
+            self.assertFalse(inspect(folder, media, sample=True))  # Clean isolated shell.
+            script.write_text("mode=private")  # A hidden profile switch must also fail.
+            self.assertIn("operator", inspect(folder, media, sample=True))  # Reject private mode.
+            script.write_text("demo")  # Restore the neutral fixture.
+            page = folder / "50x.html"  # Extra server page remains unapproved.
+            page.write_text("KIQ_IJ_CANARY")  # Verify scanning even when the page is blocked.
+            styles.write_text("/api/v1/jobs")  # Verify the unhashed stylesheet is inspected too.
+            self.assertEqual(inspect(folder, media), {"extra-error-page", "private", "operator"})  # Separate findings.
+            page.unlink()  # Remove only this test's temporary page.
+            styles.write_text("body {}")  # Isolate the next script check.
             script.write_text("/api/v1/jobs KIQ_IJ_CANARY mongodb://example")  # Synthetic blockers.
             (folder / "debug.map").touch()  # Unapproved file.
             self.assertEqual(inspect(folder, media), {"operator", "credential", "private", "unexpected"})  # All reasons.
