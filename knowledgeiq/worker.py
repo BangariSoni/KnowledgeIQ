@@ -1,12 +1,11 @@
 # Advance one bounded ingestion job through resumable document checkpoints.
 from dataclasses import asdict  # Save a portable staging receipt.
-from itertools import islice  # Limit memory before embedding.
 from time import sleep  # Back off while the native index catches up.
 
 from pydantic import TypeAdapter  # Restore typed receipts from MongoDB.
 from pymongo.errors import PyMongoError  # Separate database outages from input failures.
 
-from .chunking import chunk_evidence  # Preserve source locations.
+from .ingestion import prepare_chunks  # Apply the same evidence checks as temporary library sessions.
 from .embeddings import Paused, ProviderError  # Report provider stops separately from extraction failures.
 from .indexing import PassageIndexer  # Require both indexes for mixed retrieval.
 from .storage import keywords  # Check exact-search readiness too.
@@ -36,10 +35,7 @@ class Worker:  # One lease at a time per worker.
 
     # Use the same complete-document checks for new uploads and previous private publications.
     def stage(self, batch) -> Build:  # Stage without changing visibility.
-        stream = chunk_evidence(batch, self.jobs.scope, batch.origin)  # Keep citations.
-        chunks = list(islice(stream, MAX_BATCH + 1))  # Detect overflow.
-        if batch.gaps or not 1 <= len(chunks) <= MAX_BATCH:  # Never publish a partial document.
-            raise ValueError("Incomplete document.")  # Operator review required.
+        chunks = prepare_chunks(batch, self.jobs.scope, batch.origin, limit=MAX_BATCH)  # Validate before embedding.
         items = self.embed(chunks) if self.embed is not None else None  # Skip text-only work.
         return self.store.stage(self.jobs.scope, batch.origin, chunks, items)  # Invisible until committed.
 

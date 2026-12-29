@@ -1,0 +1,26 @@
+/* Keep the native sidebar toggle and keyboard controls available on small screens. */
+.stMainBlockContainer {padding-top:4.5rem;max-width:1160px}
+[data-testid="stSidebarUserContent"] {padding-top:0}
+[data-testid="stCaptionContainer"] p {color:#415d64!important;opacity:1!important}
+[data-testid="stText"] {overflow-wrap:anywhere}
+.iq-hero {position:relative;overflow:hidden;background:linear-gradient(115deg,#092f39,#0b5254);
+  color:white;border-radius:20px;padding:clamp(22px,4vw,48px);isolation:isolate}
+.iq-hero small {color:#93ebd0;font-size:12px;letter-spacing:.14em;font-weight:700}
+.iq-hero h1 {margin:0;font-size:clamp(32px,3.2vw,46px);color:white;letter-spacing:-.035em;
+  line-height:1.08;padding:18px 0 14px;max-width:15em;text-wrap:balance}
+.iq-hero p {margin:0;max-width:29em;color:#d6f0ec;font-size:17px;line-height:1.45}
+.iq-hero::after {content:"";position:absolute;right:0;top:0;width:32%;height:100%;pointer-events:none;
+  background:repeating-radial-gradient(circle at 85% 50%,transparent 0 19px,#79d9bf55 20px 21px,transparent 22px 29px);
+  mask-image:linear-gradient(to right,transparent,#000 60%)}
+.st-key-example {background:#f6faf9;border-radius:16px;padding:22px;border:1px solid #d4e5e1}
+.st-key-example h3 {padding:0;letter-spacing:-.02em}
+[data-testid="stChatMessage"] {border-radius:14px}
+[data-testid="stChatMessageAvatarAssistant"] {background:#006b61}
+[data-testid="stChatMessageAvatarUser"] {background:#395169}
+@media(max-width:1050px){.iq-hero::after {opacity:.25}}
+@media(max-width:600px){
+ .iq-hero h1 {font-size:31px}
+ .iq-hero p {font-size:16px}
+ .st-key-example {padding:16px}
+ .stMainBlockContainer {padding-top:4rem}
+}

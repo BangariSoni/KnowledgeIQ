@@ -40,3 +40,13 @@ class GenerationTests(unittest.TestCase):  # Group offline generation checks.
         client.request.assert_called_once()  # Disallow automatic retries.
         self.assertNotIn("fake-secret", client.request.call_args.kwargs["body"])  # Ensure the key stays out of the prompt body.
         client.close.assert_called_once()  # Require cleanup after a quota error.
+
+    # Never pass arbitrary provider messages through an HTTP error.
+    @patch.object(probe, "HTTPSConnection")  # Use an isolated response only.
+    def test_bad_request(self, connection):  # Check the allowed category and fallback.
+        response = connection.return_value.getresponse.return_value  # Simulate a rejected request.
+        response.status = 400  # Exercise the diagnostic branch.
+        response.read.return_value = b'{"error":{"status":"INVALID_ARGUMENT","message":"secret"}}'  # Include sensitive text.
+        self.assertEqual(probe.generate("fake"), "CHECK: HTTP 400 INVALID_ARGUMENT")  # Only the category survives.
+        response.read.return_value = b'{"error":{"status":"secret"}}'  # Simulate an unexpected category.
+        self.assertEqual(probe.generate("fake"), "CHECK: HTTP 400")  # Return only the status code.

@@ -11,10 +11,12 @@ from .inventory import KINDS  # Restrict media extensions.
 
 # Build the verified clip plan locally and optionally read one approved clip for transcription.
 @contextmanager  # Keep the verified PCM file private to the caller.
-def decoded(suffix: str, raw: bytes):  # Never contact a provider.
+def decoded(suffix: str, raw: bytes, *, maximum: int = 3600):  # Callers may choose a shorter offline limit.
     from tools.lecture_chunks import decode, plan, verify  # Share silence and coverage checks.
 
     ffmpeg = find_ffmpeg()  # Resolve the local installation.
+    if type(maximum) is not int or not 1 <= maximum <= 3600:  # Never disable the decoder limit.
+        raise ValueError("Invalid duration limit.")  # Reject before writing any files.
     if not ffmpeg or suffix not in KINDS["video"]:  # Require an explicit demuxer.
         raise ValueError("Missing decoder or unsupported format.")  # Fail closed.
     with TemporaryDirectory() as folder:  # Never write audio into the shared library.
@@ -23,7 +25,7 @@ def decoded(suffix: str, raw: bytes):  # Never contact a provider.
         path.write_bytes(raw)  # Decode exactly the authorized snapshot.
         pcm = root / "decoded.pcm"  # Temporary 16 kHz mono stream.
         try:  # Bound scratch usage and reject incomplete decodes.
-            duration, quiet = decode(ffmpeg, pcm, path, maximum=3600)  # One hour per local upload.
+            duration, quiet = decode(ffmpeg, pcm, path, maximum=maximum)  # Bound decoded audio before inference.
         except subprocess.SubprocessError:  # Corrupt file or timeout.
             raise ValueError("Cannot decode video.") from None  # Hide decoder diagnostics.
         windows = plan(duration, quiet)  # Keep short pauses and overlapping edges.

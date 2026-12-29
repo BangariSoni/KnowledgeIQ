@@ -56,6 +56,15 @@ def send(key, payload, validator):  # Share the transport between text and audio
             headers={"x-goog-api-key": key, "Content-Type": "application/json"},  # Keep the key in the header and specify JSON.
         )  # Finish sending this single request.
         response = connection.getresponse()  # Read the provider response.
+        if response.status == 400:  # Preserve safe classification without logging provider messages.
+            try:  # Limit bytes and never echo the response body.
+                error = json.loads(response.read(16384))["error"]  # Inspect structured error fields only.
+                status = error.get("status")  # Read the provider's category.
+                if status in ("INVALID_ARGUMENT", "FAILED_PRECONDITION", "OUT_OF_RANGE"):  # Allow only known labels.
+                    return f"CHECK: HTTP 400 {status}"  # Never include the provider message or API key.
+            except (ValueError, TypeError, KeyError, AttributeError, OSError, HTTPException, RecursionError):  # Preserve HTTP status for malformed errors.
+                pass  # Use the numeric code below.
+            return "CHECK: HTTP 400"  # No recognized category.
         if response.status == 429:  # Detect rate limiting.
             return "CHECK: HTTP 429. Check free quota and wait. No automatic retry."  # Stop without automatic retries.
         if response.status != 200:  # Handle other unsuccessful HTTP statuses.

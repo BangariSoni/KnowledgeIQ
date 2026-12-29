@@ -13,6 +13,7 @@ from .embeddings import EmbeddingRun  # Use a request-scoped budget.
 from .evidence import Origin  # Identify approved versions.
 from .hybrid import hybrid  # Retrieve only selected active evidence.
 from .storage.catalog import Scope  # Require server-side grants.
+from .session_search import SessionSearch  # Supply the same answer checks to an isolated temporary library.
 from .storage.vectors import Hit, VectorStore  # Verify publication revisions.
 
 from .validation import (  # Validate all candidate evidence locally.
@@ -95,7 +96,7 @@ def excerpts(hits: Sequence[Hit]) -> dict[str, tuple[Hit, str]]:  # IDs exist on
 
 @dataclass(frozen=True)  # A server constructs this service for one authenticated request.
 class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
-    store: VectorStore  # Repository with revision checks.
+    store: VectorStore | SessionSearch  # Durable or temporary repository with revision checks.
     access: Callable[[], tuple[Scope, Sequence[Origin]]]  # Refresh policy before submission and disclosure.
     run: EmbeddingRun | None  # Optional for literal identifiers.
     select: Callable[[str], str] | None  # None selects local keyword excerpts only.
@@ -244,3 +245,18 @@ class AnswerService:  # Keep retrieval and selection outside HTTP handlers.
             claims=claims,  # Only verified selections.
             simulated=self.simulated,  # Inform clients when a fixture was used.
         )  # Complete the response.
+
+
+# Ask one extractive question against the caller's explicit selection without any model service.
+def ask_session(library, origins: Sequence[Origin], question: str) -> Answer:  # Suitable for Streamlit and local checks.
+    return inspect_session(library, origins, question)[0]  # Keep the original answer-only interface.
+
+
+# Return the answer and actual retrieved hits without repeating the search.
+def inspect_session(library, origins: Sequence[Origin], question: str) -> tuple[Answer, tuple[Hit, ...]]:  # One request.
+    selected = tuple(origins)  # Freeze selection for all access rechecks in this request.
+    reader = SessionSearch(library, question)  # Restrict retrieval to this visitor.
+    service = AnswerService(reader, lambda: library.access(selected), None, None, simulated=False)  # Keyword mode.
+    answer = service.answer(question, frozenset({"session"}))  # Reuse evidence checks, conflicts and refusals.
+    library.select(selected)  # Recheck handles before disclosing retrieved text to the inspector.
+    return answer, reader.ranking  # Scores measure keyword coverage, not confidence.

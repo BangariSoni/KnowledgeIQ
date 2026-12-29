@@ -1,0 +1,26 @@
+[server]
+address = "127.0.0.1"
+headless = true
+# Allow multipart overhead. The widget and decoder enforce the 30 MiB file cap.
+maxUploadSize = 31
+disconnectedSessionTTL = 5
+enableStaticServing = false
+enableAgentApi = false
+enableCORS = true
+enableXsrfProtection = true
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[theme]
+base = "light"
+primaryColor = "#006B61"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F6F5"
+textColor = "#162F37"
+baseRadius = "medium"

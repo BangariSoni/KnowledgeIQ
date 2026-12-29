@@ -20,3 +20,6 @@ __pycache__/
 
 /.local-library/
 /.ij-runs/
+/.speech-bench/
+/.venv-portfolio/
+.streamlit/secrets.toml

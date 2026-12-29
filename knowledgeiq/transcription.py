@@ -2,7 +2,7 @@
 from hashlib import sha256  # Bind an existing caption file to its scanned version.
 
 from . import media  # Decode once per lease and preserve original timestamps.
-from .captions import captions  # Share VTT and SRT parsing with document ingestion.
+from .ingestion import caption_draft  # Share caption validation with temporary library sessions.
 from .extraction import read_document  # Reject unsafe files and unstable snapshots.
 from .library import MOUNT, mounted_file  # Resolve server-approved media only.
 
@@ -25,13 +25,7 @@ def sidecar(registry, row, duration):  # Require human review even after structu
         data = read_document(track)  # Reopen only a safe regular file.
         if sha256(data).hexdigest() != record["caption"]:  # Refuse changed captions.
             raise ValueError("Changed track.")  # Refresh before using a new revision.
-        lines = ["WEBVTT", ""]  # Normalize both supported formats.
-        for cue in captions(track.suffix.lower(), data):  # Preserve all speech intervals.
-            if cue.status != "text":  # Reject partial tracks.
-                raise ValueError("Invalid track.")  # Allow manual entry.
-            times = f"{media.clock(cue.start_ms / 1000)} --> {media.clock(cue.end_ms / 1000)}"  # Absolute clock.
-            lines.extend([times, cue.text, ""])  # Keep the original wording.
-        draft = media.reviewed("\n".join(lines), duration).decode()  # Check duration and overlaps.
+        draft = caption_draft(track.suffix, data, duration)  # Return a checked draft for review, never auto-publish.
         return track.suffix.lower()[1:], draft  # Indicate provenance in the review dialog.
     except (OSError, ValueError):  # Missing or damaged sidecar.
         return "invalid", ""  # Do not spend a request on an unexpected fallback.
