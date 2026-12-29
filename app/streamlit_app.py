@@ -4,6 +4,7 @@ from base64 import b64encode  # Embed media without creating shared server URLs.
 from uuid import uuid4  # Give cleared sessions new widget identities.
 import os  # Read an optional application key only after explicit consent.
 import sys  # Locate the shared package when launched by Streamlit.
+from time import monotonic  # Enforce a short pause after repeated failed sign-ins.
 from pathlib import Path  # Resolve paths independently of the working directory.
 
 import streamlit as st  # Draw the interactive workspace.
@@ -13,11 +14,51 @@ ROOT = Path(__file__).resolve().parents[1]  # Locate KnowledgeIQ.
 if str(ROOT) not in sys.path:  # Avoid adding duplicate paths on reruns.
     sys.path.insert(0, str(ROOT))  # Use this checkout's shared code.
 from knowledgeiq.gemini_chat import Budget, Gemini, Unavailable  # Share speech and conversation services.
+from knowledgeiq.invitations import admit, allowed  # Gate all workspace access before loading visitor data.
 from knowledgeiq.portfolio import Workspace, example_files, reference, validate_upload  # Share workflow rules.
 
 st.set_page_config(page_title="KnowledgeIQ · Library", page_icon="📚", layout="wide")  # Name the tab.
 st.html(ROOT / "app/workspace.css")  # Load only the application's own styles.
 state = st.session_state  # Keep private state out of global caches.
+
+# Recheck the current invitation on every page run and evidence dialog.
+def authorized():  # Never trust browser-supplied workspace identifiers.
+    grant = state.get("grant")  # Read the server-side session grant.
+    return grant is not None and grant.valid(allowed(os.environ.get("KIQ_INVITE_HASHES", "")))  # Recheck expiry and revocation.
+
+# Exchange the password widget value before rendering the next page.
+def sign_in():  # Clear the entered code on both success and failure.
+    code = state.pop("invite_input", "")  # Discard the plaintext immediately after this callback.
+    if monotonic() < state.get("pause_until", 0):  # Check again on submit.
+        return  # Do not process more guesses during the pause.
+    grant = admit(code.strip(), allowed(os.environ.get("KIQ_INVITE_HASHES", "")))  # Use server configuration only.
+    if grant:  # Start a clean workspace.
+        state.clear()  # Remove sign-in widget state.
+        state.grant = grant  # Retain only the temporary grant.
+    else:  # Never reveal the expected code or available invitations.
+        state.failures = state.get("failures", 0) + 1  # Count unsuccessful attempts in this connection.
+        if state.failures % 5 == 0:  # Slow repeated mistakes.
+            state.pause_until = monotonic() + 30  # Apply a per-session delay.
+
+if not authorized():  # Stop before creating any upload, key or inference controls.
+    if "workspace" in state:  # Expired or revoked access must not preserve old data.
+        state.workspace.clear()  # Revoke old evidence handles.
+        state.clear()  # Forget the visitor's key and uploads.
+    st.title("KnowledgeIQ")  # Identify the private preview.
+    st.subheader("Invitation required")  # Explain the access policy.
+    if not allowed(os.environ.get("KIQ_INVITE_HASHES", "")):  # No implicit open mode.
+        st.info("Access is closed. Ask the owner to configure invitations.")  # Report configuration status only.
+    else:  # Accept codes only through a masked form.
+        st.caption("Use your private invite code to open a temporary library for 30 minutes. Clearing the session signs you out.")  # Explain the lifetime.
+        if monotonic() < state.get("pause_until", 0):  # Display the active delay.
+            st.warning("Too many attempts. Wait 30 seconds before submitting again.")  # Allow a later resubmit.
+        elif state.get("failures"):  # Avoid revealing whether an invite previously existed.
+            st.error("Invite code not accepted.")  # Generic rejection.
+        with st.form("invitation", clear_on_submit=True):  # Avoid submitting while typing.
+            st.text_input("Invite code", type="password", key="invite_input", max_chars=64, autocomplete="off")  # No URL tokens.
+            st.form_submit_button("Open library", type="primary", on_click=sign_in)  # Validate only on submit.
+    st.stop()  # Do not render any workspace elements.
+
 if "workspace" not in state:  # Initialize once for this connection.
     state.workspace = Workspace()  # Give this visitor an independent library.
     state.session_id = uuid4().hex  # Keep browser widget keys unique across resets.
@@ -32,6 +73,8 @@ def allowance():  # Bound user-initiated actions until restart.
 
 # Construct a client only for a deliberate, permitted action.
 def provider():  # Never store credentials in the library.
+    if not authorized():  # Check the grant immediately before a provider action.
+        st.rerun()  # Let the page clear revoked access.
     if not confirmed:  # Require explicit consent before accessing configuration.
         raise Unavailable("Review and enable Gemini access in the sidebar.")  # Block external transfer.
     return Gemini(personal or os.environ.get("KIQ_GEMINI_APP_KEY", ""), allowance(), confirmed=confirmed)  # Use one key.
@@ -85,6 +128,8 @@ def play_video(container, raw, captions="", start_ms=0):  # Accept only validate
 # Open a checked citation in the current session.
 @st.dialog("Source evidence", width="large")  # Keep the answer visible behind the dialog.
 def evidence(claim):  # Resolve the cited version at click time.
+    if not authorized():  # Dialog reruns can occur independently of the main page.
+        st.rerun()  # Return to the invitation gate.
     source, chunk = ws.open_source(claim.document_id, claim.chunk_id)  # Recheck access.
     loc = chunk.spans[0].location  # Find the source coordinates.
     st.text(f"{source.name}  ·  {reference(loc)}")  # Treat the filename as plain text.

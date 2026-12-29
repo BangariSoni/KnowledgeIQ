@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { chromium } from 'playwright-core';
+import {enter, locked} from './invite.mjs';
 
 const origin = 'http://127.0.0.1:' + Number(process.argv[2]);
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -25,7 +26,7 @@ async function capture(page, name) {
   await page.waitForTimeout(500);
   await page.screenshot({path: '.ij-runs/portfolio-' + name + '.png'});
 }
-async function visitor() {
+async function visitor(letter) {
   const page = await browser.newPage();
   page.setDefaultTimeout(15000);
   await page.route('**/*', route => new URL(route.request().url()).origin === origin
@@ -35,6 +36,8 @@ async function visitor() {
     if (new URL(req.url()).pathname.startsWith('/media/')) sharedMedia.push(req.resourceType());
   });
   await page.goto(origin);
+  if (letter === 'A') await enter(page, 'X');
+  await enter(page, letter);
   await checkEmpty(page);
   await page.getByText(/I authorize these transfers/).click();
   return page;
@@ -46,8 +49,9 @@ const close = async page => {
 };
 let page;
 try {
-  page = await visitor();
-  const second = await visitor();
+  page = await visitor('A');
+  const second = await visitor('B');
+  console.log('PASS locked workspace, invalid code and independent invite access');
   await keyField(second).fill('synthetic-visitor-only');
   await keyField(second).press('Enter');
   assert.equal(await keyField(page).inputValue(), '');
@@ -124,6 +128,7 @@ try {
   await page.getByText(/\(reviewed\)/).first().waitFor();
   assert.equal(await first.getByText('guide.md').count(), 0);
   await click(page, 'Clear session');
+  await enter(page, 'B');
   await checkEmpty(page);
   assert.equal(await consent(first).isChecked(), true);
   assert.equal(await first.getByText('manual.md').count(), 1);
@@ -134,6 +139,7 @@ try {
   await upload.setInputFiles(join(dirname(clip), 'guide.md'));
   await page.getByRole('button',{name:'Process files (1 ready)'}).waitFor();
   await click(page, 'Clear session');
+  await enter(page, 'B');
   await page.getByRole('button',{name:'Process files',exact:true}).waitFor();
   await checkEmpty(page);
   await upload.setInputFiles(['web/public/training.mp4','samples/eligibility/library/shared/training.vtt']);
@@ -141,7 +147,7 @@ try {
   await draft.waitFor();
   await draft.fill('unsaved synthetic draft');
   await click(page, 'Clear session');
-  await page.getByText('Try sample library').waitFor();
+  await enter(page, 'B');
   await checkEmpty(page);
   await click(page, 'Try sample library');
   await click(page, 'What is NR-50');
@@ -158,7 +164,7 @@ try {
   assert.deepEqual(sharedMedia, []);
   console.log('PASS pending upload and draft reset, consent gate and shared request ceiling');
   await first.reload();
-  await checkEmpty(first);
+  await locked(first);
   assert.equal(await first.getByText('manual.md').count(), 0);
   assert.deepEqual(errors, []);
   console.log('PASS upload, simulated Gemini transcription, edit, approval, mixed answer and clear', Math.round(performance.now()-start), 'ms');

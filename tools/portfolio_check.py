@@ -17,6 +17,8 @@ def serve(port):  # Run inside a dedicated child process.
     sys.argv = ["streamlit", "run", "app/streamlit_app.py", "--server.address=127.0.0.1", f"--server.port={port}", "--browser.gatherUsageStats=false", "--server.headless=true"]  # Disable telemetry and browser launch.
     from knowledgeiq import gemini_chat  # Patch only this isolated test process.
     gemini_chat.send = simulated  # Prevent every real Gemini request in browser tests.
+    from knowledgeiq.invitations import fingerprint  # Configure two fictional test visitors only in this disposable server.
+    os.environ["KIQ_INVITE_HASHES"] = ",".join(fingerprint(letter * 43) for letter in "AB")  # Override any inherited credentials.
     os.environ["KIQ_GEMINI_APP_KEY"] = "fictional-test-only"  # Never use a visitor credential.
     main()  # Start the test application.
 
