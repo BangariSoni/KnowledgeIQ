@@ -1,5 +1,6 @@
 # Local KnowledgeIQ interface. Each browser session owns one temporary workspace.
 import io  # Read PDF pages from memory.
+import logging  # Log only fixed diagnostic codes.
 from base64 import b64encode  # Embed media without creating shared server URLs.
 from uuid import uuid4  # Give cleared sessions new widget identities.
 import os  # Read an optional application key only after explicit consent.
@@ -16,6 +17,7 @@ if str(ROOT) not in sys.path:  # Avoid adding duplicate paths on reruns.
 from knowledgeiq.gemini_chat import Budget, Gemini, Unavailable  # Share speech and conversation services.
 from knowledgeiq.invitations import admit, allowed  # Gate all workspace access before loading visitor data.
 from knowledgeiq.portfolio import Workspace, example_files, reference, validate_upload  # Share workflow rules.
+from knowledgeiq.media import MediaFailure  # Distinguish safe video diagnostics.
 
 st.set_page_config(page_title="KnowledgeIQ · Library", page_icon="📚", layout="wide")  # Name the tab.
 st.html(ROOT / "app/workspace.css")  # Load only the application's own styles.
@@ -87,8 +89,13 @@ def change(action):  # Centralize failure recovery for uploads and review.
     except Unavailable as error:  # Surface safe service messages.
         st.error(str(error))  # Explain missing consent or quota.
         return  # Keep existing sources.
+    except MediaFailure as error:  # Show only predefined codes and messages.
+        logging.getLogger("knowledgeiq").warning("Upload failed [%s]", error.code)  # Never log exception details.
+        st.error(f"{error.code} · {error}")  # Give the operator a safe status to share.
+        return  # Do not retry or publish any staged input.
     except Exception:  # Withhold filenames, local paths and parser diagnostics.
-        st.error("Could not process this selection. Check limits, duplicate names and cue times. For video, try matching VTT or SRT captions.")  # Offer a retry.
+        logging.getLogger("knowledgeiq").warning("Upload failed [LIBRARY_INPUT]")  # Never dump the exception.
+        st.error("LIBRARY_INPUT · Check file sizes, duplicate names, supported formats and transcript edits.")  # Fixed fallback.
         return  # Keep the editable draft.
     state.sequence += 1  # Release previous widget values.
     st.rerun()  # Present updated sources.

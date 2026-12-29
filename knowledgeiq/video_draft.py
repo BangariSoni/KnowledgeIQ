@@ -19,13 +19,16 @@ class VideoDraft:  # No recording or credentials are retained in this object.
 # Decode one bounded MP4, using only the caller's explicitly selected local speech adapter.
 def draft_mp4(raw: bytes, *, speech=None, captions: tuple[str, bytes] | None = None) -> VideoDraft:  # No provider lookup.
     if len(raw) > MAX_VIDEO or raw[4:8] != b"ftyp":  # Check size and MP4 file-type box before decoding.
-        raise ValueError("Expected a bounded MP4 recording.")  # Never pass arbitrary paths to the decoder.
+        raise media.MediaFailure("VIDEO_FORMAT")  # Reject invalid MP4 headers.
     if captions is None and speech is None:  # No implicit transcription or model download.
         raise ValueError("Supply captions or a local speech model.")  # Leave the recording unindexed.
     with media.decoded(".mp4", raw, maximum=600 if captions else 180) as (pcm, duration, windows):  # Seconds.
         if captions is not None:  # Supplied files must pass validation even when speech is available.
             suffix, data = captions  # Caller chooses the matching track.
-            text = caption_draft(suffix, data, duration)  # Reject shifted or overlapping bounds.
+            try:  # Keep caption failures separate from decoder failures.
+                text = caption_draft(suffix, data, duration)  # Reject shifted or overlapping bounds.
+            except ValueError:  # Never send failed caption imports to speech recognition.
+                raise media.MediaFailure("VIDEO_CAPTIONS") from None  # Hide caption content.
             method = suffix.lower().lstrip(".")  # Record the source format.
         else:  # No track, so create a local draft from scratch.
             method = "gemini" if getattr(speech, "method", None) == "gemini" else "local-speech"  # Preserve provenance.

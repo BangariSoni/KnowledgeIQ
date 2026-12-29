@@ -10,7 +10,7 @@ from pypdf import PdfReader, PdfWriter  # Reuse the approved PDF parser.
 from .answers import Answer, inspect_session  # The same claim validation used in the enterprise API.
 from .evidence import Origin  # Pin every source to its active version.
 from .extraction import MAX_BYTES  # Preserve the enterprise document size limit.
-from .media import clock  # Format precise timestamps for playback and review.
+from .media import MediaFailure, clock  # Report safe failures and format timestamps.
 from .session_library import SessionLibrary  # One in-memory evidence store per visitor.
 from .storage.vectors import Hit  # Keep the exact ranking for inspection.
 from .video_draft import MAX_VIDEO, VideoDraft, draft_mp4  # Share the decoder's size policy.
@@ -111,7 +111,7 @@ class Workspace:  # Never place this object in a process-wide cache.
         if len(videos) + sum(bool(s.captions) for s in self.sources.values()) > 1:  # Bound retained media.
             raise ValueError("Keep one video per session.")  # Require reset before another video.
         if tracks and (len(tracks) != 1 or not videos or Path(tracks[0][0]).stem.casefold() != Path(videos[0][0]).stem.casefold()):  # Pair.
-            raise ValueError("Include one matching MP4 and caption file with the same base name.")  # No orphan tracks.
+            raise MediaFailure("VIDEO_PAIR")  # No orphan tracks.
         staged = self.library.fork()  # Build on an isolated copy so failures preserve prior source handles.
         additions = {}  # Publish only when every input is valid.
         for name, raw in docs:  # Prepare PDF, TXT and Markdown using the common parser.
@@ -121,7 +121,16 @@ class Workspace:  # Never place this object in a process-wide cache.
         if videos:  # Never add proposed captions to the searchable index automatically.
             name, raw = videos[0]  # Exactly one recording.
             pair = (Path(tracks[0][0]).suffix, tracks[0][1]) if tracks else None  # Prefer provided captions.
-            draft = draft_mp4(raw, speech=speech, captions=pair)  # Process only after document checks.
+            try:  # Classify failures before publishing staged changes.
+                draft = draft_mp4(raw, speech=speech, captions=pair)  # Process only after document checks.
+            except MediaFailure:  # Preserve precise error categories.
+                raise  # Already sanitized.
+            except ImportError:  # Missing runtime dependencies.
+                raise MediaFailure("VIDEO_DEPENDENCY") from None  # No internal module names.
+            except OSError:  # Temporary storage or permissions.
+                raise MediaFailure("VIDEO_STORAGE") from None  # No local paths.
+            except ValueError:  # Other media validation errors.
+                raise MediaFailure("VIDEO_PROCESSING") from None  # Omit raw input.
             self.pending = Pending(name, raw, draft)  # Retain a reviewable draft.
         self.library = staged  # Commit complete evidence batches.
         self.sources.update(additions)  # Expose only staged originals.

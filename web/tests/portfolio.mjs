@@ -142,9 +142,26 @@ try {
   await enter(page, 'B');
   await page.getByRole('button',{name:'Process files',exact:true}).waitFor();
   await checkEmpty(page);
+  await upload.setInputFiles([
+    {name:'training.mp4', mimeType:'video/mp4', buffer:Buffer.from('bad synthetic clip')},
+    {name:'training.vtt', mimeType:'text/vtt', buffer:Buffer.from('never-show-this-content')}
+  ]);
+  await click(page, 'Process files (2 ready)');
+  await page.getByText(/VIDEO_FORMAT/).waitFor();
+  assert.ok(!(await page.locator('body').innerText()).includes('never-show-this-content'));
+  await click(page, 'Clear session');
+  await enter(page, 'B');
+  await checkEmpty(page);
+  await upload.setInputFiles('samples/eligibility/library/shared/manual.md');
+  await click(page, 'Process files (1 ready)');
+  await page.getByText(/1 of 1 sources/).waitFor();
+  await page.getByText('Add files',{exact:true}).click();
   await upload.setInputFiles(['web/public/training.mp4','samples/eligibility/library/shared/training.vtt']);
   await click(page, 'Process files (2 ready)');
   await draft.waitFor();
+  assert.match(await draft.inputValue(), /renewal reviewer checks eligibility/);
+  assert.equal(await consent(page).isChecked(), false);
+  console.log('PASS safe video diagnostics and manual followed by captioned MP4 without consent');
   await draft.fill('unsaved synthetic draft');
   await click(page, 'Clear session');
   await enter(page, 'B');

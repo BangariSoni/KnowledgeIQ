@@ -8,17 +8,44 @@ from .captions import captions  # Apply the same format rules as ingestion.
 from .config import find_ffmpeg  # Use the installed decoder.
 from .inventory import KINDS  # Restrict media extensions.
 
+class MediaFailure(ValueError):  # Separate fixed stage diagnostics from private decoder details.
+    messages = {  # Only these labels may reach logs.
+        "VIDEO_CONFIG": "Ask the owner to check the FFmpeg configuration.",  # Invalid override.
+        "VIDEO_DECODER": "FFmpeg is unavailable. Check the installed decoder.",  # Missing binary.
+        "VIDEO_START": "FFmpeg could not start. Check executable permissions.",  # Failed launch.
+        "VIDEO_TIMEOUT": "Audio decoding timed out. Try a shorter recording.",  # Bounded runtime.
+        "VIDEO_AUDIO": "Cannot decode the audio track. Check that the MP4 plays with sound.",  # Invalid stream.
+        "VIDEO_DURATION": "The recording exceeds the allowed duration.",  # Duration limit.
+        "VIDEO_TIMELINE": "The audio timeline could not be verified.",  # Invalid timing.
+        "VIDEO_FORMAT": "Choose a valid MP4 within the upload limit.",  # Container check.
+        "VIDEO_PAIR": "Choose one MP4 and one VTT or SRT with the same base name.",  # Pairing.
+        "VIDEO_CAPTIONS": "Check caption encoding, cue order, overlaps and the final cue against the audio duration.",  # Caption validation.
+        "VIDEO_STORAGE": "Check the server's temporary storage and permissions.",  # Scratch files.
+        "VIDEO_DEPENDENCY": "Check the server's video processing dependencies.",  # Import error.
+        "VIDEO_PROCESSING": "Check the recording and audio timeline.",  # Other media validation.
+    }  # No file names or provider messages.
+
+    # Translate an internal stage into a safe diagnostic.
+    def __init__(self, code):  # Preserve existing ValueError handling.
+        self.code = code if code in self.messages else "VIDEO_PROCESSING"  # Reject unknown strings.
+        super().__init__(self.messages[self.code])  # Only expose the fixed description.
+
 
 # Build the verified clip plan locally and optionally read one approved clip for transcription.
 @contextmanager  # Keep the verified PCM file private to the caller.
 def decoded(suffix: str, raw: bytes, *, maximum: int = 3600):  # Callers may choose a shorter offline limit.
     from tools.lecture_chunks import decode, plan, verify  # Share silence and coverage checks.
 
-    ffmpeg = find_ffmpeg()  # Resolve the local installation.
+    try:  # Keep configuration details private.
+        ffmpeg = find_ffmpeg()  # Resolve the local installation.
+    except ValueError:  # Explicit override is invalid.
+        raise MediaFailure("VIDEO_CONFIG") from None  # Do not reveal server paths.
     if type(maximum) is not int or not 1 <= maximum <= 3600:  # Never disable the decoder limit.
         raise ValueError("Invalid duration limit.")  # Reject before writing any files.
-    if not ffmpeg or suffix not in KINDS["video"]:  # Require an explicit demuxer.
-        raise ValueError("Missing decoder or unsupported format.")  # Fail closed.
+    if not ffmpeg:  # Require audio duration even for supplied captions.
+        raise MediaFailure("VIDEO_DECODER")  # Do not bypass validation.
+    if suffix not in KINDS["video"]:  # Require an explicit demuxer.
+        raise MediaFailure("VIDEO_FORMAT")  # Fail closed.
     with TemporaryDirectory() as folder:  # Never write audio into the shared library.
         root = Path(folder)  # Use generated names only.
         path = root / ("input" + suffix)  # Never pass the client's path to FFmpeg.
@@ -26,8 +53,15 @@ def decoded(suffix: str, raw: bytes, *, maximum: int = 3600):  # Callers may cho
         pcm = root / "decoded.pcm"  # Temporary 16 kHz mono stream.
         try:  # Bound scratch usage and reject incomplete decodes.
             duration, quiet = decode(ffmpeg, pcm, path, maximum=maximum)  # Bound decoded audio before inference.
-        except subprocess.SubprocessError:  # Corrupt file or timeout.
-            raise ValueError("Cannot decode video.") from None  # Hide decoder diagnostics.
+        except subprocess.TimeoutExpired:  # Separate timeouts from corrupt files.
+            raise MediaFailure("VIDEO_TIMEOUT") from None  # Hide command arguments.
+        except subprocess.SubprocessError:  # Decoder rejected input.
+            raise MediaFailure("VIDEO_AUDIO") from None  # Hide decoder diagnostics.
+        except (FileNotFoundError, PermissionError):  # Launch failed after lookup.
+            raise MediaFailure("VIDEO_START") from None  # Suppress local paths.
+        except ValueError as error:  # Map known validation failures without logging them.
+            code = "VIDEO_DURATION" if str(error) == "Video too long." else "VIDEO_TIMELINE"  # Fixed categories.
+            raise MediaFailure(code) from None  # No raw output.
         windows = plan(duration, quiet)  # Keep short pauses and overlapping edges.
         if quiet == [(0, duration)]:  # Even a short silent video needs no provider.
             windows = []  # Expose silence explicitly.

@@ -24,6 +24,8 @@ def find_ffmpeg() -> str | None:  # Return None when optional media support is a
         import imageio_ffmpeg  # Import lazily so non-media tools can work without it.
     except ModuleNotFoundError:  # Allow a local installation instead.
         return shutil.which("ffmpeg")  # Missing media tools yield an optional skip.
-    binary_dir = Path(imageio_ffmpeg.__file__).parent / "binaries"  # Use the bundled binary, never a download.
-    bundled = next((str(p) for p in binary_dir.glob("ffmpeg-*.exe") if p.is_file()), None)  # Locate the Windows wheel.
-    return bundled or shutil.which("ffmpeg")  # Support a system decoder when no bundled one exists.
+    try:  # Locate the platform-specific executable, including Linux binaries without .exe.
+        executable = imageio_ffmpeg.get_ffmpeg_exe()  # Use the installed wheel without downloads.
+    except (RuntimeError, OSError):  # A platform may lack a bundled binary.
+        return shutil.which("ffmpeg")  # Preserve the system fallback.
+    return shutil.which(executable)  # Resolve a bare command and check executable permissions.
