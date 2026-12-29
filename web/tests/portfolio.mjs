@@ -114,6 +114,7 @@ try {
   await click(page, 'Process files (2 ready)');
   const draft = page.getByLabel('Edit WebVTT cues before indexing');
   await draft.waitFor({timeout:60000});
+  assert.equal(await page.getByText(/KIQ_METRIC/).count(), 0);
   await page.waitForFunction(() => document.querySelector('video')?.duration > 29);
   assert.equal(await first.locator('video').count(), 0);
   const original = await draft.inputValue();
@@ -178,6 +179,7 @@ try {
   await page.getByText(/enough evidence in your selected sources/).waitFor();
   await click(page, 'What is NR-50');
   await page.getByText(/Request allowance exhausted/).waitFor();
+  assert.equal(await page.getByText(/KIQ_METRIC/).count(), 0);
   assert.deepEqual(sharedMedia, []);
   console.log('PASS pending upload and draft reset, consent gate and shared request ceiling');
   await first.reload();

@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:  # Avoid adding duplicate paths on reruns.
     sys.path.insert(0, str(ROOT))  # Use this checkout's shared code.
 from knowledgeiq.gemini_chat import Budget, Gemini, Unavailable  # Share speech and conversation services.
 from knowledgeiq.invitations import admit, allowed  # Gate all workspace access before loading visitor data.
+from knowledgeiq.diagnostics import measure  # Emit anonymous operation timings on the server only.
 from knowledgeiq.portfolio import Workspace, example_files, reference, validate_upload  # Share workflow rules.
 from knowledgeiq.media import MediaFailure  # Distinguish safe video diagnostics.
 
@@ -62,7 +63,8 @@ if not authorized():  # Stop before creating any upload, key or inference contro
     st.stop()  # Do not render any workspace elements.
 
 if "workspace" not in state:  # Initialize once for this connection.
-    state.workspace = Workspace()  # Give this visitor an independent library.
+    with measure("workspace"):  # Capture the empty workspace baseline after authorization.
+        state.workspace = Workspace()  # Give this visitor an independent library.
     state.session_id = uuid4().hex  # Keep browser widget keys unique across resets.
     state.sequence = 0  # Distinguish new upload and editor widgets.
     state.example = False  # Offer preset questions only for the sample.
@@ -108,9 +110,12 @@ def ingest(files):  # Accept a bounded batch.
         validate_upload(file.name, file.size)  # Apply the shared size and name policy.
     types = {Path(f.name).suffix.lower() for f in files}  # Determine whether any speech request is needed.
     speech = provider() if ".mp4" in types and not types.intersection({".vtt", ".srt"}) else None  # Prefer supplied captions.
-    ws.add([(f.name, f.getvalue()) for f in files], speech)  # Transcribe only after file validation.
+    stage = "transcription" if speech else "captions" if ".mp4" in types else "documents"  # Use fixed labels.
+    with measure(stage):  # Measure processing after the upload reaches the server.
+        ws.add([(f.name, f.getvalue()) for f in files], speech)  # Transcribe only after file validation.
 
 # Load only the reviewed synthetic fixture for a quick interview walkthrough.
+@measure("sample")  # Include parsing and approval of the bundled fixtures.
 def sample():  # Keep the example separate from visitor uploads.
     demo = Workspace()  # Stage all changes until validation succeeds.
     demo.add(example_files())  # Use the shared ingestion path.
@@ -119,11 +124,13 @@ def sample():  # Keep the example separate from visitor uploads.
     state.example = True  # Enable the matching questions.
 
 # Clear before rebuilding the page so old widgets cannot repopulate the session.
+@measure("clear")  # Measure state reset without promising immediate memory reclamation.
 def clear_session():  # Leave the shared request allowance untouched.
     state.workspace.clear()  # Revoke source handles and remove pending work.
     state.clear()  # Discard credentials, consent and widget values.
 
 # Send media only through the current session without registering a shared file route.
+@measure("playback")  # Time server-side player preparation, not browser buffering.
 def play_video(container, raw, captions="", start_ms=0):  # Accept only validated MP4 bytes and approved cues.
     video = b64encode(raw).decode("ascii")  # Never interpolate untrusted file names or markup.
     track = ""  # Draft playback has no approved subtitles yet.
@@ -154,7 +161,7 @@ def evidence(claim):  # Resolve the cited version at click time.
 # Ask one self-contained question against the current selection.
 def ask(question):  # Support typed questions and example buttons.
     try:  # Keep previous results usable on invalid input.
-        with st.spinner("Asking Gemini…"):  # Show progress for one live request.
+        with st.spinner("Asking Gemini…"), measure("grounded"):  # Include authorization, retrieval and generation.
             ws.ask(question, provider())  # Never silently use extractive answers.
     except Unavailable as error:  # Handle disabled access and failed responses.
         st.error(str(error))  # Keep previous exchanges intact.
@@ -192,7 +199,7 @@ def show_turn(index, turn):  # Give every citation a stable position.
             st.caption("Optional · Sends only this question to Gemini. Uses one extra request and won’t cite your files.")  # Explain before sending.
             if st.button("Answer using general knowledge", key=f"general-{index}", disabled=not confirmed):  # Require a click and consent.
                 try:  # Preserve the grounded result on failure.
-                    with st.spinner("Asking Gemini without your sources…"):  # Identify this separate request.
+                    with st.spinner("Asking Gemini without your sources…"), measure("general"):  # Measure only explicit fallback.
                         ws.ask_general(turn, provider())  # Use the same budget and credential checks.
                 except (Unavailable, PermissionError) as error:  # Show only safe status messages.
                     st.error(str(error))  # Never retry on rerun.
@@ -244,7 +251,7 @@ if ws.pending:  # Require explicit approval of visitor transcripts.
     play_video(left, item.raw)  # Compare text with the recording in the current browser session.
     text = right.text_area("Edit WebVTT cues before indexing", item.draft.text, height=340, key=f"draft-{state.session_id}-{state.sequence}")  # Isolate edits across sessions.
     if right.button("Approve transcript", type="primary"):  # Require an intentional click.
-        change(lambda: ws.approve(text))  # Validate timestamps and publish.
+        change(measure("approval")(lambda: ws.approve(text)))  # Time approval separately from the page rerun.
     if right.button("Discard video"):  # Allow recovery without losing documents.
         ws.pending = None  # Drop the draft and original.
         state.sequence += 1  # Forget edits.
