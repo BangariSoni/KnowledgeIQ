@@ -5,7 +5,7 @@ from hashlib import sha256  # Verify original video bytes before publication or 
 from . import media  # Reuse worker audio windows, cue merging and WebVTT validation.
 from .ingestion import caption_draft  # Prefer a supplied caption track when available.
 
-MAX_VIDEO = 30 * 1024 * 1024  # Cap short portfolio recordings before decoding.
+MAX_VIDEO = 60 * 1024 * 1024  # Cap short portfolio recordings before decoding.
 
 
 @dataclass(frozen=True)  # Caller must explicitly accept the draft before indexing.

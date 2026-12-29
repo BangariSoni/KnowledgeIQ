@@ -1,8 +1,8 @@
 [server]
 address = "127.0.0.1"
 headless = true
-# Allow multipart overhead. The widget and decoder enforce the 30 MiB file cap.
-maxUploadSize = 31
+# Allow multipart overhead. The widget and decoder enforce the 60 MiB file cap.
+maxUploadSize = 61
 disconnectedSessionTTL = 5
 enableStaticServing = false
 enableAgentApi = false

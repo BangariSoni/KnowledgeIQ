@@ -32,8 +32,8 @@ class PortfolioTests(unittest.TestCase):  # Use independent workspaces in every 
 
     # Check limits before calling parsers or inference.
     def test_limits(self):  # Exercise invalid batches.
-        self.assertEqual(validate_upload("clip.mp4", 30 * 1024**2), ".mp4")  # Accept the exact video limit.
-        for name, size in [("../a.txt", 1), ("a.mp4", 30 * 1024**2 + 1), ("a.md", 4194305), ("a.pdf", 0)]:  # Reject one byte over.
+        self.assertEqual(validate_upload("clip.mp4", 60 * 1024**2), ".mp4")  # Accept the exact video limit.
+        for name, size in [("../a.txt", 1), ("a.mp4", 60 * 1024**2 + 1), ("a.md", 4194305), ("a.pdf", 0)]:  # Reject one byte over.
             with self.assertRaises(ValueError):  # Require rejection.
                 validate_upload(name, size)  # Avoid allocating large blobs.
         with self.assertRaises(ValueError):  # Require the matching video.

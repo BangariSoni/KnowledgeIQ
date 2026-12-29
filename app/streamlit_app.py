@@ -1,7 +1,6 @@
 # Local KnowledgeIQ interface. Each browser session owns one temporary workspace.
 import io  # Read PDF pages from memory.
 import logging  # Log only fixed diagnostic codes.
-from base64 import b64encode  # Embed media without creating shared server URLs.
 from uuid import uuid4  # Give cleared sessions new widget identities.
 import os  # Read an optional application key only after explicit consent.
 import sys  # Locate the shared package when launched by Streamlit.
@@ -19,6 +18,7 @@ from knowledgeiq.invitations import admit, allowed  # Gate all workspace access 
 from knowledgeiq.diagnostics import measure  # Emit anonymous operation timings on the server only.
 from knowledgeiq.portfolio import Workspace, example_files, reference, validate_upload  # Share workflow rules.
 from knowledgeiq.media import MediaFailure  # Distinguish safe video diagnostics.
+from knowledgeiq.video_draft import MAX_VIDEO  # Keep the upload widget aligned with the decoder.
 
 st.set_page_config(page_title="KnowledgeIQ · Library", page_icon="📚", layout="wide")  # Name the tab.
 st.html(ROOT / "app/workspace.css")  # Load only the application's own styles.
@@ -132,12 +132,15 @@ def clear_session():  # Leave the shared request allowance untouched.
 # Send media only through the current session without registering a shared file route.
 @measure("playback")  # Time server-side player preparation, not browser buffering.
 def play_video(container, raw, captions="", start_ms=0):  # Accept only validated MP4 bytes and approved cues.
-    video = b64encode(raw).decode("ascii")  # Never interpolate untrusted file names or markup.
-    track = ""  # Draft playback has no approved subtitles yet.
-    if captions:  # Embed reviewed text without exposing a separate caption URL.
-        encoded = b64encode(captions.encode()).decode("ascii")  # Prevent HTML injection.
-        track = f'<track kind="captions" label="Transcript" srclang="en" default src="data:text/vtt;base64,{encoded}">'  # Native captions.
-    container.html(f'<video controls playsinline style="width:100%" src="data:video/mp4;base64,{video}#t={start_ms / 1000}">{track}</video>')  # Seek to the cue.
+    name = "kiq_reviewed" if captions else "kiq_draft"  # Keep each wire format tied to its own component.
+    script = (ROOT / "app/player.js").read_text(encoding="utf-8")  # Read trusted application code only.
+    mode = "const framed = true;" if captions else "const framed = false;"  # Never interpolate uploaded content into JavaScript.
+    player = st.components.v2.component(name, js=mode + "\n" + script, isolate_styles=False)  # Register the selected player.
+    with container.container():  # Support the review column and the evidence dialog.
+        if captions:  # Pass the original MP4 through unchanged for draft playback.
+            text = captions.encode("utf-8")  # Keep caption text out of executable markup.
+            raw = len(text).to_bytes(4, "big") + int(start_ms).to_bytes(4, "big") + text + raw  # Frame the reviewed clip.
+        player(data=raw, key=name)  # Send binary data on this session only.
 
 # Open a checked citation in the current session.
 @st.dialog("Source evidence", width="large")  # Keep the answer visible behind the dialog.
@@ -232,8 +235,8 @@ with st.sidebar:  # Keep library controls available while reading.
     if not ws.pending:  # Require review before another batch.
         with st.expander("Add files", expanded=not ws.sources):  # Keep uploads accessible.
             st.caption("5 documents · PDF, TXT or MD · 4 MiB each")  # State the document rules.
-            st.caption("1 MP4 · 30 MiB · 3 min with Gemini or 10 min with matching VTT/SRT (512 KB)")  # Explain video limits.
-            files = st.file_uploader("Choose files", type=["pdf", "txt", "md", "mp4", "vtt", "srt"], max_upload_size=30, accept_multiple_files=True, key=f"files-{state.session_id}-{state.sequence}")  # Rotate the upload after reset.
+            st.caption(f"1 MP4 · {MAX_VIDEO // 1024**2} MiB · 3 min with Gemini or 10 min with matching VTT/SRT (512 KB)")  # Explain video limits.
+            files = st.file_uploader("Choose files", type=["pdf", "txt", "md", "mp4", "vtt", "srt"], max_upload_size=MAX_VIDEO // 1024**2, accept_multiple_files=True, key=f"files-{state.session_id}-{state.sequence}")  # Rotate the upload after reset.
             if files:  # Show which files reached the server before processing.
                 st.caption("Wait until every selected file is ready.")  # Large videos may finish last.
                 for upload in files:  # List only received files.
@@ -248,14 +251,17 @@ if ws.pending:  # Require explicit approval of visitor transcripts.
     st.title("Review transcript")  # Explain the publication gate.
     st.text(f"{item.name} · {item.draft.method} · {item.draft.duration_ms / 1000:.1f} s")  # Identify the draft.
     left, right = st.columns(2)  # Pair playback and editing.
-    play_video(left, item.raw)  # Compare text with the recording in the current browser session.
-    text = right.text_area("Edit WebVTT cues before indexing", item.draft.text, height=340, key=f"draft-{state.session_id}-{state.sequence}")  # Isolate edits across sessions.
-    if right.button("Approve transcript", type="primary"):  # Require an intentional click.
+    with right.form(f"review-{state.session_id}-{state.sequence}", enter_to_submit=False):  # Submit edits and the clicked action together.
+        text = st.text_area("Edit WebVTT cues before indexing", item.draft.text, height=340, key=f"draft-{state.session_id}-{state.sequence}")  # Isolate edits across sessions.
+        approve = st.form_submit_button("Approve transcript", type="primary")  # Only an explicit click publishes the submitted text.
+        discard = st.form_submit_button("Discard video")  # Drop this draft without validating or indexing it.
+    if approve:  # Validate the exact text from this submission.
         change(measure("approval")(lambda: ws.approve(text)))  # Time approval separately from the page rerun.
-    if right.button("Discard video"):  # Allow recovery without losing documents.
+    if discard:  # Leave previously indexed sources in place.
         ws.pending = None  # Drop the draft and original.
         state.sequence += 1  # Forget edits.
         st.rerun()  # Return to the library.
+    play_video(left, item.raw)  # Skip sending the draft again after successful approval or discard.
 elif not ws.sources:  # Introduce the empty state.
     st.html(ROOT / "app/welcome.html")  # Show the static introduction without visitor content.
     with st.container(key="example"):  # Provide an immediate guided demo.

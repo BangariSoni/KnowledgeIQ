@@ -1,5 +1,6 @@
 # Measure cold local Streamlit uploads with one or two independent Chrome visitors on Windows.
-import multiprocessing  # Give each scenario a fresh server and model.
+import argparse  # Choose a file size and visitor count for the isolated test.
+import multiprocessing  # Give each scenario a fresh server and simulated provider.
 import shutil  # Find an installed Node executable.
 import socket  # Reserve an ephemeral loopback port.
 import subprocess  # Drive Chrome outside the measured server tree.
@@ -13,11 +14,11 @@ from tools.portfolio_check import serve  # Use the real Streamlit entry point.
 from tools.speech_benchmark import ROOT  # Locate existing synthetic audio assets.
 
 # Sample a disposable server while the browser uploads and approves recordings.
-def measure(node, clips, psutil):  # Exclude the browser and test runner from app memory.
+def measure(node, clips, psutil, size):  # Exclude the browser and test runner from app memory.
     with socket.socket() as sock:  # Avoid all existing listeners.
         sock.bind(("127.0.0.1", 0))  # Request a free local port.
         port = sock.getsockname()[1]  # Pass it to the child.
-    server = multiprocessing.get_context("spawn").Process(target=serve, args=(port,))  # Avoid inherited model state.
+    server = multiprocessing.get_context("spawn").Process(target=serve, args=(port, size))  # Keep test limits isolated.
     server.start()  # Start a cold application.
     try:  # Own only this server.
         app = psutil.Process(server.pid)  # Monitor the exact child process.
@@ -35,7 +36,8 @@ def measure(node, clips, psutil):  # Exclude the browser and test runner from ap
             raise TimeoutError("Server startup")  # Identify the failed stage.
         baseline = app.memory_info().rss  # Capture server memory before the first session.
         peak = private = 0  # Track resident and private bytes separately.
-        command = [node, "web/tests/portfolio_load.mjs", str(port), *clips]  # Start independent browser sessions.
+        command = [node, "web/tests/portfolio_load.mjs", str(port), str(size), *clips]  # Check exact upload sizes in Chrome.
+        print("file_MiB", size, flush=True)  # Label each run independently.
         print("visitors", len(clips), "logical_cpus", len(cpus), flush=True)  # Identify this scenario.
         with subprocess.Popen(command) as child:  # Keep the parent available to sample memory.
             deadline = time.monotonic() + 240  # Bound the test.
@@ -69,6 +71,12 @@ def measure(node, clips, psutil):  # Exclude the browser and test runner from ap
 
 # Reuse local benchmark packages and vary the MP4 bytes to prevent media deduplication.
 def main():  # Run independent cold scenarios.
+    parser = argparse.ArgumentParser()  # Keep the existing two-visitor benchmark as the default.
+    parser.add_argument("--size", type=int, choices=(30, 50, 60, 75, 100))  # Limit synthetic file sizes.
+    parser.add_argument("--visitors", type=int, choices=(1, 2))  # Select simultaneous browser contexts.
+    args = parser.parse_args()  # No production configuration changes.
+    size = args.size or 60  # Default to the local file limit.
+    counts = (args.visitors,) if args.visitors else (1,) if args.size else (1, 2)  # Preserve prior defaults.
     sys.path.append(str(ROOT / "venv/Lib/site-packages"))  # Use existing psutil only in this parent.
     import psutil  # Read process counters without installing anything.
     runtime = Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe"  # Use local Node.
@@ -77,17 +85,17 @@ def main():  # Run independent cold scenarios.
         raise RuntimeError("Node required")  # Stop before starting any server.
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:  # Keep temporary MP4s isolated.
         clip = fixture(dense=True)  # Repeat synthetic speech near the three-minute cap.
-        space = 30 * 1024**2 - len(clip)  # Pad to exactly 30 MiB.
+        space = size * 1024**2 - len(clip)  # Keep media content constant across sizes.
         clips = []  # Keep distinct file paths for separate visitors.
-        for index in range(2):  # Prepare both inputs.
+        for index in range(max(counts)):  # Prepare only the needed recordings.
             path = Path(folder) / f"clip{index}.mp4"  # Use a unique display name.
             with path.open("wb") as output:  # Write a valid free-space box.
                 output.write(clip)  # Preserve the encoded audio.
                 output.write(space.to_bytes(4, "big") + b"free" + bytes([index]))  # Give each file a different digest.
-                output.truncate(30 * 1024**2)  # Fill remaining space with zeros.
+                output.truncate(size * 1024**2)  # Fill remaining space with zeros.
             clips.append(str(path))  # Pass paths instead of copying buffers through Node.
-        for count in (1, 2):  # Compare one user with synchronized concurrent requests.
-            measure(node, clips[:count], psutil)  # Start fresh for each run.
+        for count in counts:  # Run only the requested scenarios.
+            measure(node, clips[:count], psutil, size)  # Start fresh for each run.
 
 if __name__ == "__main__":  # Prevent recursive spawning on Windows.
     main()  # Run the local benchmark.

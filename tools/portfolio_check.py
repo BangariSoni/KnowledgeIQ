@@ -12,7 +12,7 @@ from pathlib import Path  # Locate project assets.
 from tools.mixed_video_check import fixture  # Build speech without embedded captions.
 
 # Serve only the local application on the assigned test port.
-def serve(port):  # Run inside a dedicated child process.
+def serve(port, size=60):  # Run inside a dedicated child process.
     from streamlit.web.cli import main  # Load the installed local runner.
     sys.argv = ["streamlit", "run", "app/streamlit_app.py", "--server.address=127.0.0.1", f"--server.port={port}", "--browser.gatherUsageStats=false", "--server.headless=true"]  # Disable telemetry and browser launch.
     from knowledgeiq import gemini_chat  # Patch only this isolated test process.
@@ -20,6 +20,21 @@ def serve(port):  # Run inside a dedicated child process.
     from knowledgeiq.invitations import fingerprint  # Configure two fictional test visitors only in this disposable server.
     os.environ["KIQ_INVITE_HASHES"] = ",".join(fingerprint(letter * 43) for letter in "AB")  # Override any inherited credentials.
     os.environ["KIQ_GEMINI_APP_KEY"] = "fictional-test-only"  # Never use a visitor credential.
+    if size > 60:  # Change only this disposable test server, never the deployed application.
+        if size not in (75, 100):  # Permit only the planned benchmark sizes.
+            raise ValueError("Unknown test size")  # Fail before starting the listener.
+        import streamlit as st  # Adapt the upload widget in this child process only.
+        from knowledgeiq import portfolio, video_draft  # Keep both upload and decoder checks active.
+        portfolio.MAX_VIDEO = video_draft.MAX_VIDEO = size * 1024**2  # Set a matching byte ceiling.
+        sys.argv.append(f"--server.maxUploadSize={size + 1}")  # Reserve one MiB for multipart overhead.
+        original = st.file_uploader  # Preserve the real widget and upload protocol.
+
+        # Exercise the existing upload workflow with the candidate limit.
+        def benchmark_uploader(*args, **kwargs):  # Test-only wrapper.
+            kwargs["max_upload_size"] = size  # Override the widget limit for the trial.
+            return original(*args, **kwargs)  # Retain all type and session checks.
+
+        st.file_uploader = benchmark_uploader  # Discard the override when the child exits.
     main()  # Start the test application.
 
 
@@ -36,6 +51,9 @@ def simulated(key, payload, validate):  # Simulate the provider at the transport
         question = data["question"]  # Choose a fixture response.
         if "fee" in question or question == "What is RAG?":  # Unsupported detail.
             answer = dict(answer="", ids=[])  # Trigger a refusal.
+        elif question == "What is the review period?":  # Cite only the current visitor's approved video.
+            row = next(item for item in data["evidence"] if "seven days" in item["text"])  # Require the reviewed fact.
+            answer = dict(answer=row["text"], ids=[row["id"]])  # Use the actual retrieved passage identifier.
         else:  # Match the sample and the upload.
             needles = ["NR-50"] if "NR-50" in question else ["seven days" if "period" in question else "checks eligibility", "Record the reason under"]  # Synthetic facts.
             rows = [next(row for row in data["evidence"] if word in row["text"]) for word in needles]  # Require evidence.
@@ -54,7 +72,7 @@ def check():  # Leave existing services alone.
     with tempfile.TemporaryDirectory(dir=".speech-bench") as folder:  # Limit test data to this repository.
         video = Path(folder) / "training.mp4"  # Use a synthetic recording.
         clip = fixture()  # Encode three isolated facts.
-        space = 30 * 1024**2 - len(clip)  # Exercise the exact limit without changing the speech.
+        space = 60 * 1024**2 - len(clip)  # Exercise the exact limit without changing the speech.
         with video.open("wb") as output:  # Give Chrome a real file to upload.
             output.write(clip)  # Preserve the encoded media.
             output.write(space.to_bytes(4, "big") + b"free")  # Append an MP4 free-space box.

@@ -20,5 +20,6 @@ export async function enter(page, letter) {
     return;
   }
   await page.getByText('Try sample library').waitFor();
+  await page.getByLabel('Invite code', {exact:true}).waitFor({state:'detached'});
   assert.ok(!page.url().includes(letter.repeat(43)));
 }
